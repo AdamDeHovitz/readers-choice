@@ -5,6 +5,14 @@ import * as connectedApps from "./connected-apps";
 import * as invites from "./invites";
 import * as meetings from "./meetings";
 import * as themes from "./themes";
+import * as yearReview from "./year-review";
 
 /** Every operation contract, by domain. server/operations/ implements each. */
-export const contracts = { clubs, connectedApps, invites, meetings, themes };
+export const contracts = {
+  clubs,
+  connectedApps,
+  invites,
+  meetings,
+  themes,
+  yearReview,
+};

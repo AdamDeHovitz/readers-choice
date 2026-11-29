@@ -1026,6 +1026,49 @@ export type Database = {
           },
         ];
       };
+      year_reviews: {
+        Row: {
+          award_settings: NonNullable<Json>;
+          book_club_id: string;
+          published_at: string | null;
+          published_by: string | null;
+          updated_at: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          award_settings?: NonNullable<Json>;
+          book_club_id: string;
+          published_at?: string | null;
+          published_by?: string | null;
+          updated_at?: string;
+          year: number;
+        };
+        Update: {
+          award_settings?: NonNullable<Json>;
+          book_club_id?: string;
+          published_at?: string | null;
+          published_by?: string | null;
+          updated_at?: string;
+          year?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "year_reviews_book_club_id_fkey";
+            columns: ["book_club_id"];
+            isOneToOne: false;
+            referencedRelation: "book_clubs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "year_reviews_published_by_fkey";
+            columns: ["published_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       view_theme_vote_counts: {
@@ -1140,6 +1183,15 @@ export type Database = {
       };
       set_user_libraries: {
         Args: { p_libraries: Json; p_user_id: string };
+        Returns: undefined;
+      };
+      set_year_review_award: {
+        Args: {
+          p_award_key: string;
+          p_book_club_id: string;
+          p_settings: Json;
+          p_year: number;
+        };
         Returns: undefined;
       };
       toggle_book_vote: {
