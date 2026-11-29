@@ -5,6 +5,7 @@ import * as connectedApps from "./connected-apps";
 import * as invites from "./invites";
 import * as meetings from "./meetings";
 import * as themes from "./themes";
+import * as yearReview from "./year-review";
 
 /**
  * Every implemented operation, by domain, mirroring `contracts` in
@@ -18,6 +19,7 @@ export const operations = {
   invites,
   meetings,
   themes,
+  yearReview,
 };
 
 /**

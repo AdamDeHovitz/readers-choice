@@ -116,7 +116,7 @@ export interface VotingResults {
   tallyRules: TallyRules;
 }
 
-function toTallyRules(value: number): TallyRules {
+export function toTallyRules(value: number): TallyRules {
   if (value === 1 || value === 2) return value;
   throw new Error(`Unknown tally rules: ${value}`);
 }
