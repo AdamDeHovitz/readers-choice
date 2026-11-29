@@ -1,3 +1,4 @@
+import { isYearReviewSeason } from "@readers-choice/core/year-review/season";
 import { PageHeader } from "@/components/ui/page-header";
 import { SegmentedNav } from "@/components/ui/segmented-nav";
 
@@ -43,11 +44,16 @@ export function RankingsHeader({
               href: `${base}/global-rankings`,
               active: view === "club",
             },
-            {
-              label: "Year in review",
-              href: `${base}/year-review`,
-              active: view === "review",
-            },
+            // Only in November and December.
+            ...(isYearReviewSeason()
+              ? [
+                  {
+                    label: "Year in review",
+                    href: `${base}/year-review`,
+                    active: view === "review",
+                  },
+                ]
+              : []),
           ]}
         />
         {years.length > 1 && (

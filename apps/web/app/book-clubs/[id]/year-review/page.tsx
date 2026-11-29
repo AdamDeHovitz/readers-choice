@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { GiftIcon } from "lucide-react";
+import { yearReviewBlocker } from "@readers-choice/core/year-review/season";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getYearReview } from "@/server/operations/year-review";
 import { RankingsHeader } from "@/components/rankings/rankings-header";
@@ -27,6 +28,9 @@ export default async function YearReviewPage({
     Number.isInteger(requested) && requested >= 2000 && requested <= 2200
       ? requested
       : new Date().getUTCFullYear();
+
+  // Outside November and December there's no year in review to show.
+  if (yearReviewBlocker(year)) redirect(`/book-clubs/${bookClubId}/rankings`);
 
   // Non-members land on the club page, which offers to join.
   const review = await loadPageData(
