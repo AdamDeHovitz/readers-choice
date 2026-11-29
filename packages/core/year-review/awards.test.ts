@@ -44,7 +44,14 @@ function meeting(
     meetingDate: `2026-0${n}-15T12:00:00Z`,
     votingDeadline: `2026-0${n}-10T12:00:00Z`,
     tallyRules: 2,
-    selectedBookId: winner ? `book-${n}-${winner}` : null,
+    pick: winner
+      ? {
+          bookId: `book-${n}-${winner}`,
+          title: `Book ${n}${winner.toUpperCase()}`,
+          coverUrl: null,
+          pageCount: n === 4 ? 900 : 300,
+        }
+      : null,
     themeSubmittedBy: null,
     options,
     approvalBallots: Object.entries(votes).map(([odId, letters]) => ({
@@ -172,6 +179,51 @@ describe("computeYearReview", () => {
     );
   });
 
+  it("counts every pick in the year in numbers, voted on or not", () => {
+    const unvoted = meeting(5, [], {}, null, {
+      pick: {
+        bookId: "either-or",
+        title: "Either/Or",
+        coverUrl: null,
+        pageCount: 800,
+      },
+    });
+    // Picked again at a second meeting: counted twice, not guessed away.
+    const again = meeting(6, [], {}, null, {
+      pick: {
+        bookId: "either-or",
+        title: "Either/Or",
+        coverUrl: null,
+        pageCount: 800,
+      },
+    });
+    const award = review({ meetings: [...meetings, unvoted, again] })(
+      "year-in-numbers"
+    );
+    expect(winners(award).slice(0, 2)).toEqual([
+      { name: "6 books", stat: "read this year", detail: null, coverUrl: null },
+      {
+        name: "3,400 pages",
+        stat: "across the books we read",
+        detail: null,
+        coverUrl: null,
+      },
+    ]);
+    expect(winners(award)[3].stat).toBe("cast by 5 members in 4 votes");
+  });
+
+  it("gives the year in numbers for a year without any votes", () => {
+    const unvoted = meeting(5, [], {}, null, {
+      pick: { bookId: "dune", title: "Dune", coverUrl: null, pageCount: 600 },
+    });
+    const get = review({ meetings: [unvoted] });
+    expect(winners(get("year-in-numbers")).map((w) => w.name)).toEqual([
+      "1 book",
+      "600 pages",
+    ]);
+    expect(get("hit-maker").outcome.status).toBe("not_enough_data");
+  });
+
   it("lets everyone tied at the top share an award", () => {
     expect(
       winners(review()("most-dedicated-voter")).map((w) => w.name)
@@ -256,7 +308,17 @@ describe("computeYearReview", () => {
 
   it("skips round stats when an admin finalized a book the tally didn't pick", () => {
     const overridden = meetings.map((m, i) =>
-      i === 0 ? { ...m, selectedBookId: "book-1-c" } : m
+      i === 0
+        ? {
+            ...m,
+            pick: {
+              bookId: "book-1-c",
+              title: "Book 1C",
+              coverUrl: null,
+              pageCount: 300,
+            },
+          }
+        : m
     );
     const landslide = winners(review({ meetings: overridden })("landslide"));
     expect(landslide.map((w) => w.name)).not.toContain("Book 1C");

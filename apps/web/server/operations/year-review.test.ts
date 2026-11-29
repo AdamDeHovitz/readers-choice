@@ -37,6 +37,12 @@ const oneMeetingYear = [
         tally_rules: 2,
         selected_book_id: "book",
         themes: null,
+        picked: {
+          id: "book",
+          title: "Piranesi",
+          cover_url: null,
+          page_count: 272,
+        },
         book_options: [
           {
             id: "option",
