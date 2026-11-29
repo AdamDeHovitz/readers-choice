@@ -10,6 +10,7 @@ import {
   paramsFromQuery,
   withChosenScope,
 } from "@/server/oauth/consent";
+import { isDemoVisitor } from "@/server/demo/guard";
 import { getViewer } from "@/server/viewer";
 
 /**
@@ -39,7 +40,9 @@ export async function decideAuthorization(formData: FormData): Promise<void> {
   // Show the page again, which explains what's wrong.
   if (check.kind !== "ok") redirect(`/oauth/authorize?${query}`);
 
-  if (formData.get("decision") !== "allow") {
+  // The demo is read-only (server/demo/guard.ts), so the shared demo
+  // account can't connect apps: approving is answered as a cancel.
+  if (formData.get("decision") !== "allow" || isDemoVisitor(viewer.userId)) {
     redirect(denialLocation(check.request, urls));
   }
   const request = withChosenScope(check.request, {

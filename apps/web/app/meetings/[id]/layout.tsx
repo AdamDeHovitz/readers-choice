@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/shell/app-shell";
 import { countPendingJoinRequests } from "@/server/join-requests";
 import { getMeetingDetails } from "@/server/meetings";
+import { isDemoVisitor } from "@/server/demo/guard";
 import { getViewer } from "@/server/viewer";
 
 /** A meeting sits inside its club's shell, under the Schedule tab. */
@@ -26,6 +27,7 @@ export default async function MeetingLayout({
       title={meeting.bookClub.name}
       back={{ href: `/book-clubs/${clubId}/schedule`, label: "Schedule" }}
       userName={viewer.name}
+      isDemo={isDemoVisitor(viewer.userId)}
       section={{
         kind: "club",
         clubId,
