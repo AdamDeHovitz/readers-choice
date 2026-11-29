@@ -5,6 +5,7 @@ import { isVotingClosed } from "@readers-choice/core/meeting-schedule";
 import { getUtcYearRange } from "@readers-choice/core/utc-year";
 import type {
   YearMeeting,
+  YearPick,
   YearReviewInput,
 } from "@readers-choice/core/year-review/stats";
 import type { Db } from "./db";
@@ -116,6 +117,7 @@ export async function loadYearReviewInput(
       .select(
         `id, meeting_date, voting_deadline, is_finalized, tally_rules, selected_book_id,
          themes (submitted_by),
+         picked:books!meetings_selected_book_id_fkey (id, title, cover_url, page_count),
          book_options (id, added_by, created_at, page_count_override,
            books!inner (id, title, author, cover_url, page_count))`
       )
@@ -203,7 +205,7 @@ export async function loadYearReviewInput(
         meetingDate: meeting.meeting_date,
         votingDeadline: meeting.voting_deadline,
         tallyRules: toTallyRules(meeting.tally_rules),
-        selectedBookId: meeting.selected_book_id,
+        pick: yearPick(meeting),
         themeSubmittedBy: meeting.themes?.submitted_by ?? null,
         options: meeting.book_options.map((o) => ({
           optionId: o.id,
@@ -229,5 +231,30 @@ export async function loadYearReviewInput(
     rankings: rankingsRes.data.flatMap(({ user_id, book_id, rank }) =>
       user_id && book_id ? [{ userId: user_id, bookId: book_id, rank }] : []
     ),
+  };
+}
+
+/**
+ * A finalized meeting's pick. Pages come from the winning nomination's
+ * override when there is one, as the meeting page shows them.
+ */
+function yearPick(meeting: {
+  is_finalized: boolean | null;
+  picked: {
+    id: string;
+    title: string;
+    cover_url: string | null;
+    page_count: number | null;
+  } | null;
+  book_options: { page_count_override: number | null; books: { id: string } }[];
+}): YearPick | null {
+  const book = meeting.picked;
+  if (!meeting.is_finalized || !book) return null;
+  const option = meeting.book_options.find((o) => o.books.id === book.id);
+  return {
+    bookId: book.id,
+    title: book.title,
+    coverUrl: book.cover_url,
+    pageCount: option?.page_count_override ?? book.page_count,
   };
 }

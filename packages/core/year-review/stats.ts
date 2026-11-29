@@ -28,13 +28,21 @@ export interface YearOption {
   createdAt: string | null;
 }
 
+/** A book the club picked, whether or not it was voted on. */
+export interface YearPick {
+  bookId: string;
+  title: string;
+  coverUrl: string | null;
+  pageCount: number | null;
+}
+
 export interface YearMeeting {
   id: string;
   meetingDate: string;
   votingDeadline: string | null;
   tallyRules: TallyRules;
   /** The finalized pick; null until an admin finalizes the meeting. */
-  selectedBookId: string | null;
+  pick: YearPick | null;
   /** Who suggested the meeting's theme, if it had one. */
   themeSubmittedBy: string | null;
   options: YearOption[];
@@ -109,6 +117,12 @@ export interface YearStats {
   rankings: YearRanking[];
   /** Every book nominated in the year, including meetings without votes. */
   books: Map<string, YearOption>;
+  /**
+   * Every finalized pick in the year, oldest first, including meetings
+   * without votes (a book chosen outright, or entered after the fact). A
+   * book picked at two meetings counts twice.
+   */
+  picks: YearPick[];
 }
 
 export function buildYearStats(input: YearReviewInput): YearStats {
@@ -131,6 +145,9 @@ export function buildYearStats(input: YearReviewInput): YearStats {
     books: new Map(
       input.meetings.flatMap((m) => m.options.map((o) => [o.bookId, o]))
     ),
+    picks: [...input.meetings]
+      .sort((a, b) => compare(a.meetingDate, b.meetingDate, a.id, b.id))
+      .flatMap((m) => m.pick ?? []),
   };
 }
 
@@ -175,8 +192,7 @@ function meetingStats(meeting: YearMeeting): MeetingStats {
     for (const id of ballot.included) coverage.set(id, coverage.get(id)! + 1);
   }
 
-  const winner =
-    options.find((o) => o.bookId === meeting.selectedBookId) ?? null;
+  const winner = options.find((o) => o.bookId === meeting.pick?.bookId) ?? null;
 
   return {
     meeting,
