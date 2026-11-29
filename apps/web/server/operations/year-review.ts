@@ -6,7 +6,10 @@ import {
   AWARDS,
   computeYearReview,
 } from "@readers-choice/core/year-review/awards";
-import { yearReviewBlocker } from "@readers-choice/core/year-review/season";
+import {
+  defaultYearReviewYear,
+  yearReviewBlocker,
+} from "@readers-choice/core/year-review/season";
 import { requireAdmin, requireMember } from "../authz";
 import { implement } from "../operation";
 import { getBookClubYears } from "../rankings";
@@ -14,8 +17,8 @@ import * as yearReview from "../year-review";
 
 const AWARD_KEYS = new Set(AWARDS.map((a) => a.key));
 
-/** Only open in November and December, and never for a future year. */
-function requireSeason(year: number): void {
+/** Past years are always open; this year only in Nov–Dec; never the future. */
+function requireOpen(year: number): void {
   const blocker = yearReviewBlocker(year);
   if (blocker) throw new UserError(blocker);
 }
@@ -29,15 +32,14 @@ export const getYearReview = implement(
   "Failed to load the year in review",
   async (ctx, { bookClubId, year }) => {
     const membership = await requireMember(ctx.db, bookClubId, ctx.userId);
-    requireSeason(year);
+    requireOpen(year);
     const canEdit = membership.isAdmin;
     const [row, pickYears] = await Promise.all([
       yearReview.getYearReviewRow(ctx.db, bookClubId, year),
       getBookClubYears(ctx, bookClubId),
     ]);
-    const thisYear = new Date().getUTCFullYear();
-    const years = [...new Set([...pickYears, thisYear])]
-      .filter((y) => y <= thisYear)
+    const years = [...new Set([...pickYears, defaultYearReviewYear(), year])]
+      .filter((y) => yearReviewBlocker(y) === null)
       .sort((a, b) => b - a);
 
     if (!canEdit && !row.publishedAt) {
@@ -83,7 +85,7 @@ export const updateYearReviewAward = implement(
       ctx.userId,
       "Only admins can edit the year in review"
     );
-    requireSeason(year);
+    requireOpen(year);
     if (!AWARD_KEYS.has(awardKey)) throw new UserError("Unknown award");
     // An empty title or note goes back to the default; a missing one is
     // left as it is.
@@ -106,7 +108,7 @@ export const setYearReviewPublished = implement(
       ctx.userId,
       "Only admins can publish the year in review"
     );
-    requireSeason(year);
+    requireOpen(year);
     await yearReview.setYearReviewPublished(
       ctx.db,
       bookClubId,
