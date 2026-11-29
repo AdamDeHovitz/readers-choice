@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { GiftIcon } from "lucide-react";
+import {
+  defaultYearReviewYear,
+  yearReviewBlocker,
+} from "@readers-choice/core/year-review/season";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getYearReview } from "@/server/operations/year-review";
 import { RankingsHeader } from "@/components/rankings/rankings-header";
@@ -26,7 +30,12 @@ export default async function YearReviewPage({
   const year =
     Number.isInteger(requested) && requested >= 2000 && requested <= 2200
       ? requested
-      : new Date().getUTCFullYear();
+      : defaultYearReviewYear();
+
+  // This year opens in November; future years never. Fall back to the
+  // default year, which is always open.
+  if (yearReviewBlocker(year))
+    redirect(`/book-clubs/${bookClubId}/year-review`);
 
   // Non-members land on the club page, which offers to join.
   const review = await loadPageData(

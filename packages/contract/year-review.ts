@@ -50,7 +50,7 @@ export const getYearReview = defineContract({
   name: "yearReview.get",
   kind: "query",
   description:
-    "Get a club's year-in-review awards for a calendar year (UTC), such as most nominations or the closest vote, computed from the club's meetings, votes and rankings. Members see it once an admin publishes it; admins also see the draft, including hidden awards.",
+    "Get a club's year-in-review awards for a calendar year (UTC), open only in November and December, such as most nominations or the closest vote, computed from the club's meetings, votes and rankings. Members see it once an admin publishes it; admins also see the draft, including hidden awards.",
   input: z.object({ bookClubId: rowId, year }),
   output: z.object({
     year,

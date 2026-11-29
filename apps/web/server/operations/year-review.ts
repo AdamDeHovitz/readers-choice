@@ -6,12 +6,22 @@ import {
   AWARDS,
   computeYearReview,
 } from "@readers-choice/core/year-review/awards";
+import {
+  defaultYearReviewYear,
+  yearReviewBlocker,
+} from "@readers-choice/core/year-review/season";
 import { requireAdmin, requireMember } from "../authz";
 import { implement } from "../operation";
 import { getBookClubYears } from "../rankings";
 import * as yearReview from "../year-review";
 
 const AWARD_KEYS = new Set(AWARDS.map((a) => a.key));
+
+/** Past years are always open; this year only in Nov–Dec; never the future. */
+function requireOpen(year: number): void {
+  const blocker = yearReviewBlocker(year);
+  if (blocker) throw new UserError(blocker);
+}
 
 /**
  * The year in review, computed live. Members see nothing until an admin
@@ -22,14 +32,15 @@ export const getYearReview = implement(
   "Failed to load the year in review",
   async (ctx, { bookClubId, year }) => {
     const membership = await requireMember(ctx.db, bookClubId, ctx.userId);
+    requireOpen(year);
     const canEdit = membership.isAdmin;
     const [row, pickYears] = await Promise.all([
       yearReview.getYearReviewRow(ctx.db, bookClubId, year),
       getBookClubYears(ctx, bookClubId),
     ]);
-    const years = [
-      ...new Set([...pickYears, new Date().getUTCFullYear(), year]),
-    ].sort((a, b) => b - a);
+    const years = [...new Set([...pickYears, defaultYearReviewYear(), year])]
+      .filter((y) => yearReviewBlocker(y) === null)
+      .sort((a, b) => b - a);
 
     if (!canEdit && !row.publishedAt) {
       return { year, years, canEdit, publishedAt: null, awards: [] };
@@ -74,6 +85,7 @@ export const updateYearReviewAward = implement(
       ctx.userId,
       "Only admins can edit the year in review"
     );
+    requireOpen(year);
     if (!AWARD_KEYS.has(awardKey)) throw new UserError("Unknown award");
     // An empty title or note goes back to the default; a missing one is
     // left as it is.
@@ -96,6 +108,7 @@ export const setYearReviewPublished = implement(
       ctx.userId,
       "Only admins can publish the year in review"
     );
+    requireOpen(year);
     await yearReview.setYearReviewPublished(
       ctx.db,
       bookClubId,

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { withoutAdminPowers } from "../authz";
 import { executeOperation } from "../operation";
@@ -73,6 +73,13 @@ const emptyYear = [{ data: [] }, { data: [] }, { data: [] }];
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  // In season: the review is only open in November and December.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("getYearReview", () => {
@@ -88,6 +95,59 @@ describe("getYearReview", () => {
     );
     expect(result).toMatchObject({ success: false, code: "refused" });
     expect(remaining()).toBe(0);
+  });
+
+  it("keeps the current year closed until November", async () => {
+    vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
+    const { viewer, remaining } = viewerWith([admin]);
+    const { result } = await executeOperation(
+      yearReview.getYearReview,
+      viewer,
+      {
+        bookClubId: CLUB,
+        year: 2027,
+      }
+    );
+    expect(result).toEqual({
+      success: false,
+      error: "The 2027 year in review opens in November.",
+      code: "refused",
+    });
+    expect(remaining()).toBe(0);
+  });
+
+  it("lets admins open and publish a past year at any time", async () => {
+    vi.setSystemTime(new Date("2027-03-10T12:00:00Z"));
+    const read = viewerWith([admin, draft, admin, { data: [] }, ...emptyYear]);
+    const { result } = await executeOperation(
+      yearReview.getYearReview,
+      read.viewer,
+      { bookClubId: CLUB, year: 2024 }
+    );
+    if (!result.success) throw new Error(result.error);
+    // 2026 is the default in March 2027, 2024 was asked for, 2027 isn't open.
+    expect(result.data.years).toEqual([2026, 2024]);
+
+    const publish = viewerWith([admin, { data: null }]);
+    const outcome = await executeOperation(
+      yearReview.setYearReviewPublished,
+      publish.viewer,
+      { bookClubId: CLUB, year: 2024, published: true }
+    );
+    expect(outcome.result).toEqual({ success: true, data: undefined });
+  });
+
+  it("refuses a future year", async () => {
+    const { viewer } = viewerWith([admin]);
+    const { result } = await executeOperation(
+      yearReview.getYearReview,
+      viewer,
+      {
+        bookClubId: CLUB,
+        year: 2027,
+      }
+    );
+    expect(result).toMatchObject({ success: false, code: "refused" });
   });
 
   it("shows members nothing, and computes nothing, before it's published", async () => {
