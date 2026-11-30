@@ -149,6 +149,77 @@ describe("computeYearReview", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it("starts with the club, then members, and ends with books", () => {
+    const kinds = AWARDS.map((a) => a.kind);
+    expect(kinds[0]).toBe("club");
+    const firstBook = kinds.indexOf("book");
+    expect(kinds.slice(1, firstBook).every((k) => k === "member")).toBe(true);
+    expect(kinds.slice(firstBook).every((k) => k === "book")).toBe(true);
+  });
+
+  it("places tied runners-up together, as 1, 2, 3, 3", () => {
+    const award = review()("most-nominations");
+    if (award.outcome.status !== "ready") throw new Error("not ready");
+    expect(award.display).toBe("podium");
+    expect(
+      [...award.outcome.winners, ...award.outcome.runnersUp].map(
+        (e) => `${e.place} ${e.name} ${e.stat}`
+      )
+    ).toEqual([
+      "1 ANN 4 nominations",
+      "2 EVE 3 nominations",
+      "3 BEN 2 nominations",
+      "3 CAT 2 nominations",
+    ]);
+  });
+
+  it("shares first place on a tie and skips to 3rd, never splitting a tie", () => {
+    // Eve gets a 4th nomination, tying Ann; Ben and Cat tie on 2.
+    const tied = meetings.map((m) =>
+      m.id === "meeting-1"
+        ? { ...m, options: [...m.options, option(1, "e", "eve")] }
+        : m
+    );
+    const award = review({ meetings: tied })("most-nominations");
+    if (award.outcome.status !== "ready") throw new Error("not ready");
+    expect(
+      [...award.outcome.winners, ...award.outcome.runnersUp].map(
+        (e) => `${e.place} ${e.name}`
+      )
+    ).toEqual(["1 ANN", "1 EVE", "3 BEN", "3 CAT"]);
+  });
+
+  it("ranks low-is-best awards from the lowest score", () => {
+    const award = review()("buzzer-beater");
+    if (award.outcome.status !== "ready") throw new Error("not ready");
+    expect(award.outcome.winners.map((e) => e.place)).toEqual([1]);
+    expect(
+      award.outcome.runnersUp.every((e) => e.place > 1 && e.place <= 3)
+    ).toBe(true);
+  });
+
+  it("names no runners-up where a ranking could sting", () => {
+    const get = review();
+    for (const key of ["independent-thinker", "discerning-palate"]) {
+      const award = get(key);
+      expect(
+        award.outcome.status === "ready" && award.outcome.runnersUp
+      ).toEqual([]);
+    }
+  });
+
+  it("names no runner-up for Buyer's Remorse", () => {
+    const rankings = ["ann", "ben", "cat"].flatMap((userId) => [
+      { userId, bookId: "book-4-a", rank: 1 },
+      { userId, bookId: "book-1-a", rank: 2 },
+      { userId, bookId: "book-2-a", rank: 3 },
+    ]);
+    const award = review({ rankings })("buyers-remorse");
+    expect(award.outcome.status === "ready" && award.outcome.runnersUp).toEqual(
+      []
+    );
+  });
+
   it("says why when no meeting had votes", () => {
     const award = review({ meetings: [] })("hit-maker");
     expect(award.outcome).toEqual({
@@ -161,6 +232,7 @@ describe("computeYearReview", () => {
     const award = review()("hit-maker");
     expect(winners(award)).toEqual([
       {
+        place: 1,
         name: "ANN",
         stat: "3 winning picks",
         detail: "Book 1A, Book 2A, Book 3B",
@@ -170,6 +242,7 @@ describe("computeYearReview", () => {
     expect(award.outcome.status === "ready" && award.outcome.runnersUp).toEqual(
       [
         {
+          place: 2,
           name: "CAT",
           stat: "1 winning pick",
           detail: "Book 4A",
@@ -201,8 +274,15 @@ describe("computeYearReview", () => {
       "year-in-numbers"
     );
     expect(winners(award).slice(0, 2)).toEqual([
-      { name: "6 books", stat: "read this year", detail: null, coverUrl: null },
       {
+        place: 1,
+        name: "6 books",
+        stat: "read this year",
+        detail: null,
+        coverUrl: null,
+      },
+      {
+        place: 1,
         name: "3,400 pages",
         stat: "across the books we read",
         detail: null,
@@ -373,6 +453,7 @@ describe("computeYearReview", () => {
       winners(review({ meetings: sameAuthor })("comeback-author"))
     ).toEqual([
       {
+        place: 1,
         name: "Le Guin",
         stat: "won with Book 3B in March",
         detail: "after losing with Book 1B in January",

@@ -20,16 +20,20 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/hooks/use-action";
+import { cn } from "@/lib/utils";
 
 /** An admin's controls for one award: show or hide it, edit title and note. */
 export function AwardControls({
   award,
   bookClubId,
   year,
+  inverse = false,
 }: {
   award: YearReviewAward;
   bookClubId: string;
   year: number;
+  /** On a rust surface: cream text and hover. */
+  inverse?: boolean;
 }) {
   const customTitle = award.title === award.defaultTitle ? null : award.title;
   const [open, setOpen] = useState(false);
@@ -43,9 +47,18 @@ export function AwardControls({
   return (
     <div className="flex shrink-0 flex-col items-end gap-2">
       <div className="flex items-center gap-1">
-        <Label className="flex h-11 items-center gap-2 px-2 text-sm">
+        <Label
+          className={cn(
+            "flex h-11 items-center gap-2 px-2 text-sm",
+            inverse && "text-cream-50"
+          )}
+        >
           <Switch
             checked={!award.hidden}
+            className={cn(
+              inverse &&
+                "data-[state=checked]:bg-rust-800 data-[state=unchecked]:bg-rust-300"
+            )}
             disabled={toggle.pending}
             aria-label={`Show ${award.title} to members`}
             onCheckedChange={(shown) =>
@@ -73,6 +86,9 @@ export function AwardControls({
           <DialogTrigger asChild>
             <Button
               variant="ghost"
+              className={cn(
+                inverse && "text-cream-50 hover:bg-rust-700 hover:text-cream-50"
+              )}
               size="icon"
               aria-label={`Edit ${award.title}`}
             >

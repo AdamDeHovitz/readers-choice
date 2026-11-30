@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/page-header";
 import { AwardCard } from "@/components/year-review/award-card";
 import { PublishBar } from "@/components/year-review/publish-bar";
+import { YearHero } from "@/components/year-review/year-hero";
 
 export const metadata: Metadata = { title: "Year in review" };
 
@@ -44,8 +45,32 @@ export default async function YearReviewPage({
     { onRefused: () => redirect(`/book-clubs/${bookClubId}`) }
   );
 
-  const ready = review.awards.filter((a) => a.outcome.status === "ready");
-  const waiting = review.awards.filter((a) => a.outcome.status !== "ready");
+  // The Year in Numbers leads, in the hero; then members, then books.
+  const numbers = review.awards.find((a) => a.kind === "club");
+  const rest = review.awards.filter((a) => a.kind !== "club");
+  const ready = rest.filter((a) => a.outcome.status === "ready");
+  const waiting = rest.filter((a) => a.outcome.status !== "ready");
+  const sections = [
+    {
+      title: "Members",
+      description: "Who nominated, voted and showed up.",
+      awards: ready.filter((a) => a.kind === "member"),
+    },
+    {
+      title: "Books",
+      description: "What we read, and how the votes went.",
+      awards: ready.filter((a) => a.kind === "book"),
+    },
+  ].filter((section) => section.awards.length > 0);
+  const card = (award: (typeof review.awards)[number]) => (
+    <AwardCard
+      key={award.key}
+      award={award}
+      bookClubId={bookClubId}
+      year={review.year}
+      canEdit={review.canEdit}
+    />
+  );
 
   return (
     <>
@@ -69,7 +94,7 @@ export default async function YearReviewPage({
         />
       )}
 
-      {ready.length === 0 && waiting.length === 0 ? (
+      {review.awards.length === 0 ? (
         <EmptyState
           icon={<GiftIcon />}
           title={
@@ -84,17 +109,25 @@ export default async function YearReviewPage({
           }
         />
       ) : (
-        <div className="space-y-4">
-          {ready.map((award) => (
-            <AwardCard
-              key={award.key}
-              award={award}
-              bookClubId={bookClubId}
-              year={review.year}
-              canEdit={review.canEdit}
-            />
-          ))}
-        </div>
+        <>
+          <YearHero
+            year={review.year}
+            numbers={numbers}
+            bookClubId={bookClubId}
+            canEdit={review.canEdit}
+          />
+          <div className="space-y-10">
+            {sections.map((section) => (
+              <Section
+                key={section.title}
+                title={section.title}
+                description={section.description}
+              >
+                <div className="space-y-4">{section.awards.map(card)}</div>
+              </Section>
+            ))}
+          </div>
+        </>
       )}
 
       {waiting.length > 0 && (
@@ -103,17 +136,7 @@ export default async function YearReviewPage({
           title="Waiting for more data"
           description="Members won't see these until there's enough data."
         >
-          <div className="space-y-4">
-            {waiting.map((award) => (
-              <AwardCard
-                key={award.key}
-                award={award}
-                bookClubId={bookClubId}
-                year={review.year}
-                canEdit={review.canEdit}
-              />
-            ))}
-          </div>
+          <div className="space-y-4">{waiting.map(card)}</div>
         </Section>
       )}
     </>

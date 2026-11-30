@@ -194,6 +194,7 @@ describe("getYearReview", () => {
     expect(result.data.awards.length).toBeGreaterThan(10);
     expect(result.data.awards[0]).toMatchObject({
       key: "year-in-numbers",
+      display: "winner",
       hidden: false,
       outcome: { status: "not_enough_data" },
     });
