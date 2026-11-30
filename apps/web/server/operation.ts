@@ -7,6 +7,7 @@ import type {
   ParsedInputOf,
 } from "@readers-choice/contract/operation";
 import type { ActionResult } from "@readers-choice/contract/result";
+import { refuseDemoWrites } from "./demo/guard";
 import { settle, UNAUTHORIZED } from "./errors";
 import type { Viewer } from "./viewer";
 
@@ -82,9 +83,10 @@ export async function executeOperation<C extends OperationContract>(
     ...viewer,
     invalidate: (...keys) => invalidated.push(...keys),
   };
-  const result = await settle(fallbackError, () =>
-    operation.run(context, parsed.data as ParsedInputOf<C>)
-  );
+  const result = await settle(fallbackError, async () => {
+    if (contract.kind === "mutation") refuseDemoWrites(viewer.userId);
+    return operation.run(context, parsed.data as ParsedInputOf<C>);
+  });
   if (!result.success) return { result, invalidated: [] };
 
   const output = contract.output.safeParse(result.data);

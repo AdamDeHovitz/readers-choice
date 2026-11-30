@@ -40,6 +40,7 @@ export type Database = {
           created_by: string | null;
           description: string | null;
           id: string;
+          is_demo: boolean;
           join_policy: Database["public"]["Enums"]["club_join_policy"];
           name: string;
           updated_at: string | null;
@@ -50,6 +51,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          is_demo?: boolean;
           join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name: string;
           updated_at?: string | null;
@@ -59,6 +61,7 @@ export type Database = {
           created_by?: string | null;
           description?: string | null;
           id?: string;
+          is_demo?: boolean;
           join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name?: string;
           updated_at?: string | null;
@@ -949,6 +952,7 @@ export type Database = {
           email: string;
           google_id: string | null;
           id: string;
+          is_demo: boolean;
           is_super_admin: boolean;
           name: string;
           password_hash: string | null;
@@ -961,6 +965,7 @@ export type Database = {
           email: string;
           google_id?: string | null;
           id?: string;
+          is_demo?: boolean;
           is_super_admin?: boolean;
           name: string;
           password_hash?: string | null;
@@ -972,6 +977,7 @@ export type Database = {
           email?: string;
           google_id?: string | null;
           id?: string;
+          is_demo?: boolean;
           is_super_admin?: boolean;
           name?: string;
           password_hash?: string | null;
@@ -1148,6 +1154,7 @@ export type Database = {
         Args: { p_book_club_id: string; p_user_id: string };
         Returns: boolean;
       };
+      replace_demo_club: { Args: { p_data: Json }; Returns: undefined };
       save_meeting_ranked_votes: {
         Args: { p_meeting_id: string; p_rankings: Json; p_user_id: string };
         Returns: undefined;

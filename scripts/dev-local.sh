@@ -29,6 +29,8 @@ export NEXT_PUBLIC_SUPABASE_URL="$LOCAL_API_URL"
 export SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY"
 export AUTH_SECRET="local-dev-auth-secret-not-for-production"
 export AUTH_URL="http://localhost:$PORT"
+# Lets `npm run demo:refresh` and the e2e setup rebuild the demo club.
+export CRON_SECRET="local-dev-cron-secret"
 
 echo "Readers' Choice on http://localhost:$PORT -> local Supabase $LOCAL_API_URL (Studio: ${LOCAL_STUDIO_URL:-not running})"
 

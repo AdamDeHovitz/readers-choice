@@ -33,7 +33,8 @@ export async function searchLibraries(
         throw new UserError("Too many searches. Try again in a minute.");
       }
       return (await searchLibraryDirectory(trimmed)).slice(0, 10);
-    }
+    },
+    "query"
   );
 }
 

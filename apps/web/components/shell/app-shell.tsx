@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeftIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DemoBanner } from "./demo-banner";
 import { NavTabs, type NavSection } from "./nav-tabs";
 
 interface AppShellProps {
@@ -10,6 +11,8 @@ interface AppShellProps {
   back?: { href: string; label: string };
   /** The signed-in user's name, or null for a signed-out visitor (no tabs). */
   userName: string | null;
+  /** Signed in as the shared demo account (server/demo/guard.ts). */
+  isDemo: boolean;
   section: NavSection;
   children: React.ReactNode;
 }
@@ -23,6 +26,7 @@ export function AppShell({
   title,
   back,
   userName,
+  isDemo,
   section,
   children,
 }: AppShellProps) {
@@ -65,6 +69,7 @@ export function AppShell({
           )}
         </div>
       </header>
+      {isDemo && <DemoBanner />}
 
       <main className="mx-auto max-w-3xl px-4 pt-6 pb-[calc(var(--tab-bar-height)+env(safe-area-inset-bottom)+2rem)] md:pb-16">
         {children}

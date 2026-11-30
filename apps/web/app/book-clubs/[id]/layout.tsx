@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/shell/app-shell";
 import { getBookClubDetails } from "@/server/clubs";
 import { countPendingJoinRequests } from "@/server/join-requests";
+import { isDemoVisitor } from "@/server/demo/guard";
 import { getViewer } from "@/server/viewer";
 
 /**
@@ -27,6 +28,7 @@ export default async function BookClubLayout({
         title={bookClub.name}
         back={{ href: "/dashboard", label: "My clubs" }}
         userName={viewer.name}
+        isDemo={isDemoVisitor(viewer.userId)}
         section={{ kind: "club", clubId: id, pendingJoinRequests }}
       >
         {children}
@@ -38,6 +40,7 @@ export default async function BookClubLayout({
     <AppShell
       title="Readers' Choice"
       userName={viewer?.name ?? null}
+      isDemo={isDemoVisitor(viewer?.userId)}
       section={{ kind: "app" }}
     >
       {children}

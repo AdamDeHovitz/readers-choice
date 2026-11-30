@@ -3,6 +3,13 @@ import type { Page } from "@playwright/test";
 /** Mirrors supabase/seed.sql. Every seeded user's password is "password123". */
 export const SEED_PASSWORD = "password123";
 
+/** CRON_SECRET in scripts/dev-local.sh, for the demo club refresh. */
+export const LOCAL_CRON_SECRET = "local-dev-cron-secret";
+
+export const clubs = {
+  seed: "22222222-0000-4000-8000-000000000001",
+} as const;
+
 export const users = {
   alice: "alice@example.test", // Global super admin and Seed Club admin
   bob: "bob@example.test", // Seed Club member

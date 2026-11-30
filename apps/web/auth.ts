@@ -5,10 +5,18 @@ import { createAdminClient } from "@/server/db";
 import { checkPasswordSignIn } from "@/server/password-sign-in";
 import { consumeRateLimit, getClientIp } from "@/server/rate-limit";
 import { findAccountByEmail, upsertGoogleAccount } from "@/server/users";
+import { DEMO_VISITOR_ID } from "@/server/demo/ids";
+import { findDemoVisitor } from "@/server/demo/refresh";
 
 const WEB_SIGN_IN_IP_LIMIT = {
   scope: "web-signin:ip",
   limit: 20,
+  windowSeconds: 15 * 60,
+};
+
+const DEMO_SIGN_IN_IP_LIMIT = {
+  scope: "demo-signin:ip",
+  limit: 30,
   windowSeconds: 15 * 60,
 };
 
@@ -55,11 +63,36 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         };
       },
     }),
+    // The demo (/demo): no credentials, and it only ever signs in the shared,
+    // read-only demo account (server/demo/). Null until the demo club has
+    // been built.
+    Credentials({
+      id: "demo",
+      name: "Demo",
+      credentials: {},
+      async authorize(_credentials, request) {
+        const db = createAdminClient();
+        if (
+          !(await consumeRateLimit(
+            db,
+            DEMO_SIGN_IN_IP_LIMIT,
+            getClientIp(request.headers)
+          ))
+        ) {
+          return null;
+        }
+        const visitor = await findDemoVisitor(db, DEMO_VISITOR_ID);
+        return visitor
+          ? { id: visitor.id, email: visitor.email, name: visitor.name }
+          : null;
+      },
+    }),
   ],
   callbacks: {
     async signIn({ user, account, profile }) {
-      // Credentials users were already verified in authorize().
-      if (account?.provider === "credentials") return true;
+      // Credentials users (password and demo) were already checked in
+      // authorize().
+      if (account?.type === "credentials") return true;
 
       const googleId = account?.providerAccountId;
       if (!user.email || !user.name || !googleId) return false;
