@@ -1093,6 +1093,13 @@
                     }
                   ]
                 },
+                "display": {
+                  "type": "string",
+                  "enum": [
+                    "podium",
+                    "winner"
+                  ]
+                },
                 "note": {
                   "type": [
                     "string",
@@ -1116,6 +1123,11 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "place": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
                               "name": {
                                 "type": "string"
                               },
@@ -1136,6 +1148,7 @@
                               }
                             },
                             "required": [
+                              "place",
                               "name",
                               "stat",
                               "detail",
@@ -1149,6 +1162,11 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "place": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
                               "name": {
                                 "type": "string"
                               },
@@ -1169,6 +1187,7 @@
                               }
                             },
                             "required": [
+                              "place",
                               "name",
                               "stat",
                               "detail",
@@ -1212,6 +1231,7 @@
                 "description",
                 "kind",
                 "reveals",
+                "display",
                 "note",
                 "hidden",
                 "outcome"

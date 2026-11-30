@@ -6,6 +6,8 @@ import { rowId } from "./schemas";
 const year = z.number().int().min(2000).max(2200);
 
 const awardEntry = z.object({
+  /** 1 for the winners; ties share a place (1, 1, 3). */
+  place: z.number().int(),
   name: z.string(),
   stat: z.string(),
   detail: z.string().nullable(),
@@ -27,6 +29,11 @@ const yearReviewAward = z.object({
    * private: who nominated what, or how people voted.
    */
   reveals: z.enum(["nominations", "ballots"]).nullable(),
+  /**
+   * "podium": show 1st, 2nd and 3rd. "winner": feature the winners and
+   * mention runners-up in passing.
+   */
+  display: z.enum(["podium", "winner"]),
   /** An admin's comment, shown with the award. */
   note: z.string().nullable(),
   hidden: z.boolean(),

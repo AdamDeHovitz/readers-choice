@@ -62,6 +62,7 @@ export const getYearReview = implement(
           description: award.description,
           kind: award.kind,
           reveals: award.reveals,
+          display: award.display,
           note: settings.note,
           hidden: settings.hidden,
           outcome: award.outcome,
