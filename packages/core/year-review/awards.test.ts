@@ -424,9 +424,24 @@ describe("computeYearReview", () => {
     const get = review({ rankings });
     expect(winners(get("book-of-the-year"))[0]).toMatchObject({
       name: "Book 4A",
-      stat: "8 points",
+      stat: "scored 81 of 100",
     });
     expect(winners(get("buyers-remorse"))[0].name).toBe("Book 1A");
+  });
+
+  it("doesn't crown a book only one member read", () => {
+    const rankings: YearRanking[] = [
+      { userId: "ann", bookId: "book-2-a", rank: 1 },
+      { userId: "ann", bookId: "book-1-a", rank: 2 },
+      { userId: "ann", bookId: "book-4-a", rank: 3 },
+      { userId: "ben", bookId: "book-1-a", rank: 1 },
+      { userId: "ben", bookId: "book-4-a", rank: 2 },
+      { userId: "cat", bookId: "book-4-a", rank: 1 },
+      { userId: "cat", bookId: "book-1-a", rank: 2 },
+    ];
+    expect(
+      winners(review({ rankings })("book-of-the-year")).map((w) => w.name)
+    ).toEqual(["Book 1A"]);
   });
 
   it("finds an author who lost and later won", () => {
