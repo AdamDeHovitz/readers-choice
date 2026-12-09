@@ -8,7 +8,7 @@
  * admin reviews each one, but there are no "least likely to win" prizes.
  */
 
-import { computeBordaRankings } from "../borda";
+import { computeClubRanking } from "../club-ranking";
 import { agreementBetween, agreementWithGroup } from "./agreement";
 import {
   buildYearStats,
@@ -536,15 +536,15 @@ export const AWARDS: AwardDefinition[] = [
       const short = tooFewRankers(s);
       if (short) return short;
       return podium(
-        computeBordaRankings(s.rankings).flatMap((r) => {
+        computeClubRanking(s.rankings).placed.flatMap((r) => {
           const option = s.books.get(r.bookId);
           if (!option) return [];
           return {
-            score: r.totalPoints,
+            score: r.score,
             entry: book(
               option,
-              `${count(r.totalPoints, "point")}`,
-              `average rank #${r.averageRank.toFixed(1)} from ${count(r.numberOfRankings, "reader")}`
+              `scored ${Math.round(r.score * 100)} of 100`,
+              `average rank #${r.averageRank.toFixed(1)} from ${count(r.readers, "reader")}`
             ),
           };
         }),
