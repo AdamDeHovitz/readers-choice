@@ -1,6 +1,9 @@
 import "server-only";
 import { validateYearRankings } from "@readers-choice/core/ballot-validation";
-import { computeBordaRankings } from "@readers-choice/core/borda";
+import {
+  computeClubRanking,
+  type ClubRankingBook,
+} from "@readers-choice/core/club-ranking";
 import { UserError } from "@readers-choice/core/user-error";
 import { getUtcYear, getUtcYearRange } from "@readers-choice/core/utc-year";
 import { isMember } from "./authz";
@@ -120,26 +123,35 @@ function byRankNullsLast(
   return a.rank - b.rank;
 }
 
-export interface GlobalRankingBook {
-  id: string;
+export interface GlobalRankingBook extends ClubRankingBook {
   title: string;
   author: string;
   coverUrl: string | null;
-  totalPoints: number;
-  numberOfRankings: number;
-  averageRank: number;
+}
+
+export interface GlobalRankings {
+  /** Best first. */
+  placed: GlobalRankingBook[];
+  /** Books read by too few members to place. */
+  tooFewReaders: GlobalRankingBook[];
+  /** Members who ranked at least one book. */
+  members: number;
+  /** Readers a book needs to be placed. */
+  minReaders: number;
 }
 
 /**
- * Club-wide rankings for a year using Borda count: a member who ranked N
- * books gives their #1 N points, #2 N-1, and so on; unread books get none.
+ * The club's ranking for a year (see `computeClubRanking`): each member's
+ * list scored from 1 down to 0, unread books neutral, averaged over members.
  */
 export async function getGlobalRankings(
   { db, userId }: Viewer,
   bookClubId: string,
   year: number
-): Promise<GlobalRankingBook[]> {
-  if (!(await isMember(db, bookClubId, userId))) return [];
+): Promise<GlobalRankings> {
+  if (!(await isMember(db, bookClubId, userId))) {
+    return { placed: [], tooFewReaders: [], members: 0, minReaders: 0 };
+  }
 
   const { data: rows, error } = await db
     .from("personal_rankings")
@@ -156,20 +168,24 @@ export async function getGlobalRankings(
       : []
   );
   const booksById = new Map(scored.map((r) => [r.bookId, r.book]));
-  const borda = computeBordaRankings(scored);
+  const ranking = computeClubRanking(scored);
 
-  return borda.map((result) => {
+  const withBook = (result: ClubRankingBook): GlobalRankingBook => {
     const book = booksById.get(result.bookId);
     return {
-      id: result.bookId,
+      ...result,
       title: book?.title || "Unknown",
       author: book?.author || "Unknown",
       coverUrl: book?.cover_url || null,
-      totalPoints: result.totalPoints,
-      numberOfRankings: result.numberOfRankings,
-      averageRank: result.averageRank,
     };
-  });
+  };
+
+  return {
+    placed: ranking.placed.map(withBook),
+    tooFewReaders: ranking.tooFewReaders.map(withBook),
+    members: ranking.members,
+    minReaders: ranking.minReaders,
+  };
 }
 
 /** Years with at least one ranking, most recent first. */
