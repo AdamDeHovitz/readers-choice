@@ -12,12 +12,14 @@ export function RankingsHeader({
   years,
   year,
   description,
+  actions,
 }: {
   bookClubId: string;
   view: "mine" | "club" | "review";
   years: number[];
   year: number;
   description: string;
+  actions?: React.ReactNode;
 }) {
   const base = `/book-clubs/${bookClubId}`;
   const viewPath = {
@@ -27,7 +29,11 @@ export function RankingsHeader({
   }[view];
   return (
     <>
-      <PageHeader title="Rankings" description={description} />
+      <PageHeader
+        title="Rankings"
+        description={description}
+        actions={actions}
+      />
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <SegmentedNav
           label="Rankings view"

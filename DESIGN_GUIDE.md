@@ -6,12 +6,13 @@ Readers' Choice is mobile-first: design for a 360–430px phone, then let layout
 
 Every page sits in `AppShell` (`apps/web/components/shell/app-shell.tsx`), rendered by a **layout**, never by the page:
 
-| Layout                                    | Shell                                                                  |
-| ----------------------------------------- | ---------------------------------------------------------------------- |
-| `app/(main)/layout.tsx`                   | App tabs: My clubs, Browse, Settings                                   |
-| `apps/web/app/book-clubs/[id]/layout.tsx` | Club tabs: Home, Schedule, Rankings, Themes, Members; back to My clubs |
-| `apps/web/app/meetings/[id]/layout.tsx`   | The meeting's club tabs, Schedule active; back to Schedule             |
+| Layout                                           | Shell                                                                  |
+| ------------------------------------------------ | ---------------------------------------------------------------------- |
+| `app/(main)/layout.tsx`                          | App tabs: My clubs, Browse, Settings                                   |
+| `apps/web/app/book-clubs/[id]/(club)/layout.tsx` | Club tabs: Home, Schedule, Rankings, Themes, Members; back to My clubs |
+| `apps/web/app/meetings/[id]/layout.tsx`          | The meeting's club tabs, Schedule active; back to Schedule             |
 
+- Full-screen pages that must not show the shell (the year in review's Present mode) live under `apps/web/app/book-clubs/[id]/(fullscreen)/`, outside the club layout.
 - Phones get a bottom tab bar; from `md` the same tabs sit in the top bar (`apps/web/components/shell/nav-tabs.tsx`). Add a destination there, in one list, not in a page.
 - Keep tab sets at five or fewer. Group related views under one tab with a `SegmentedNav` (as Rankings does for "My ranking" / "Club ranking").
 - Each segment has a `loading.tsx` showing `PageSkeleton`, so the shell stays put while data loads.
