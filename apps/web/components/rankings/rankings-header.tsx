@@ -2,8 +2,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SegmentedNav } from "@/components/ui/segmented-nav";
 
 /**
- * Shared header for the two rankings views (the reader's own ranking and the
- * club's combined one), with a switch between them and a year picker.
+ * Shared header for the rankings views (the reader's own ranking, the club's
+ * combined one, and the year in review), with a switch between them and a
+ * year picker.
  */
 export function RankingsHeader({
   bookClubId,
@@ -13,14 +14,17 @@ export function RankingsHeader({
   description,
 }: {
   bookClubId: string;
-  view: "mine" | "club";
+  view: "mine" | "club" | "review";
   years: number[];
   year: number;
   description: string;
 }) {
   const base = `/book-clubs/${bookClubId}`;
-  const viewPath =
-    view === "mine" ? `${base}/rankings` : `${base}/global-rankings`;
+  const viewPath = {
+    mine: `${base}/rankings`,
+    club: `${base}/global-rankings`,
+    review: `${base}/year-review`,
+  }[view];
   return (
     <>
       <PageHeader title="Rankings" description={description} />
@@ -38,6 +42,11 @@ export function RankingsHeader({
               label: "Club ranking",
               href: `${base}/global-rankings`,
               active: view === "club",
+            },
+            {
+              label: "Year in review",
+              href: `${base}/year-review`,
+              active: view === "review",
             },
           ]}
         />

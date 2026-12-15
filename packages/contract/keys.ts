@@ -20,6 +20,9 @@ export const keys = {
   clubMeetings: (clubId: string) => ["club", clubId, "meetings"] as const,
   /** A club's themes. */
   clubThemes: (clubId: string) => ["club", clubId, "themes"] as const,
+  /** A club's year in review for one year. */
+  clubYearReview: (clubId: string, year: number) =>
+    ["club", clubId, "yearReview", String(year)] as const,
 };
 
 export type InvalidationKey = ReturnType<(typeof keys)[keyof typeof keys]>;

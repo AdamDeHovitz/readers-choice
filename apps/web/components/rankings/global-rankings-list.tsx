@@ -13,11 +13,16 @@ import { BookCover } from "@/components/books/book-cover";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getIndividualBookRankings } from "@/app/actions/rankings";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import type { GlobalRankingBook, IndividualRanking } from "@/server/rankings";
+import { Section } from "@/components/ui/page-header";
+import type {
+  GlobalRankingBook,
+  GlobalRankings,
+  IndividualRanking,
+} from "@/server/rankings";
 
 interface GlobalRankingsListProps {
   bookClubId: string;
-  rankings: GlobalRankingBook[];
+  rankings: GlobalRankings;
   selectedYear: number;
 }
 
@@ -43,7 +48,7 @@ export function GlobalRankingsList({
     try {
       const result = await getIndividualBookRankings(
         bookClubId,
-        book.id,
+        book.bookId,
         currentYear
       );
       setIndividualRankings(result.success ? result.data : []);
@@ -54,25 +59,11 @@ export function GlobalRankingsList({
     }
   }
 
-  // Medal colors for top 3
-  const getMedalColor = (rank: number) => {
-    if (rank === 1) return "text-sage-600";
-    if (rank === 2) return "text-dark-500";
-    if (rank === 3) return "text-rust-500";
-    return "text-dark-600";
-  };
-
-  const getRankDisplay = (rank: number) => {
-    if (rank === 1) return "🥇";
-    if (rank === 2) return "🥈";
-    if (rank === 3) return "🥉";
-    return `#${rank}`;
-  };
+  const { placed, tooFewReaders, members, minReaders } = rankings;
 
   return (
     <div className="space-y-6">
-      {/* Rankings List */}
-      {rankings.length === 0 ? (
+      {placed.length === 0 && tooFewReaders.length === 0 ? (
         <EmptyState
           icon={<TrophyIcon />}
           title={`No rankings yet for ${currentYear}`}
@@ -80,65 +71,34 @@ export function GlobalRankingsList({
         />
       ) : (
         <div className="space-y-3">
-          {rankings.map((book, index) => {
-            const rank = index + 1;
-            return (
-              <button
-                key={book.id}
-                onClick={() => handleBookClick(book)}
-                className="border-border bg-card hover:border-dark-900/25 active:bg-muted flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-3 text-left shadow-xs transition-colors sm:gap-4 sm:p-4"
-              >
-                {/* Rank */}
-                <div
-                  className={`font-inria flex size-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${getMedalColor(rank)}`}
-                >
-                  {getRankDisplay(rank)}
-                </div>
-
-                {/* Book Cover */}
-                <div className="flex-shrink-0">
-                  <BookCover
-                    coverUrl={book.coverUrl}
-                    title={book.title}
-                    size="sm"
-                  />
-                </div>
-
-                {/* Book Info */}
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <h3 className="font-inria text-dark-900 truncate text-lg font-semibold">
-                    {book.title}
-                  </h3>
-                  <p className="text-dark-600 truncate text-sm">
-                    {book.author}
-                  </p>
-
-                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
-                    <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
-                      <TrophyIcon className="text-sage-700 h-4 w-4 flex-shrink-0" />
-                      <span className="font-inria text-dark-900 font-semibold">
-                        {book.totalPoints}
-                      </span>
-                      <span className="text-dark-500">points</span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
-                      <UsersIcon className="text-dark-500 h-4 w-4 flex-shrink-0" />
-                      <span className="text-dark-600">
-                        {book.numberOfRankings} member
-                        {book.numberOfRankings !== 1 ? "s" : ""}
-                      </span>
-                    </div>
-
-                    <div className="text-dark-500 text-sm whitespace-nowrap">
-                      Avg rank: {book.averageRank.toFixed(1)}
-                    </div>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+          {placed.map((book, index) => (
+            <RankingRow
+              key={book.bookId}
+              book={book}
+              place={index + 1}
+              members={members}
+              onClick={() => handleBookClick(book)}
+            />
+          ))}
         </div>
+      )}
+
+      {tooFewReaders.length > 0 && (
+        <Section
+          title="Not enough readers"
+          description={`A book needs at least ${minReaders} members to rank it before it gets a place.`}
+        >
+          <div className="space-y-3">
+            {tooFewReaders.map((book) => (
+              <RankingRow
+                key={book.bookId}
+                book={book}
+                members={members}
+                onClick={() => handleBookClick(book)}
+              />
+            ))}
+          </div>
+        </Section>
       )}
 
       {/* Explanation */}
@@ -147,11 +107,13 @@ export function GlobalRankingsList({
           How it works
         </h4>
         <p className="text-dark-900 text-sm">
-          Rankings are calculated using Borda Count scoring. When a member ranks
-          their books, their #1 choice gets the most points, #2 gets fewer
-          points, and so on. All members&apos; points are combined to create
-          this global ranking. Books that more members have ranked higher will
-          appear at the top.
+          Each member&apos;s ranking gives their favorite book a score near 100
+          and their least favorite a score near 0. A book a member didn&apos;t
+          read counts as a neutral 50 from them. A book&apos;s score is the
+          average across all members who ranked, so a book isn&apos;t helped or
+          hurt by how many people read it, and each member counts the same
+          however many books they ranked. Books need at least {minReaders}{" "}
+          readers to get a place.
         </p>
       </div>
 
@@ -227,4 +189,79 @@ export function GlobalRankingsList({
       </Dialog>
     </div>
   );
+}
+
+function RankingRow({
+  book,
+  place,
+  members,
+  onClick,
+}: {
+  book: GlobalRankingBook;
+  /** Omitted for books with too few readers to place. */
+  place?: number;
+  members: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="border-border bg-card hover:border-dark-900/25 active:bg-muted flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-3 text-left shadow-xs transition-colors sm:gap-4 sm:p-4"
+    >
+      <div
+        className={`font-inria flex size-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${place ? getMedalColor(place) : "text-dark-500"}`}
+      >
+        {place ? getPlaceDisplay(place) : "–"}
+      </div>
+
+      <div className="flex-shrink-0">
+        <BookCover coverUrl={book.coverUrl} title={book.title} size="sm" />
+      </div>
+
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <h3 className="font-inria text-dark-900 truncate text-lg font-semibold">
+          {book.title}
+        </h3>
+        <p className="text-dark-600 truncate text-sm">{book.author}</p>
+
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+          {place && (
+            <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
+              <TrophyIcon className="text-sage-700 h-4 w-4 flex-shrink-0" />
+              <span className="font-inria text-dark-900 font-semibold">
+                {Math.round(book.score * 100)}
+              </span>
+              <span className="text-dark-500">score</span>
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
+            <UsersIcon className="text-dark-500 h-4 w-4 flex-shrink-0" />
+            <span className="text-dark-600">
+              {book.readers} of {members} read
+            </span>
+          </div>
+
+          <div className="text-dark-500 text-sm whitespace-nowrap">
+            Avg rank: {book.averageRank.toFixed(1)}
+          </div>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+// Medal colors for the top 3
+function getMedalColor(place: number) {
+  if (place === 1) return "text-sage-600";
+  if (place === 2) return "text-dark-500";
+  if (place === 3) return "text-rust-500";
+  return "text-dark-600";
+}
+
+function getPlaceDisplay(place: number) {
+  if (place === 1) return "🥇";
+  if (place === 2) return "🥈";
+  if (place === 3) return "🥉";
+  return `#${place}`;
 }
