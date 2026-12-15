@@ -9,8 +9,12 @@ import { runAction } from "@/server/action";
 export async function searchBooks(
   query: string
 ): Promise<ActionResult<BookSearchResult[]>> {
-  return runAction("Book search is unavailable right now", async () => {
-    const trimmed = typeof query === "string" ? query.trim() : "";
-    return trimmed ? searchOpenLibrary(trimmed) : [];
-  });
+  return runAction(
+    "Book search is unavailable right now",
+    async () => {
+      const trimmed = typeof query === "string" ? query.trim() : "";
+      return trimmed ? searchOpenLibrary(trimmed) : [];
+    },
+    "query"
+  );
 }

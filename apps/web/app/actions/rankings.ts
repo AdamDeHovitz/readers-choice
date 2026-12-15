@@ -12,8 +12,11 @@ export async function getIndividualBookRankings(
   bookId: string,
   year: number
 ): Promise<ActionResult<rankings.IndividualRanking[]>> {
-  return runAction("Failed to load rankings", (viewer) =>
-    rankings.getIndividualBookRankings(viewer, bookClubId, bookId, year)
+  return runAction(
+    "Failed to load rankings",
+    (viewer) =>
+      rankings.getIndividualBookRankings(viewer, bookClubId, bookId, year),
+    "query"
   );
 }
 

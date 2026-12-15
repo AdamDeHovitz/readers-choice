@@ -83,7 +83,12 @@ export async function POST(req: Request) {
     return Response.json({ error: "Password is too long" }, { status: 400 });
   }
 
-  if (await findAccountByEmail(supabase, email)) {
+  // .invalid is a reserved domain with no inboxes. The demo club's accounts
+  // use it (server/demo/ids.ts), and taking one would break the demo.
+  if (
+    email.endsWith(".invalid") ||
+    (await findAccountByEmail(supabase, email))
+  ) {
     return Response.json({ error: REGISTRATION_REJECTED }, { status: 400 });
   }
 

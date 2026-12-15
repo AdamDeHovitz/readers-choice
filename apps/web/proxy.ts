@@ -9,7 +9,14 @@ export default auth((req) => {
   const { pathname } = req.nextUrl;
 
   // Public routes that don't require authentication
-  const publicRoutes = ["/", "/login", "/browse", "/book-clubs", "/privacy"];
+  const publicRoutes = [
+    "/",
+    "/login",
+    "/browse",
+    "/book-clubs",
+    "/privacy",
+    "/demo",
+  ];
   const isPublicRoute =
     publicRoutes.some(
       (route) => pathname === route || pathname.startsWith(route + "/")

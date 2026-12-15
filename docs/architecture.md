@@ -94,6 +94,14 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 - Tokens: codes live 5 minutes, single use, hashed; reusing one revokes what it granted. Access tokens are 1-hour HS256 JWTs with a key HKDF-derived from `AUTH_SECRET` for this purpose alone, audience the deployment's MCP URL, and the grant is checked on every request, so disconnecting in Settings takes effect immediately. Refresh tokens rotate exactly like mobile sessions, bound to their client and resource. Neither token kind verifies as the other or as a mobile token.
 - Scopes: `read` (always granted), `write` and `admin`. Mutations need `write`; without it the tool call fails with a message saying so. Without `admin`, which the consent screen leaves unticked, every tool call runs inside `withoutAdminPowers` (`apps/web/server/authz.ts`): `getMembership` and `isSuperAdmin` report an ordinary member, so the app acts as the user minus their club-admin and super-admin powers. Any new admin check must go through those two functions. `clubs.delete` is never offered over MCP, admin or not.
 
+## Demo club
+
+`/demo` is the link to share with people who want to see the app. One tap signs them in as a shared demo account that is a member (and admin) of a sample club, Lantern Street Readers, with made-up members.
+
+- **Content:** `apps/web/server/demo/catalog.json` lists the members and 16 monthly themes with their books. `buildDemoClub` (`server/demo/build.ts`) turns it into rows for a given day: a year of finalized meetings, one open for voting and one for nominations, ballots, theme votes and yearly rankings. Dates are relative to today; the months rotate once per calendar month. Each pick is the real tally's winner.
+- **Refresh:** a daily Vercel Cron calls `GET /api/demo-club` (needs `CRON_SECRET`), which rebuilds the club in one transaction (`replace_demo_club`). The function refuses to touch any club, account or book not flagged `is_demo`. Locally: `npm run demo:refresh` while `npm run dev:local` runs; the e2e setup project does the same.
+- **Read-only:** everyone shares one account, so its writes are refused (`refuseDemoWrites`, `server/demo/guard.ts`): mutations in `executeOperation`, every `runAction` not marked `"query"`, and OAuth consent. A new write path must call it too. The sample members have no password or Google id and `.invalid` emails, so nobody can sign in as them.
+
 ## Adding a feature
 
 1. Schema change? Follow the database-migrations skill, then `npm run db:types`.

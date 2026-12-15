@@ -11,6 +11,8 @@ vi.mock("@/auth", () => ({ auth }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => client }));
 
 import { runAction } from "./action";
+import { DEMO_READ_ONLY_MESSAGE } from "./demo/guard";
+import { DEMO_VISITOR_ID } from "./demo/ids";
 
 const session: Session = {
   user: { id: "user-1", name: "Reader", email: "reader@example.test" },
@@ -89,5 +91,24 @@ describe("runAction", () => {
       code: "internal",
     });
     expect(console.error).toHaveBeenCalled();
+  });
+
+  it("refuses the demo visitor's writes but runs their reads", async () => {
+    auth.mockResolvedValue({
+      ...session,
+      user: { ...session.user, id: DEMO_VISITOR_ID },
+    });
+    const body = vi.fn(async () => "ok");
+
+    expect(await runAction("Failed", body)).toEqual({
+      success: false,
+      error: DEMO_READ_ONLY_MESSAGE,
+      code: "refused",
+    });
+    expect(body).not.toHaveBeenCalled();
+    expect(await runAction("Failed", body, "query")).toEqual({
+      success: true,
+      data: "ok",
+    });
   });
 });

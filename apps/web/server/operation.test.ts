@@ -4,6 +4,8 @@ import { keys } from "@readers-choice/contract/keys";
 import { defineContract } from "@readers-choice/contract/operation";
 import { UserError } from "@readers-choice/core/user-error";
 import { fakeDb } from "@/test/fake-db";
+import { DEMO_READ_ONLY_MESSAGE } from "./demo/guard";
+import { DEMO_VISITOR_ID } from "./demo/ids";
 import { executeOperation, implement } from "./operation";
 import type { Viewer } from "./viewer";
 
@@ -122,5 +124,33 @@ describe("executeOperation", () => {
       "test.double returned output that doesn't match its contract:",
       expect.any(Array)
     );
+  });
+
+  it("refuses the demo visitor's mutations but answers their queries", async () => {
+    const demo: Viewer = { ...viewer, userId: DEMO_VISITOR_ID };
+    const run = vi.fn(async (_ctx: unknown, { n }: { n: number }) => ({
+      doubled: n * 2,
+    }));
+
+    const write = implement(contract, "Failed", run);
+    expect((await executeOperation(write, demo, { n: 2 })).result).toEqual({
+      success: false,
+      error: DEMO_READ_ONLY_MESSAGE,
+      code: "refused",
+    });
+    expect(run).not.toHaveBeenCalled();
+
+    const query = defineContract({
+      name: "test.doubleQuery",
+      kind: "query",
+      description: "Double a number, as a read.",
+      input: contract.input,
+      output: contract.output,
+    });
+    const read = implement(query, "Failed", run);
+    expect((await executeOperation(read, demo, { n: 2 })).result).toEqual({
+      success: true,
+      data: { doubled: 4 },
+    });
   });
 });

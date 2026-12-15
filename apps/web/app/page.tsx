@@ -59,6 +59,9 @@ export default async function Home() {
         <Button asChild size="lg" className="w-full">
           <Link href="/login">Get started</Link>
         </Button>
+        <Button asChild size="lg" variant="outline" className="w-full">
+          <Link href="/demo">See a demo club</Link>
+        </Button>
         <Button asChild size="lg" variant="ghost" className="w-full">
           <Link href="/browse">Browse book clubs</Link>
         </Button>

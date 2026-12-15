@@ -49,7 +49,9 @@ export async function saveRankedVotes(
 export async function getMeetingResults(
   meetingId: string
 ): Promise<ActionResult<voting.VotingResults | null>> {
-  return runAction("Failed to load voting results", ({ db, userId }) =>
-    voting.calculateMeetingResults(db, meetingId, userId)
+  return runAction(
+    "Failed to load voting results",
+    ({ db, userId }) => voting.calculateMeetingResults(db, meetingId, userId),
+    "query"
   );
 }

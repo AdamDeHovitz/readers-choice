@@ -1,0 +1,647 @@
+{
+  "club": {
+    "name": "Lantern Street Readers",
+    "description": "A sample club to look around in. The members are made up, and the club resets every day."
+  },
+  "visitor": {
+    "name": "Demo Visitor"
+  },
+  "members": [
+    {
+      "key": "maya",
+      "name": "Maya Chen",
+      "admin": true
+    },
+    {
+      "key": "jordan",
+      "name": "Jordan Ellis"
+    },
+    {
+      "key": "priya",
+      "name": "Priya Raman"
+    },
+    {
+      "key": "sam",
+      "name": "Sam Okafor"
+    },
+    {
+      "key": "leah",
+      "name": "Leah Novak"
+    },
+    {
+      "key": "theo",
+      "name": "Theo Marsh"
+    }
+  ],
+  "meetingDetails": [
+    "At Maya's place. Bring a snack to share.",
+    "Back room at Lantern Street Coffee.",
+    "On video this month: link in the group chat."
+  ],
+  "themeIdeas": [
+    {
+      "name": "Books Our Parents Loved",
+      "description": "Ask someone older for their favorite."
+    },
+    {
+      "name": "Banned Books",
+      "description": null
+    },
+    {
+      "name": "Prize Winners We Skipped",
+      "description": "Booker, Pulitzer, Nobel: the ones we never got to."
+    },
+    {
+      "name": "Graphic Novels",
+      "description": null
+    }
+  ],
+  "months": [
+    {
+      "key": "unreliable-narrators",
+      "theme": {
+        "name": "Unreliable Narrators",
+        "description": "Stories told by someone you shouldn't quite trust."
+      },
+      "books": [
+        {
+          "key": "the-remains-of-the-day",
+          "title": "The Remains of the Day",
+          "author": "Kazuo Ishiguro",
+          "description": "An English butler drives west and slowly admits what his loyalty cost him.",
+          "pageCount": 254,
+          "publishedYear": 1989,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9780679731726-M.jpg",
+          "note": "Stevens is the most polite liar in literature."
+        },
+        {
+          "key": "gone-girl",
+          "title": "Gone Girl",
+          "author": "Gillian Flynn",
+          "description": "A marriage told from both sides, neither of them honest.",
+          "pageCount": 475,
+          "publishedYear": 2012,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8368314-M.jpg"
+        },
+        {
+          "key": "pale-fire",
+          "title": "Pale Fire",
+          "author": "Vladimir Nabokov",
+          "description": "A poem, and a commentary on it that is really about its author.",
+          "pageCount": 315,
+          "publishedYear": 1962,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9780679723424-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "translated-fiction",
+      "theme": {
+        "name": "Translated Fiction",
+        "description": "Great books that weren't written in English."
+      },
+      "books": [
+        {
+          "key": "the-elegance-of-the-hedgehog",
+          "title": "The Elegance of the Hedgehog",
+          "author": "Muriel Barbery",
+          "description": "A Paris concierge hides her brilliance, until a new tenant sees through her.",
+          "pageCount": 325,
+          "publishedYear": 2006,
+          "coverUrl": "https://covers.openlibrary.org/b/id/5698313-M.jpg"
+        },
+        {
+          "key": "my-brilliant-friend",
+          "title": "My Brilliant Friend",
+          "author": "Elena Ferrante",
+          "description": "Two girls grow up together, and apart, in postwar Naples.",
+          "pageCount": 256,
+          "publishedYear": 2011,
+          "coverUrl": "https://covers.openlibrary.org/b/id/13772133-M.jpg",
+          "note": "The first of four. If we like it, we have our next three months sorted."
+        },
+        {
+          "key": "convenience-store-woman",
+          "title": "Convenience Store Woman",
+          "author": "Sayaka Murata",
+          "description": "Eighteen years behind the same counter, and she has never been happier.",
+          "pageCount": 163,
+          "publishedYear": 2016,
+          "coverUrl": "https://covers.openlibrary.org/b/id/9315164-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "personal-obsessions",
+      "theme": {
+        "name": "Personal Obsessions",
+        "description": "Books about the thing you can't stop talking about."
+      },
+      "books": [
+        {
+          "key": "the-orchid-thief",
+          "title": "The Orchid Thief",
+          "author": "Susan Orlean",
+          "description": "A reporter follows a man who will do anything for a rare orchid.",
+          "pageCount": 300,
+          "publishedYear": 1998,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9780449003718-M.jpg",
+          "note": "My obsession: houseplants. I own forty-one."
+        },
+        {
+          "key": "h-is-for-hawk",
+          "title": "H Is for Hawk",
+          "author": "Helen Macdonald",
+          "description": "Grief, and the training of a goshawk.",
+          "pageCount": 349,
+          "publishedYear": 2014,
+          "coverUrl": "https://covers.openlibrary.org/b/id/917578-M.jpg"
+        },
+        {
+          "key": "moby-dick",
+          "title": "Moby-Dick",
+          "author": "Herman Melville",
+          "description": "One captain, one whale, no sense of proportion.",
+          "pageCount": 452,
+          "publishedYear": 1851,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9780142437247-M.jpg",
+          "note": "Yes, it's long. That's the point."
+        }
+      ]
+    },
+    {
+      "key": "wild-places",
+      "theme": {
+        "name": "Trees and Wild Places",
+        "description": "Nature writing, and novels that feel like it."
+      },
+      "books": [
+        {
+          "key": "the-overstory",
+          "title": "The Overstory",
+          "author": "Richard Powers",
+          "description": "Nine lives drawn together by trees and the fight to save them.",
+          "pageCount": 531,
+          "publishedYear": 2018,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9780393635522-M.jpg",
+          "note": "Long, but it changed how I look at every tree."
+        },
+        {
+          "key": "braiding-sweetgrass",
+          "title": "Braiding Sweetgrass",
+          "author": "Robin Wall Kimmerer",
+          "description": "A botanist on what plants and Indigenous knowledge can teach us.",
+          "pageCount": 409,
+          "publishedYear": 2013,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9781571313560-M.jpg"
+        },
+        {
+          "key": "pilgrim-at-tinker-creek",
+          "title": "Pilgrim at Tinker Creek",
+          "author": "Annie Dillard",
+          "description": "A year of close attention to one creek in Virginia.",
+          "pageCount": 284,
+          "publishedYear": 1974,
+          "coverUrl": "https://covers.openlibrary.org/b/id/3108342-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "after-the-end",
+      "theme": {
+        "name": "After the End",
+        "description": "Life after the world as we know it stops."
+      },
+      "books": [
+        {
+          "key": "station-eleven",
+          "title": "Station Eleven",
+          "author": "Emily St. John Mandel",
+          "description": "A travelling theatre troupe keeps Shakespeare alive after a pandemic.",
+          "pageCount": 352,
+          "publishedYear": 2014,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9780804172448-M.jpg"
+        },
+        {
+          "key": "the-road",
+          "title": "The Road",
+          "author": "Cormac McCarthy",
+          "description": "A father and son walk south through a burned country.",
+          "pageCount": 256,
+          "publishedYear": 2006,
+          "coverUrl": "https://covers.openlibrary.org/b/id/198120-M.jpg"
+        },
+        {
+          "key": "parable-of-the-sower",
+          "title": "Parable of the Sower",
+          "author": "Octavia E. Butler",
+          "description": "A teenager with too much empathy builds a new faith as California falls.",
+          "pageCount": 320,
+          "publishedYear": 1993,
+          "coverUrl": "https://covers.openlibrary.org/b/id/10466266-M.jpg",
+          "note": "Written in 1993 and set in 2024. Unsettling."
+        }
+      ]
+    },
+    {
+      "key": "strange-houses",
+      "theme": {
+        "name": "Strange Houses",
+        "description": "Buildings with minds of their own."
+      },
+      "books": [
+        {
+          "key": "piranesi",
+          "title": "Piranesi",
+          "author": "Susanna Clarke",
+          "description": "A man lives happily in a house of endless halls and tides.",
+          "pageCount": 272,
+          "publishedYear": 2020,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9781635575637-M.jpg"
+        },
+        {
+          "key": "we-have-always-lived-in-the-castle",
+          "title": "We Have Always Lived in the Castle",
+          "author": "Shirley Jackson",
+          "description": "Two sisters, a locked house, and a village that wants them gone.",
+          "pageCount": 187,
+          "publishedYear": 1962,
+          "coverUrl": "https://covers.openlibrary.org/b/id/11545332-M.jpg"
+        },
+        {
+          "key": "rebecca",
+          "title": "Rebecca",
+          "author": "Daphne du Maurier",
+          "description": "A new bride, a grand estate, and the first wife nobody can forget.",
+          "pageCount": 386,
+          "publishedYear": 1938,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8238729-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "artificial-minds",
+      "theme": {
+        "name": "Artificial Minds",
+        "description": "Robots, clones, and other made things."
+      },
+      "books": [
+        {
+          "key": "klara-and-the-sun",
+          "title": "Klara and the Sun",
+          "author": "Kazuo Ishiguro",
+          "description": "A solar-powered Artificial Friend watches over a sick girl.",
+          "pageCount": 334,
+          "publishedYear": 2021,
+          "coverUrl": "https://covers.openlibrary.org/b/isbn/9780593318171-M.jpg"
+        },
+        {
+          "key": "frankenstein",
+          "title": "Frankenstein",
+          "author": "Mary Shelley",
+          "description": "A scientist builds a man and runs from what he made.",
+          "pageCount": 240,
+          "publishedYear": 1818,
+          "coverUrl": "https://covers.openlibrary.org/b/id/12356249-M.jpg"
+        },
+        {
+          "key": "do-androids-dream-of-electric-sheep",
+          "title": "Do Androids Dream of Electric Sheep?",
+          "author": "Philip K. Dick",
+          "description": "A bounty hunter wonders whether the androids he retires feel anything.",
+          "pageCount": 224,
+          "publishedYear": 1968,
+          "coverUrl": "https://covers.openlibrary.org/b/id/207515-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "debut-novels",
+      "theme": {
+        "name": "Debut Novels",
+        "description": "Authors' first books."
+      },
+      "books": [
+        {
+          "key": "the-secret-history",
+          "title": "The Secret History",
+          "author": "Donna Tartt",
+          "description": "Classics students at a Vermont college, and the murder they commit.",
+          "pageCount": 608,
+          "publishedYear": 1992,
+          "coverUrl": "https://covers.openlibrary.org/b/id/744854-M.jpg"
+        },
+        {
+          "key": "white-teeth",
+          "title": "White Teeth",
+          "author": "Zadie Smith",
+          "description": "Two friends and their families across decades of North London.",
+          "pageCount": 528,
+          "publishedYear": 2000,
+          "coverUrl": "https://covers.openlibrary.org/b/id/5276331-M.jpg"
+        },
+        {
+          "key": "everything-i-never-told-you",
+          "title": "Everything I Never Told You",
+          "author": "Celeste Ng",
+          "description": "A family in 1970s Ohio, after their favorite daughter is found in the lake.",
+          "pageCount": 297,
+          "publishedYear": 2014,
+          "coverUrl": "https://covers.openlibrary.org/b/id/7383473-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "short-books",
+      "theme": {
+        "name": "Under 200 Pages",
+        "description": "For the busy months."
+      },
+      "books": [
+        {
+          "key": "train-dreams",
+          "title": "Train Dreams",
+          "author": "Denis Johnson",
+          "description": "A day laborer's whole life in the American West, in a hundred pages.",
+          "pageCount": 116,
+          "publishedYear": 2011,
+          "coverUrl": "https://covers.openlibrary.org/b/id/7079698-M.jpg"
+        },
+        {
+          "key": "small-things-like-these",
+          "title": "Small Things Like These",
+          "author": "Claire Keegan",
+          "description": "An Irish coal merchant, Christmas 1985, and the convent down the road.",
+          "pageCount": 112,
+          "publishedYear": 2021,
+          "coverUrl": "https://covers.openlibrary.org/b/id/10507091-M.jpg",
+          "note": "Short enough to read twice."
+        },
+        {
+          "key": "the-old-man-and-the-sea",
+          "title": "The Old Man and the Sea",
+          "author": "Ernest Hemingway",
+          "description": "An old fisherman, a great marlin, and three days at sea.",
+          "pageCount": 131,
+          "publishedYear": 1952,
+          "coverUrl": "https://covers.openlibrary.org/b/id/463307-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "family-sagas",
+      "theme": {
+        "name": "Family Sagas",
+        "description": "Many generations, one family."
+      },
+      "books": [
+        {
+          "key": "pachinko",
+          "title": "Pachinko",
+          "author": "Min Jin Lee",
+          "description": "Four generations of a Korean family in Japan.",
+          "pageCount": 512,
+          "publishedYear": 2017,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8044605-M.jpg"
+        },
+        {
+          "key": "homegoing",
+          "title": "Homegoing",
+          "author": "Yaa Gyasi",
+          "description": "Two half-sisters in Ghana, and three hundred years of their descendants.",
+          "pageCount": 320,
+          "publishedYear": 2016,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8081171-M.jpg"
+        },
+        {
+          "key": "the-joy-luck-club",
+          "title": "The Joy Luck Club",
+          "author": "Amy Tan",
+          "description": "Four Chinese American mothers and their daughters, over mahjong.",
+          "pageCount": 312,
+          "publishedYear": 1989,
+          "coverUrl": "https://covers.openlibrary.org/b/id/6391793-M.jpg",
+          "note": "Bring a family tree. You'll need it."
+        }
+      ]
+    },
+    {
+      "key": "at-sea",
+      "theme": {
+        "name": "Lost at Sea",
+        "description": "Ships, storms, and the people on them."
+      },
+      "books": [
+        {
+          "key": "life-of-pi",
+          "title": "Life of Pi",
+          "author": "Yann Martel",
+          "description": "A boy and a Bengal tiger share a lifeboat across the Pacific.",
+          "pageCount": 349,
+          "publishedYear": 2001,
+          "coverUrl": "https://covers.openlibrary.org/b/id/12840573-M.jpg"
+        },
+        {
+          "key": "the-terror",
+          "title": "The Terror",
+          "author": "Dan Simmons",
+          "description": "Two ships trapped in Arctic ice, and something hunting the crews.",
+          "pageCount": 770,
+          "publishedYear": 2007,
+          "coverUrl": "https://covers.openlibrary.org/b/id/1174846-M.jpg"
+        },
+        {
+          "key": "master-and-commander",
+          "title": "Master and Commander",
+          "author": "Patrick O'Brian",
+          "description": "A captain and a ship's surgeon begin a friendship in the Napoleonic wars.",
+          "pageCount": 412,
+          "publishedYear": 1969,
+          "coverUrl": "https://covers.openlibrary.org/b/id/13255048-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "true-stories",
+      "theme": {
+        "name": "Truer Than Fiction",
+        "description": "Nonfiction that reads like a novel."
+      },
+      "books": [
+        {
+          "key": "in-cold-blood",
+          "title": "In Cold Blood",
+          "author": "Truman Capote",
+          "description": "A family murdered in Kansas, and the two men who did it.",
+          "pageCount": 352,
+          "publishedYear": 1966,
+          "coverUrl": "https://covers.openlibrary.org/b/id/228066-M.jpg"
+        },
+        {
+          "key": "say-nothing",
+          "title": "Say Nothing",
+          "author": "Patrick Radden Keefe",
+          "description": "A disappearance in Belfast opens the history of the Troubles.",
+          "pageCount": 536,
+          "publishedYear": 2018,
+          "coverUrl": "https://covers.openlibrary.org/b/id/9242450-M.jpg",
+          "note": "The best nonfiction I've read in years."
+        },
+        {
+          "key": "killers-of-the-flower-moon",
+          "title": "Killers of the Flower Moon",
+          "author": "David Grann",
+          "description": "The Osage murders, and the birth of the FBI.",
+          "pageCount": 350,
+          "publishedYear": 2017,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8055064-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "retold-myths",
+      "theme": {
+        "name": "Retold Myths",
+        "description": "Old stories from new angles."
+      },
+      "books": [
+        {
+          "key": "circe",
+          "title": "Circe",
+          "author": "Madeline Miller",
+          "description": "The witch of the Odyssey tells her own story.",
+          "pageCount": 404,
+          "publishedYear": 2018,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8739376-M.jpg"
+        },
+        {
+          "key": "the-silence-of-the-girls",
+          "title": "The Silence of the Girls",
+          "author": "Pat Barker",
+          "description": "The Trojan War, seen by the women in the Greek camp.",
+          "pageCount": 315,
+          "publishedYear": 2018,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8670439-M.jpg"
+        },
+        {
+          "key": "lavinia",
+          "title": "Lavinia",
+          "author": "Ursula K. Le Guin",
+          "description": "The silent bride of the Aeneid finally speaks.",
+          "pageCount": 305,
+          "publishedYear": 2008,
+          "coverUrl": "https://covers.openlibrary.org/b/id/6818682-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "big-ideas-sf",
+      "theme": {
+        "name": "Big Ideas Sci-Fi",
+        "description": "Science fiction built around one big question."
+      },
+      "books": [
+        {
+          "key": "project-hail-mary",
+          "title": "Project Hail Mary",
+          "author": "Andy Weir",
+          "description": "A lone astronaut wakes up with no memory and a sun to save.",
+          "pageCount": 496,
+          "publishedYear": 2021,
+          "coverUrl": "https://covers.openlibrary.org/b/id/11200092-M.jpg",
+          "note": "Pure fun. We've earned a fun one."
+        },
+        {
+          "key": "the-left-hand-of-darkness",
+          "title": "The Left Hand of Darkness",
+          "author": "Ursula K. Le Guin",
+          "description": "An envoy on a winter planet whose people have no fixed sex.",
+          "pageCount": 304,
+          "publishedYear": 1969,
+          "coverUrl": "https://covers.openlibrary.org/b/id/10618463-M.jpg"
+        },
+        {
+          "key": "children-of-time",
+          "title": "Children of Time",
+          "author": "Adrian Tchaikovsky",
+          "description": "The last humans meet the spiders who inherited their terraformed world.",
+          "pageCount": 616,
+          "publishedYear": 2015,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8264706-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "memoirs",
+      "theme": {
+        "name": "Memoirs",
+        "description": "Lives, told by the people who lived them."
+      },
+      "books": [
+        {
+          "key": "educated",
+          "title": "Educated",
+          "author": "Tara Westover",
+          "description": "Raised off the grid in Idaho, she first sets foot in a classroom at seventeen.",
+          "pageCount": 384,
+          "publishedYear": 2018,
+          "coverUrl": "https://covers.openlibrary.org/b/id/8314077-M.jpg"
+        },
+        {
+          "key": "crying-in-h-mart",
+          "title": "Crying in H Mart",
+          "author": "Michelle Zauner",
+          "description": "A musician on her mother, her illness, and Korean food.",
+          "pageCount": 256,
+          "publishedYear": 2021,
+          "coverUrl": "https://covers.openlibrary.org/b/id/10462708-M.jpg"
+        },
+        {
+          "key": "the-year-of-magical-thinking",
+          "title": "The Year of Magical Thinking",
+          "author": "Joan Didion",
+          "description": "The year after her husband's sudden death.",
+          "pageCount": 227,
+          "publishedYear": 2005,
+          "coverUrl": "https://covers.openlibrary.org/b/id/13693-M.jpg"
+        }
+      ]
+    },
+    {
+      "key": "city-novels",
+      "theme": {
+        "name": "City Novels",
+        "description": "Books where the city is a character."
+      },
+      "books": [
+        {
+          "key": "open-city",
+          "title": "Open City",
+          "author": "Teju Cole",
+          "description": "A psychiatrist walks Manhattan and Brussels, thinking about history.",
+          "pageCount": 320,
+          "publishedYear": 2011,
+          "coverUrl": "https://covers.openlibrary.org/b/id/6680908-M.jpg"
+        },
+        {
+          "key": "brooklyn",
+          "title": "Brooklyn",
+          "author": "Colm Toibin",
+          "description": "A young Irish woman starts over in 1950s Brooklyn.",
+          "pageCount": 262,
+          "publishedYear": 2009,
+          "coverUrl": "https://covers.openlibrary.org/b/id/5722548-M.jpg"
+        },
+        {
+          "key": "the-age-of-innocence",
+          "title": "The Age of Innocence",
+          "author": "Edith Wharton",
+          "description": "Old New York society, and a man who doesn't dare break its rules.",
+          "pageCount": 348,
+          "publishedYear": 1920,
+          "coverUrl": "https://covers.openlibrary.org/b/id/11196262-M.jpg"
+        }
+      ]
+    }
+  ]
+}

@@ -5,11 +5,15 @@
     {
       "path": "/api/keep-alive",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/demo-club",
+      "schedule": "15 0 * * *"
     }
   ],
   "redirects": [
     {
-      "source": "/((?!api/keep-alive$).*)",
+      "source": "/((?!api/keep-alive$|api/demo-club$).*)",
       "has": [
         {
           "type": "host",
