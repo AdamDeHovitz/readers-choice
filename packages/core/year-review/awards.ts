@@ -559,7 +559,7 @@ export const AWARDS: AwardDefinition[] = [
       if (short) return short;
       return podium(
         computeClubRanking(s.rankings).placed.flatMap((r) => {
-          const option = s.books.get(r.bookId);
+          const option = s.rankedBooks.get(r.bookId);
           if (!option) return [];
           return {
             score: r.score,
@@ -826,7 +826,7 @@ export const AWARDS: AwardDefinition[] = [
       if (short) return short;
       return podium(
         [...positionsByBook(s)].flatMap(([bookId, ps]) => {
-          const option = s.books.get(bookId);
+          const option = s.rankedBooks.get(bookId);
           if (!option || ps.length < 3) return [];
           const ranks = ps.map((p) => p.rank);
           return {
@@ -855,7 +855,7 @@ export const AWARDS: AwardDefinition[] = [
       if (short) return short;
       return podium(
         [...positionsByBook(s)].flatMap(([bookId, ps]) => {
-          const option = s.books.get(bookId);
+          const option = s.rankedBooks.get(bookId);
           if (!option || ps.length < 3) return [];
           const last = ps.filter((p) => p.position === 0).length;
           return {
@@ -1139,7 +1139,11 @@ function entry(
   return { place: 1, name, stat, detail, coverUrl: null };
 }
 
-function book(o: YearOption, stat: string, detail: string | null): AwardEntry {
+function book(
+  o: { title: string; coverUrl: string | null },
+  stat: string,
+  detail: string | null
+): AwardEntry {
   return { place: 1, name: o.title, stat, detail, coverUrl: o.coverUrl };
 }
 

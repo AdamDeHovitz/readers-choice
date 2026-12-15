@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { computeClubRanking } from "../club-ranking";
 import { AWARDS, computeYearReview, type ComputedAward } from "./awards";
 import type {
   YearMeeting,
@@ -115,12 +116,18 @@ const meetings: YearMeeting[] = [
   ),
 ];
 
+/** Every nominated book, as the ranked books unless a test says otherwise. */
+const nominatedBooks = meetings.flatMap((m) =>
+  m.options.map(({ bookId, title, coverUrl }) => ({ bookId, title, coverUrl }))
+);
+
 function review(overrides: Partial<YearReviewInput> = {}) {
   const awards = computeYearReview({
     year: 2026,
     members,
     meetings,
     rankings: [],
+    rankedBooks: nominatedBooks,
     ...overrides,
   });
   return (key: string): ComputedAward => {
@@ -144,6 +151,7 @@ describe("computeYearReview", () => {
       members,
       meetings,
       rankings: [],
+      rankedBooks: [],
     }).map((a) => a.key);
     expect(keys).toEqual(AWARDS.map((a) => a.key));
     expect(new Set(keys).size).toBe(keys.length);
@@ -427,6 +435,29 @@ describe("computeYearReview", () => {
       stat: "scored 81 of 100",
     });
     expect(winners(get("buyers-remorse"))[0].name).toBe("Book 1A");
+  });
+
+  it("ranks a book picked without a vote, as the Club ranking does", () => {
+    // Chosen outright: in everyone's rankings but never nominated.
+    const outright = {
+      bookId: "book-outright",
+      title: "Outright",
+      coverUrl: null,
+    };
+    const rankings: YearRanking[] = ["ann", "ben", "cat"].flatMap((userId) => [
+      { userId, bookId: "book-outright", rank: 1 },
+      { userId, bookId: "book-4-a", rank: 2 },
+      { userId, bookId: "book-1-a", rank: 3 },
+    ]);
+    const get = review({
+      rankings,
+      rankedBooks: [...nominatedBooks, outright],
+    });
+    expect(winners(get("book-of-the-year"))[0]?.name).toBe("Outright");
+    expect(winners(get("buyers-remorse"))[0]?.name).toBe("Book 1A");
+    expect(computeClubRanking(rankings).placed[0]?.bookId).toBe(
+      "book-outright"
+    );
   });
 
   it("pairs members by how alike their year rankings are", () => {

@@ -126,7 +126,7 @@ export async function loadYearReviewInput(
       .lt("meeting_date", end),
     db
       .from("personal_rankings")
-      .select("user_id, book_id, rank")
+      .select("user_id, book_id, rank, books (id, title, cover_url)")
       .eq("book_club_id", bookClubId)
       .eq("year", year),
   ]);
@@ -228,9 +228,7 @@ export async function loadYearReviewInput(
     year,
     members,
     meetings,
-    rankings: rankingsRes.data.flatMap(({ user_id, book_id, rank }) =>
-      user_id && book_id ? [{ userId: user_id, bookId: book_id, rank }] : []
-    ),
+    ...rankingRows(rankingsRes.data),
   };
 }
 
@@ -256,5 +254,38 @@ function yearPick(meeting: {
     title: book.title,
     coverUrl: book.cover_url,
     pageCount: option?.page_count_override ?? book.page_count,
+  };
+}
+
+/**
+ * Year rankings and their books, keeping the rows the Club ranking keeps
+ * (`getGlobalRankings`: the member and the book still exist), so Book of
+ * the Year and the Club ranking always agree.
+ */
+function rankingRows(
+  rows: {
+    user_id: string | null;
+    book_id: string | null;
+    rank: number | null;
+    books: { id: string; title: string; cover_url: string | null } | null;
+  }[]
+): Pick<YearReviewInput, "rankings" | "rankedBooks"> {
+  const kept = rows.flatMap(({ user_id, book_id, rank, books }) =>
+    user_id && book_id && books ? [{ user_id, book_id, rank, books }] : []
+  );
+  return {
+    rankings: kept.map(({ user_id, book_id, rank }) => ({
+      userId: user_id,
+      bookId: book_id,
+      rank,
+    })),
+    rankedBooks: [
+      ...new Map(
+        kept.map(({ books }) => [
+          books.id,
+          { bookId: books.id, title: books.title, coverUrl: books.cover_url },
+        ])
+      ).values(),
+    ],
   };
 }
