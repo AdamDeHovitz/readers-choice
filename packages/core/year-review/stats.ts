@@ -62,14 +62,27 @@ export interface YearRanking {
   rank: number | null;
 }
 
+/** A book in members' year rankings. */
+export interface RankedBook {
+  bookId: string;
+  title: string;
+  coverUrl: string | null;
+}
+
 export interface YearReviewInput {
   year: number;
   /** Current members. Awards for people only go to them. */
   members: YearMember[];
   /** Meetings whose voting has closed. */
   meetings: YearMeeting[];
-  /** Personal year rankings for `year`. */
+  /** Personal year rankings for `year`, the rows the Club ranking reads. */
   rankings: YearRanking[];
+  /**
+   * The books in `rankings`. Awards from rankings name books from here, not
+   * from the year's nominations, so they match the Club ranking even for a
+   * book picked without a vote.
+   */
+  rankedBooks: RankedBook[];
 }
 
 export interface Ballot {
@@ -115,6 +128,7 @@ export interface YearStats {
    */
   meetings: MeetingStats[];
   rankings: YearRanking[];
+  rankedBooks: Map<string, RankedBook>;
   /** Every book nominated in the year, including meetings without votes. */
   books: Map<string, YearOption>;
   /**
@@ -142,6 +156,7 @@ export function buildYearStats(input: YearReviewInput): YearStats {
     members: new Map(input.members.map((m) => [m.userId, m])),
     meetings,
     rankings: input.rankings,
+    rankedBooks: new Map(input.rankedBooks.map((b) => [b.bookId, b])),
     books: new Map(
       input.meetings.flatMap((m) => m.options.map((o) => [o.bookId, o]))
     ),
