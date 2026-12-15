@@ -38,6 +38,7 @@
   --animate-sheet-up: sheet-up 220ms cubic-bezier(0.32, 0.72, 0, 1);
   --animate-pop-in: pop-in 160ms ease-out;
   --animate-fade-in: fade-in 160ms ease-out;
+  --animate-rise-in: rise-in 220ms ease-out;
 }
 
 /* Semantic tokens: `inline` so utilities resolve to these variables. */
@@ -134,5 +135,11 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
   }
 }

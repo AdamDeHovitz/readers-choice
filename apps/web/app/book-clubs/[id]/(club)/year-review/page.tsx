@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { GiftIcon } from "lucide-react";
+import Link from "next/link";
+import { GiftIcon, PresentationIcon } from "lucide-react";
 import {
   defaultYearReviewYear,
   yearReviewBlocker,
@@ -8,9 +9,11 @@ import {
 import { loadPageData } from "@/app/_operations/page-data";
 import { getYearReview } from "@/server/operations/year-review";
 import { RankingsHeader } from "@/components/rankings/rankings-header";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/page-header";
 import { AwardCard } from "@/components/year-review/award-card";
+import { isPresented } from "@/components/year-review/present/steps";
 import { PublishBar } from "@/components/year-review/publish-bar";
 import { YearHero } from "@/components/year-review/year-hero";
 
@@ -83,6 +86,18 @@ export default async function YearReviewPage({
           review.canEdit
             ? "Awards worked out from the year's votes and rankings. Hide or edit any of them, then publish for the club."
             : `The club's ${review.year} awards, worked out from everyone's votes and rankings.`
+        }
+        actions={
+          review.awards.some(isPresented) && (
+            <Button asChild variant="outline">
+              <Link
+                href={`/book-clubs/${bookClubId}/year-review/present?year=${review.year}`}
+              >
+                <PresentationIcon aria-hidden />
+                Present
+              </Link>
+            </Button>
+          )
         }
       />
 
