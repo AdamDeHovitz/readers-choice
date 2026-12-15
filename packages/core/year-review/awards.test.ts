@@ -429,6 +429,85 @@ describe("computeYearReview", () => {
     expect(winners(get("buyers-remorse"))[0].name).toBe("Book 1A");
   });
 
+  it("pairs members by how alike their year rankings are", () => {
+    const books = ["b1", "b2", "b3", "b4", "b5", "b6"];
+    const ranked = (userId: string, order: string[]): YearRanking[] =>
+      order.map((bookId, i) => ({ userId, bookId, rank: i + 1 }));
+    const rankings: YearRanking[] = [
+      ...ranked("ann", books),
+      // Ben matches Ann on the five books he read; b6 isn't held against him.
+      ...ranked("ben", ["b1", "b2", "b3", "b4", "b5"]),
+      { userId: "ben", bookId: "b6", rank: null },
+      ...ranked("cat", [...books].reverse()),
+      ...ranked("dan", ["b2", "b1", "b3", "b5", "b4", "b6"]),
+      // Too few books in common with anyone.
+      ...ranked("eve", ["b1", "b2", "b3", "b4"]),
+    ];
+    const get = review({ rankings });
+
+    const kindred = get("kindred-spirits").outcome;
+    expect(kindred).toMatchObject({
+      status: "ready",
+      winners: [
+        {
+          name: "ANN & BEN",
+          stat: "agreement 1.00",
+          detail: "across 5 books they both ranked",
+        },
+      ],
+    });
+    expect(
+      kindred.status === "ready" && kindred.runnersUp.map((e) => e.name)
+    ).toEqual(["ANN & DAN", "BEN & DAN"]);
+
+    const opposites = get("opposites-attract").outcome;
+    expect(opposites).toMatchObject({
+      status: "ready",
+      winners: [
+        { name: "ANN & CAT", stat: "agreement -1.00" },
+        { name: "BEN & CAT", stat: "agreement -1.00" },
+      ],
+      runnersUp: [],
+    });
+  });
+
+  it("waits for two members who ranked enough of the same books", () => {
+    const rankings: YearRanking[] = ["ann", "ben"].flatMap((userId) =>
+      ["b1", "b2", "b3", "b4"].map((bookId, i) => ({
+        userId,
+        bookId,
+        rank: i + 1,
+      }))
+    );
+    expect(review({ rankings })("kindred-spirits").outcome).toEqual({
+      status: "not_enough_data",
+      reason: "Needs two members who both ranked 5 of 2026's books.",
+    });
+  });
+
+  it("never calls a clashing pair kindred, or an agreeing pair opposite", () => {
+    const ranked = (userId: string, order: string[]): YearRanking[] =>
+      order.map((bookId, i) => ({ userId, bookId, rank: i + 1 }));
+    const books = ["b1", "b2", "b3", "b4", "b5"];
+    const clash = review({
+      rankings: [
+        ...ranked("ann", books),
+        ...ranked("ben", [...books].reverse()),
+      ],
+    });
+    expect(clash("kindred-spirits").outcome).toEqual({
+      status: "not_enough_data",
+      reason: "No two members' rankings lined up this year.",
+    });
+    const agree = review({
+      rankings: [...ranked("ann", books), ...ranked("ben", books)],
+    });
+    expect(agree("opposites-attract").outcome).toEqual({
+      status: "not_enough_data",
+      reason: "No two members' rankings were at odds this year.",
+    });
+  });
+
   it("doesn't crown a book only one member read", () => {
     const rankings: YearRanking[] = [
       { userId: "ann", bookId: "book-2-a", rank: 1 },
