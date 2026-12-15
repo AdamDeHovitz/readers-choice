@@ -9,7 +9,11 @@
  */
 
 import { computeClubRanking } from "../club-ranking";
-import { agreementBetween, agreementWithGroup } from "./agreement";
+import {
+  agreementBetween,
+  agreementWithGroup,
+  rankingAgreement,
+} from "./agreement";
 import {
   buildYearStats,
   compare,
@@ -80,6 +84,8 @@ export const THRESHOLDS = {
   sharedMeetings: 4,
   /** Members who ranked the year's books, for ranking awards. */
   rankers: 3,
+  /** Books a pair needs to have both ranked to be compared. */
+  sharedBooks: 5,
 } as const;
 
 export function computeYearReview(input: YearReviewInput): ComputedAward[] {
@@ -394,6 +400,22 @@ export const AWARDS: AwardDefinition[] = [
         1
       );
     },
+  },
+  {
+    key: "kindred-spirits",
+    title: "Kindred Spirits",
+    description: `The two members whose year-end rankings lined up most closely, over at least ${THRESHOLDS.sharedBooks} books they both ranked, from 1 (the same order) through 0 (unrelated) to -1 (the exact reverse). Only pairs above 0 count.`,
+    kind: "member",
+    display: "podium",
+    compute: (s) => rankingPairsPodium(s, "high"),
+  },
+  {
+    key: "opposites-attract",
+    title: "Opposites Attract",
+    description:
+      "The two members whose year-end rankings disagreed the most, on the same measure as Kindred Spirits. Only pairs below 0 count.",
+    kind: "member",
+    compute: (s) => rankingPairsPodium(s, "low"),
   },
   {
     key: "first-off-the-blocks",
@@ -880,6 +902,53 @@ function groupAgreementPodium(s: YearStats, direction: Direction) {
     }),
     direction,
     `Needs a member who voted in ${THRESHOLDS.ballots} meetings with at least 3 voters.`,
+    1,
+    // No ranking at the end where ranking people could sting.
+    direction !== "low"
+  );
+}
+
+/**
+ * Pairs of current members, by how alike their year rankings are. "high"
+ * counts only pairs that agree and "low" only pairs that disagree, so a
+ * small club never calls a clashing pair kindred, or vice versa.
+ */
+function rankingPairsPodium(s: YearStats, direction: Direction) {
+  const byUser = new Map<string, Map<string, number>>();
+  for (const r of s.rankings) {
+    if (r.rank === null || !s.members.has(r.userId)) continue;
+    const ranks = byUser.get(r.userId) ?? new Map<string, number>();
+    ranks.set(r.bookId, r.rank);
+    byUser.set(r.userId, ranks);
+  }
+  const users = [...byUser.keys()].sort(compare);
+  let compared = 0;
+  const candidates: Candidate[] = [];
+  for (let i = 0; i < users.length; i++) {
+    for (let j = i + 1; j < users.length; j++) {
+      const [a, b] = [users[i], users[j]];
+      const result = rankingAgreement(byUser.get(a)!, byUser.get(b)!);
+      if (!result || result.shared < THRESHOLDS.sharedBooks) continue;
+      compared++;
+      if (direction === "high" ? result.r <= 0 : result.r >= 0) continue;
+      candidates.push({
+        score: result.r,
+        entry: entry(
+          `${memberName(s, a)} & ${memberName(s, b)}`,
+          `agreement ${signed(result.r)}`,
+          `across ${count(result.shared, "book")} they both ranked`
+        ),
+      });
+    }
+  }
+  return podium(
+    candidates,
+    direction,
+    compared === 0
+      ? `Needs two members who both ranked ${THRESHOLDS.sharedBooks} of ${s.year}'s books.`
+      : direction === "high"
+        ? "No two members' rankings lined up this year."
+        : "No two members' rankings were at odds this year.",
     1,
     // No ranking at the end where ranking people could sting.
     direction !== "low"

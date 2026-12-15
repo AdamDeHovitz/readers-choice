@@ -62,3 +62,23 @@ export function agreementBetween(
     optionIds.map((id) => b.scores.get(id) ?? 0)
   );
 }
+
+/**
+ * Spearman correlation between two members' year rankings (book id → rank),
+ * over the books both ranked: 1 is the same order, -1 the exact reverse.
+ * Null when they share fewer than 3 books.
+ */
+export function rankingAgreement(
+  a: ReadonlyMap<string, number>,
+  b: ReadonlyMap<string, number>
+): { r: number; shared: number } | null {
+  const shared = [...a.keys()].filter((id) => b.has(id));
+  // Re-rank within the shared books, so books only one of them read don't
+  // stretch the gaps.
+  const order = (ranks: ReadonlyMap<string, number>) => {
+    const sorted = [...shared].sort((x, y) => ranks.get(x)! - ranks.get(y)!);
+    return shared.map((id) => sorted.indexOf(id));
+  };
+  const r = pearson(order(a), order(b));
+  return r === null ? null : { r, shared: shared.length };
+}
