@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
@@ -149,9 +155,14 @@ export function Presentation({
       <main
         key={step.slide}
         aria-live="polite"
-        className="animate-fade-in mx-auto flex h-full max-w-5xl flex-col items-center justify-center-safe overflow-y-auto px-6 py-16 text-center"
+        className={cn(
+          "animate-fade-in flex h-full flex-col items-center justify-center-safe overflow-y-auto px-[5vw] py-[6vh] text-center",
+          SCALE
+        )}
       >
-        <Slide step={step} exitHref={exitHref} />
+        <FitToScreen slide={step.slide}>
+          <Slide step={step} exitHref={exitHref} />
+        </FitToScreen>
       </main>
 
       <div
@@ -173,8 +184,14 @@ export function Presentation({
   );
 }
 
+/**
+ * Every size on a slide is in em of this one, set by the screen, so a slide
+ * fills a TV at 720p or 4K the same way (and stays readable on a phone).
+ */
+const SCALE = "text-[clamp(14px,min(2.3vw,4vh),72px)]";
+/** Small text, never smaller than a phone can read. */
 const EYEBROW =
-  "text-rust-100 text-sm font-bold tracking-wide uppercase md:text-base";
+  "text-rust-100 text-[max(0.75em,13px)] font-bold tracking-[0.15em] uppercase";
 const SECTION_OF = {
   club: "Year in review",
   member: "Members",
@@ -187,10 +204,12 @@ function Slide({ step, exitHref }: { step: PresentStep; exitHref: string }) {
       return (
         <>
           <p className={EYEBROW}>Year in review</p>
-          <h1 className="font-display mt-2 text-8xl md:text-[10rem] md:leading-none">
+          <h1 className="font-display mt-[0.1em] text-[7em] leading-none">
             {step.year}
           </h1>
-          <p className="text-rust-100 mt-10 text-sm">Press → or tap to begin</p>
+          <p className="text-rust-100 mt-[2em] text-[max(0.7em,13px)]">
+            Press → or tap to begin
+          </p>
         </>
       );
     case "numbers":
@@ -199,10 +218,10 @@ function Slide({ step, exitHref }: { step: PresentStep; exitHref: string }) {
       return (
         <>
           <p className={EYEBROW}>The awards</p>
-          <h1 className="font-display mt-2 text-6xl md:text-8xl">
+          <h1 className="font-display mt-[0.1em] text-[4.5em] leading-none">
             {step.title}
           </h1>
-          <p className="text-rust-100 mt-4 text-xl md:text-2xl">
+          <p className="text-rust-100 mt-[0.8em] text-[1.3em]">
             {step.description}
           </p>
         </>
@@ -213,18 +232,60 @@ function Slide({ step, exitHref }: { step: PresentStep; exitHref: string }) {
       return (
         <>
           <p className={EYEBROW}>That&apos;s a wrap</p>
-          <h1 className="font-display mt-2 text-5xl text-balance md:text-7xl">
+          <h1 className="font-display mt-[0.1em] text-[4em] leading-tight text-balance">
             Here&apos;s to {step.year + 1}
           </h1>
           <Link
             href={exitHref}
-            className="bg-cream-50 text-rust-700 mt-10 inline-flex h-11 items-center rounded-xl px-5 text-sm font-bold"
+            className="bg-cream-50 text-rust-700 mt-[1.5em] inline-flex h-11 items-center rounded-xl px-5 text-sm font-bold"
           >
             Back to the club
           </Link>
         </>
       );
   }
+}
+
+/**
+ * Shrinks a slide that's taller than the screen (a long title, a four-way
+ * tie) until it fits, rather than scrolling. Hidden places hold their space,
+ * so a slide is measured once, when it opens, and on resize.
+ */
+function FitToScreen({
+  slide,
+  children,
+}: {
+  slide: string;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const content = ref.current;
+    const screen = content?.parentElement;
+    if (!content || !screen) return;
+    function fit() {
+      if (!content || !screen) return;
+      let scale = 1;
+      content.style.fontSize = "1em";
+      // Sizes don't all scale (a phone's minimum text), so a second pass
+      // catches what the first missed.
+      for (let pass = 0; pass < 2; pass++) {
+        const over = screen.scrollHeight - screen.clientHeight;
+        if (over <= 0) break;
+        const height = content.offsetHeight;
+        scale = Math.max(0.5, (scale * (height - over)) / height);
+        content.style.fontSize = `${scale}em`;
+      }
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [slide]);
+  return (
+    <div ref={ref} className="flex w-full flex-col items-center">
+      {children}
+    </div>
+  );
 }
 
 /** Shown, or holding its place until it is, so nothing shifts. */
@@ -234,11 +295,11 @@ function AwardHeading({ award }: { award: ReadyAward }) {
   return (
     <>
       <p className={EYEBROW}>{SECTION_OF[award.kind]}</p>
-      <h1 className="font-display mt-2 text-5xl text-balance md:text-7xl">
+      <h1 className="font-display mt-[0.1em] text-[2.6em] leading-[1.1] text-balance">
         {award.title}
       </h1>
       {award.note && (
-        <p className="text-cream-100 mx-auto mt-4 max-w-2xl text-lg italic md:text-2xl">
+        <p className="text-cream-100 mx-auto mt-[0.5em] max-w-[30em] text-[1.1em] italic">
           {award.note}
         </p>
       )}
@@ -250,19 +311,19 @@ function NumbersSlide({ award, shown }: { award: ReadyAward; shown: number }) {
   return (
     <>
       <AwardHeading award={award} />
-      <dl className="mt-10 flex flex-wrap items-start justify-center gap-3 md:gap-4">
+      <dl className="mt-[1.2em] flex flex-wrap items-start justify-center gap-[0.6em]">
         {award.outcome.winners.map((entry, i) => (
           <div
             key={i}
             className={cn(
-              "bg-rust-700/60 rounded-3xl px-5 py-4 md:px-7 md:py-5",
+              "bg-rust-700/60 rounded-[0.8em] px-[1em] py-[0.7em]",
               reveal(i < shown)
             )}
           >
-            <dt className="font-display text-3xl leading-tight md:text-5xl">
+            <dt className="font-display text-[2.2em] leading-tight">
               {entry.name}
             </dt>
-            <dd className="text-rust-100 mt-1 text-base md:text-xl">
+            <dd className="text-rust-100 mt-[0.2em] text-[0.9em]">
               {entry.stat}
             </dd>
           </div>
@@ -296,26 +357,29 @@ function AwardSlide({
         <AwardHeading award={award} />
         <ul
           className={cn(
-            "mt-10 flex flex-wrap justify-center gap-x-12 gap-y-6",
+            "mt-[1.2em] flex flex-wrap justify-center gap-x-[2em] gap-y-[1em]",
             reveal(done)
           )}
         >
           {winners.map((entry, i) => (
-            <li key={i} className="flex items-center gap-5 text-left">
+            <li key={i} className="flex items-center gap-[1em] text-left">
               {isBook && (
-                <BookCover
-                  coverUrl={entry.coverUrl}
-                  title={entry.name}
-                  size={winners.length === 1 ? "lg" : "md"}
+                <Cover
+                  entry={entry}
+                  className={
+                    winners.length === 1
+                      ? "h-[8em] w-[5.33em]"
+                      : "h-[5em] w-[3.33em]"
+                  }
                 />
               )}
               <div className="min-w-0">
-                <p className="font-display text-4xl leading-tight md:text-6xl">
+                <p className="font-display text-[2.4em] leading-tight">
                   {entry.name}
                 </p>
-                <p className="mt-1 text-xl md:text-2xl">{entry.stat}</p>
+                <p className="mt-[0.2em] text-[1.2em]">{entry.stat}</p>
                 {entry.detail && (
-                  <p className="text-rust-100 mt-1 text-base md:text-lg">
+                  <p className="text-rust-100 mt-[0.2em] text-[0.9em]">
                     {entry.detail}
                   </p>
                 )}
@@ -325,10 +389,7 @@ function AwardSlide({
         </ul>
         {secondPlace.length > 0 && (
           <p
-            className={cn(
-              "text-rust-100 mt-8 text-base md:text-lg",
-              reveal(done)
-            )}
+            className={cn("text-rust-100 mt-[1em] text-[0.9em]", reveal(done))}
           >
             <span className="text-cream-50 font-bold">Runners-up: </span>
             {secondPlace.map((e) => `${e.name} (${e.stat})`).join(" · ")}
@@ -343,7 +404,7 @@ function AwardSlide({
   return (
     <>
       <AwardHeading award={award} />
-      <ol className="mt-10 space-y-4 text-left md:space-y-5">
+      <ol className="mt-[1.2em] space-y-[0.5em] text-left">
         {places
           .map((entries, i) => ({ entries, shown: i < revealed }))
           .reverse()
@@ -363,9 +424,10 @@ function AwardSlide({
   );
 }
 
+// Font size first, then the circle in em of that.
 const MEDAL = {
-  1: "bg-cream-50 text-rust-700 size-14 text-2xl md:size-16 md:text-3xl",
-  2: "bg-sage-200 text-sage-800 size-11 text-lg md:size-12 md:text-xl",
+  1: "bg-cream-50 text-rust-700 text-[1.4em] size-[1.9em]",
+  2: "bg-sage-200 text-sage-800 text-[1.1em] size-[1.8em]",
 } as Record<number, string>;
 const PLACE = ["1st", "2nd", "3rd"];
 
@@ -381,14 +443,14 @@ function PodiumRow({
 }) {
   const first = entry.place === 1;
   return (
-    <li className={cn("flex items-center gap-4 md:gap-5", className)}>
+    <li className={cn("flex items-center gap-[0.8em]", className)}>
       {/* A fixed-width slot, so names line up whatever the medal's size. */}
-      <span className="flex w-14 shrink-0 justify-center md:w-16">
+      <span className="flex w-[3em] shrink-0 justify-center">
         <span
           className={cn(
             "font-display flex items-center justify-center rounded-full",
             MEDAL[entry.place] ??
-              "bg-rust-700 text-cream-50 size-11 text-lg md:size-12 md:text-xl"
+              "bg-rust-700 text-cream-50 size-[1.8em] text-[1.1em]"
           )}
         >
           <span className="sr-only">
@@ -398,32 +460,32 @@ function PodiumRow({
         </span>
       </span>
       {isBook && (
-        <BookCover
-          coverUrl={entry.coverUrl}
-          title={entry.name}
-          size={first ? "md" : "sm"}
+        <Cover
+          entry={entry}
+          className={first ? "h-[4.4em] w-[2.93em]" : "h-[3.2em] w-[2.13em]"}
         />
       )}
       <div className="min-w-0">
         <p
           className={cn(
             "leading-tight",
-            first
-              ? "font-display text-4xl md:text-5xl"
-              : "text-2xl font-bold md:text-3xl"
+            first ? "font-display text-[2em]" : "text-[1.4em] font-bold"
           )}
         >
           {entry.name}
         </p>
         <p
           className={cn(
-            first ? "text-xl md:text-2xl" : "text-rust-100 text-lg md:text-xl"
+            "leading-snug",
+            first ? "text-[1.1em]" : "text-rust-100 text-[1em]"
           )}
         >
           {entry.stat}
         </p>
         {first && entry.detail && (
-          <p className="text-rust-100 text-base md:text-lg">{entry.detail}</p>
+          <p className="text-rust-100 text-[0.85em] leading-snug">
+            {entry.detail}
+          </p>
         )}
       </div>
     </li>
@@ -435,11 +497,26 @@ function HowWorkedOut({ award, shown }: { award: ReadyAward; shown: boolean }) {
   return (
     <p
       className={cn(
-        "text-rust-100 mx-auto mt-10 max-w-2xl text-sm md:text-base",
+        "text-rust-100 mx-auto mt-[1.5em] max-w-[45em] text-[max(0.7em,13px)]",
         reveal(shown)
       )}
     >
       {award.description}
     </p>
+  );
+}
+
+/** A book's cover, sized by the slide (in em) rather than in pixels. */
+function Cover({
+  entry,
+  className,
+}: {
+  entry: YearReviewEntry;
+  className: string;
+}) {
+  return (
+    <span className={cn("block shrink-0", className)}>
+      <BookCover coverUrl={entry.coverUrl} title={entry.name} size="fill" />
+    </span>
   );
 }

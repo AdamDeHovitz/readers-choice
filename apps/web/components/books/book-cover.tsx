@@ -2,7 +2,8 @@ import Image from "next/image";
 import { BookOpenIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type BookCoverSize = "xs" | "sm" | "md" | "lg";
+/** "fill" takes its parent's size, for layouts that scale (presenting). */
+type BookCoverSize = "xs" | "sm" | "md" | "lg" | "fill";
 
 interface BookCoverSizeConfig {
   width: number;
@@ -41,6 +42,13 @@ const SIZE_CONFIG: Record<BookCoverSize, BookCoverSizeConfig> = {
     frame: "h-60 w-40 rounded-lg p-4",
     shadow: "shadow-md",
     title: "text-xl line-clamp-5",
+  },
+  fill: {
+    width: 320,
+    height: 480,
+    frame: "size-full rounded-[0.2em] p-[0.5em]",
+    shadow: "shadow-lg",
+    title: "text-[0.8em] line-clamp-5",
   },
 };
 
