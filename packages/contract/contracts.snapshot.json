@@ -769,7 +769,7 @@
     {
       "name": "themes.list",
       "kind": "query",
-      "description": "List every theme in a club, newest first, with upvotes, who suggested it, the meetings that used it, and whether the user may delete it. Club members only.",
+      "description": "List every theme in a club, newest first, with its pitch, upvotes, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
       "cacheKey": [
         "club",
         "<bookClubId>",
@@ -803,6 +803,12 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "pitch": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "createdAt": {
                   "type": [
@@ -866,12 +872,47 @@
                       },
                       "isFinalized": {
                         "type": "boolean"
+                      },
+                      "book": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "author": {
+                                "type": "string"
+                              },
+                              "coverUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "author",
+                              "coverUrl"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
                       "id",
                       "meetingDate",
-                      "isFinalized"
+                      "isFinalized",
+                      "book"
                     ],
                     "additionalProperties": false
                   }
@@ -883,6 +924,7 @@
               "required": [
                 "id",
                 "name",
+                "pitch",
                 "createdAt",
                 "submittedBy",
                 "upvoteCount",
@@ -904,7 +946,7 @@
     {
       "name": "themes.suggest",
       "kind": "mutation",
-      "description": "Suggest a reading theme for a club (e.g. 'Books set in Japan'). Club members only. Returns the new theme's id.",
+      "description": "Suggest a reading theme for a club (e.g. 'Books set in Japan'), optionally with a short pitch for why the club should read it. Club members only. Returns the new theme's id.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -917,6 +959,10 @@
           "name": {
             "type": "string",
             "minLength": 1
+          },
+          "pitch": {
+            "type": "string",
+            "maxLength": 280
           }
         },
         "required": [

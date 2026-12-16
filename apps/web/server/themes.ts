@@ -60,11 +60,14 @@ export async function findOrCreateTheme(
   return data.id;
 }
 
-/** Create a suggested theme unless the club has one with a similar name. */
+/**
+ * Create a suggested theme unless the club has one with a similar name.
+ * A blank pitch is stored as none.
+ */
 export async function suggestTheme(
   db: Db,
   bookClubId: string,
-  name: string,
+  { name, pitch }: { name: string; pitch?: string },
   submittedBy: string
 ): Promise<string> {
   const trimmed = name.trim();
@@ -88,6 +91,7 @@ export async function suggestTheme(
     .insert({
       book_club_id: bookClubId,
       name: trimmed,
+      description: pitch?.trim() || null,
       submitted_by: submittedBy,
     })
     .select("id")
@@ -130,10 +134,15 @@ export async function getBookClubThemes(
   const { data, error } = await db
     .from("themes")
     .select(
-      `id, name, created_at,
+      `id, name, description, created_at,
        users (id, name, avatar_url),
        theme_votes (user_id),
-       meetings (id, meeting_date, is_finalized)`
+       meetings (
+         id, meeting_date, is_finalized,
+         selected_book:books!meetings_selected_book_id_fkey (
+           id, title, author, cover_url
+         )
+       )`
     )
     .eq("book_club_id", bookClubId)
     .order("created_at", { ascending: false });
@@ -142,6 +151,7 @@ export async function getBookClubThemes(
   return data.map((theme) => ({
     id: theme.id,
     name: theme.name,
+    pitch: theme.description,
     createdAt: theme.created_at,
     submittedBy: theme.users
       ? {
@@ -157,6 +167,14 @@ export async function getBookClubThemes(
       id: meeting.id,
       meetingDate: meeting.meeting_date,
       isFinalized: meeting.is_finalized === true,
+      book: meeting.selected_book
+        ? {
+            id: meeting.selected_book.id,
+            title: meeting.selected_book.title,
+            author: meeting.selected_book.author,
+            coverUrl: meeting.selected_book.cover_url,
+          }
+        : null,
     })),
   }));
 }

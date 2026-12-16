@@ -173,10 +173,21 @@ describe("listThemes", () => {
   const row = (
     id: string,
     submitter: string | null,
-    meetings: { id: string; meeting_date: string; is_finalized: boolean }[] = []
+    meetings: {
+      id: string;
+      meeting_date: string;
+      is_finalized: boolean;
+      selected_book: {
+        id: string;
+        title: string;
+        author: string;
+        cover_url: string | null;
+      } | null;
+    }[] = []
   ) => ({
     id,
     name: `Theme ${id}`,
+    description: id === "a" ? "Read it!" : null,
     created_at: "2026-01-01T00:00:00Z",
     users: submitter
       ? { id: submitter, name: submitter, avatar_url: null }
@@ -184,7 +195,19 @@ describe("listThemes", () => {
     theme_votes: [{ user_id: "me" }, { user_id: "x" }],
     meetings,
   });
-  const used = [{ id: "m1", meeting_date: "2026-02-01", is_finalized: true }];
+  const used = [
+    {
+      id: "m1",
+      meeting_date: "2026-02-01",
+      is_finalized: true,
+      selected_book: {
+        id: "b1",
+        title: "Rebecca",
+        author: "Daphne du Maurier",
+        cover_url: null,
+      },
+    },
+  ];
   const list = (viewer: Viewer) =>
     executeOperation(themes.listThemes, viewer, { bookClubId: CLUB });
 
@@ -223,6 +246,7 @@ describe("listThemes", () => {
     expect(result.data.themes[0]).toEqual({
       id: "a",
       name: "Theme a",
+      pitch: "Read it!",
       createdAt: "2026-01-01T00:00:00Z",
       submittedBy: { id: "me", name: "me", image: null },
       upvoteCount: 2,
@@ -231,6 +255,19 @@ describe("listThemes", () => {
       meetings: [],
       canDelete: true,
     });
+    expect(result.data.themes[2].meetings).toEqual([
+      {
+        id: "m1",
+        meetingDate: "2026-02-01",
+        isFinalized: true,
+        book: {
+          id: "b1",
+          title: "Rebecca",
+          author: "Daphne du Maurier",
+          coverUrl: null,
+        },
+      },
+    ]);
   });
 
   it("lets admins delete any unused theme", async () => {
