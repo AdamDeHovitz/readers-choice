@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { countThemes, themeDeletionBlocker, themesToShow } from "./themes";
+import {
+  countThemes,
+  leadingThemeId,
+  themeDeletionBlocker,
+  themeShelf,
+  themesToShow,
+} from "./themes";
 
 const me = { userId: "me", isAdmin: false };
 const admin = { userId: "me", isAdmin: true };
@@ -71,5 +77,47 @@ describe("themesToShow and countThemes", () => {
 
   it("counts each filter", () => {
     expect(countThemes(themes)).toEqual({ all: 5, used: 1, unused: 4 });
+  });
+});
+
+describe("themeShelf", () => {
+  it("lists every use of every theme, newest meeting first", () => {
+    const shelf = themeShelf([
+      {
+        id: "t1",
+        name: "Novellas",
+        meetings: [
+          { id: "m1", meetingDate: "2025-02-01T00:00:00Z" },
+          { id: "m3", meetingDate: "2026-06-01T00:00:00Z" },
+        ],
+      },
+      { id: "t2", name: "Unused", meetings: [] },
+      {
+        id: "t3",
+        name: "Translated",
+        meetings: [{ id: "m2", meetingDate: "2025-09-01T00:00:00Z" }],
+      },
+    ]);
+    expect(shelf.map((entry) => [entry.theme.name, entry.meeting.id])).toEqual([
+      ["Novellas", "m3"],
+      ["Translated", "m2"],
+      ["Novellas", "m1"],
+    ]);
+  });
+});
+
+describe("leadingThemeId", () => {
+  const theme = (id: string, upvoteCount: number) => ({ id, upvoteCount });
+
+  it("picks the theme with the most upvotes", () => {
+    expect(leadingThemeId([theme("a", 1), theme("b", 3), theme("c", 2)])).toBe(
+      "b"
+    );
+  });
+
+  it("has no leader without votes, or with a tie at the top", () => {
+    expect(leadingThemeId([])).toBeNull();
+    expect(leadingThemeId([theme("a", 0)])).toBeNull();
+    expect(leadingThemeId([theme("a", 2), theme("b", 2)])).toBeNull();
   });
 });

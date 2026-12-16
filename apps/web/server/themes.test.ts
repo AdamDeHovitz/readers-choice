@@ -50,8 +50,30 @@ describe("suggestTheme", () => {
   it("rejects a name similar to an existing theme", async () => {
     const { db } = fakeDb([{ data: [{ id: "t1", name: "Science Fiction" }] }]);
     await expect(
-      suggestTheme(db, "club", "science fiction", "user")
+      suggestTheme(db, "club", { name: "science fiction" }, "user")
     ).rejects.toThrow(UserError);
+  });
+
+  it("stores a trimmed pitch, and a blank one as none", async () => {
+    const pitched = fakeDb([{ data: [] }, { data: { id: "t1" } }]);
+    await suggestTheme(
+      pitched.db,
+      "club",
+      { name: "Unreliable narrators", pitch: "  Who can you trust? " },
+      "user"
+    );
+    expect(pitched.calls[1].join(" ")).toMatch(
+      /"description":"Who can you trust\?"/
+    );
+
+    const blank = fakeDb([{ data: [] }, { data: { id: "t2" } }]);
+    await suggestTheme(
+      blank.db,
+      "club",
+      { name: "Novellas", pitch: "  " },
+      "user"
+    );
+    expect(blank.calls[1].join(" ")).toMatch(/"description":null/);
   });
 });
 

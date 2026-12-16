@@ -10,7 +10,7 @@ import * as themes from "../themes";
 export const suggestTheme = implement(
   contract.suggestTheme,
   "Failed to suggest theme",
-  async (ctx, { bookClubId, name }) => {
+  async (ctx, { bookClubId, name, pitch }) => {
     await requireMember(
       ctx.db,
       bookClubId,
@@ -20,7 +20,7 @@ export const suggestTheme = implement(
     const themeId = await themes.suggestTheme(
       ctx.db,
       bookClubId,
-      name,
+      { name, pitch },
       ctx.userId
     );
     ctx.invalidate(keys.clubThemes(bookClubId));

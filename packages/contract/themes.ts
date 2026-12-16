@@ -1,16 +1,26 @@
 import { z } from "zod";
 import { keys } from "./keys";
 import { defineContract } from "./operation";
-import { rowId } from "./schemas";
+import { THEME_PITCH_MAX_LENGTH } from "@readers-choice/core/themes";
+import { book, rowId } from "./schemas";
 
 export const suggestTheme = defineContract({
   name: "themes.suggest",
   kind: "mutation",
   description:
-    "Suggest a reading theme for a club (e.g. 'Books set in Japan'). Club members only. Returns the new theme's id.",
+    "Suggest a reading theme for a club (e.g. 'Books set in Japan'), optionally with a short pitch for why the club should read it. Club members only. Returns the new theme's id.",
   input: z.object({
     bookClubId: rowId,
     name: z.string().trim().min(1, "Theme name is required"),
+    /** Why the club should read it. Blank means no pitch. */
+    pitch: z
+      .string()
+      .trim()
+      .max(
+        THEME_PITCH_MAX_LENGTH,
+        `Keep the pitch under ${THEME_PITCH_MAX_LENGTH} characters`
+      )
+      .optional(),
   }),
   output: z.object({ themeId: rowId }),
 });
@@ -37,6 +47,8 @@ export const deleteTheme = defineContract({
 const clubTheme = z.object({
   id: z.string(),
   name: z.string(),
+  /** The suggester's pitch for it, if they wrote one. */
+  pitch: z.string().nullable(),
   createdAt: z.string().nullable(),
   submittedBy: z
     .object({ id: z.string(), name: z.string(), image: z.string().nullable() })
@@ -49,6 +61,10 @@ const clubTheme = z.object({
       id: z.string(),
       meetingDate: z.string(),
       isFinalized: z.boolean(),
+      /** The book the meeting read, once one is picked. */
+      book: book
+        .pick({ id: true, title: true, author: true, coverUrl: true })
+        .nullable(),
     })
   ),
   /** Whether the viewer may delete it: the same rule deleteTheme enforces. */
@@ -61,7 +77,7 @@ export const listThemes = defineContract({
   name: "themes.list",
   kind: "query",
   description:
-    "List every theme in a club, newest first, with upvotes, who suggested it, the meetings that used it, and whether the user may delete it. Club members only.",
+    "List every theme in a club, newest first, with its pitch, upvotes, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
   input: z.object({ bookClubId: rowId }),
   output: z.object({ themes: z.array(clubTheme) }),
   cacheKey: ({ bookClubId }) => keys.clubThemes(bookClubId),
