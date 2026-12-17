@@ -1,7 +1,8 @@
 import * as Device from "expo-device";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
 import { sessions } from "@/auth";
+import { getGoogleIdToken, googleSignInAvailable } from "@/auth/google";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
@@ -10,27 +11,49 @@ import { TextField } from "@/components/text-field";
 import { colors, space } from "@/theme";
 
 /**
- * Email and password sign-in (POST /api/v1/auth/password). On success the
- * root layout swaps to the signed-in screens.
+ * On success the root layout swaps to the signed-in screens.
  */
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"password" | "google" | null>(null);
+  const signingIn = useRef(false);
 
-  async function submit() {
-    setPending(true);
+  async function submit(method: "password" | "google") {
+    if (
+      signingIn.current ||
+      (method === "password" && (!email.trim() || !password))
+    ) {
+      return;
+    }
+    signingIn.current = true;
+    setPending(method);
     setError(null);
-    const result = await sessions.signInWithPassword({
-      email,
-      password,
-      deviceName: Device.deviceName ?? Device.modelName ?? undefined,
-    });
-    // On success this screen unmounts, so only failures update it.
-    if (!result.success) {
-      setError(result.error);
-      setPending(false);
+    try {
+      const deviceName = Device.deviceName ?? Device.modelName ?? undefined;
+      if (method === "google") {
+        const idToken = await getGoogleIdToken();
+        if (!idToken) return;
+        const result = await sessions.signInWithGoogle({ idToken, deviceName });
+        if (!result.success) setError(result.error);
+      } else {
+        const result = await sessions.signInWithPassword({
+          email,
+          password,
+          deviceName,
+        });
+        if (!result.success) setError(result.error);
+      }
+    } catch {
+      setError(
+        method === "google"
+          ? "Google sign-in failed. Please try again."
+          : "Sign-in failed. Please try again."
+      );
+    } finally {
+      signingIn.current = false;
+      setPending(null);
     }
   }
 
@@ -71,15 +94,24 @@ export default function SignIn() {
             autoComplete="current-password"
             textContentType="password"
             returnKeyType="go"
-            onSubmitEditing={submit}
+            onSubmitEditing={() => submit("password")}
           />
           {error && <Alert message={error} />}
           <Button
             title="Sign in"
-            onPress={submit}
-            pending={pending}
-            disabled={!email.trim() || !password}
+            onPress={() => submit("password")}
+            pending={pending === "password"}
+            disabled={pending === "google" || !email.trim() || !password}
           />
+          {googleSignInAvailable && (
+            <Button
+              title="Sign in with Google"
+              variant="secondary"
+              onPress={() => submit("google")}
+              pending={pending === "google"}
+              disabled={pending === "password"}
+            />
+          )}
         </View>
       </KeyboardAvoidingView>
     </Screen>

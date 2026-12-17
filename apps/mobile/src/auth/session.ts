@@ -1,4 +1,9 @@
-import { authPaths, type Session } from "@readers-choice/contract/auth";
+import {
+  authPaths,
+  type GoogleSignIn,
+  type PasswordSignIn,
+  type Session,
+} from "@readers-choice/contract/auth";
 import { createOperationClient } from "@readers-choice/contract/client";
 import type {
   InputOf,
@@ -140,6 +145,16 @@ export function createSessionManager({
 
   const operations = createOperationClient({ baseUrl, fetch: fetchImpl });
 
+  async function signIn(
+    path: typeof authPaths.password | typeof authPaths.google,
+    input: PasswordSignIn | GoogleSignIn
+  ): Promise<ActionResult> {
+    const result = await post<Session>(path, input);
+    if (!result.success) return result;
+    await adopt(result.data);
+    return { success: true, data: undefined };
+  }
+
   return {
     getState: () => state,
 
@@ -158,15 +173,12 @@ export function createSessionManager({
       setState({ status: "signedIn", user: saved.user });
     },
 
-    async signInWithPassword(input: {
-      email: string;
-      password: string;
-      deviceName?: string;
-    }): Promise<ActionResult> {
-      const result = await post<Session>(authPaths.password, input);
-      if (!result.success) return result;
-      await adopt(result.data);
-      return { success: true, data: undefined };
+    signInWithPassword(input: PasswordSignIn) {
+      return signIn(authPaths.password, input);
+    },
+
+    signInWithGoogle(input: GoogleSignIn) {
+      return signIn(authPaths.google, input);
     },
 
     /** Sign this device out. Local state clears even if the server is unreachable. */
