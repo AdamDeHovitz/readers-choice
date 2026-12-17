@@ -40,10 +40,26 @@ npm run export:ios -w @readers-choice/mobile       # bundle for iOS (CI's Mobile
 npm run doctor -w @readers-choice/mobile           # dependency versions vs the latest Expo SDK release (weekly in CI: expo-health.yml)
 ```
 
+## Build for the App Store
+
+Run EAS commands from this app directory so Expo uses this app's config and
+Expo Router entry point:
+
+```bash
+cd apps/mobile
+eas build --platform ios --profile production
+```
+
+After the build succeeds, submit it with:
+
+```bash
+eas submit --platform ios --profile production --latest
+```
+
 ## Layout
 
 ```
-app.config.ts      app name, bundle id (com.dehovitz.readerschoice), plugins
+app.config.ts      app name, bundle id (com.readerschoicellc.readerschoice), plugins
 assets/            icon and splash, rendered from apps/web/app/icon.svg by
                    scripts/render-mobile-assets.mjs (rerun it when the icon changes)
 src/app/           screens (Expo Router: one file per route)

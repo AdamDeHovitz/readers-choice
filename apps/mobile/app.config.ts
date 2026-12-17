@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
   ios: {
-    bundleIdentifier: "com.dehovitz.readerschoice",
+    bundleIdentifier: "com.readerschoicellc.readerschoice",
     supportsTablet: false,
     config: { usesNonExemptEncryption: false },
   },
