@@ -40,10 +40,38 @@ npm run export:ios -w @readers-choice/mobile       # bundle for iOS (CI's Mobile
 npm run doctor -w @readers-choice/mobile           # dependency versions vs the latest Expo SDK release (weekly in CI: expo-health.yml)
 ```
 
+## Build for the App Store
+
+To enable Google sign-in, create an OAuth client of type **iOS** in the
+website's Google Cloud project for bundle ID `com.readerschoicellc.readerschoice`.
+Set its client ID as the plaintext `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in the
+Expo production environment. Add the same client ID to the website's
+`GOOGLE_MOBILE_CLIENT_IDS` (comma-separated) and redeploy the website so it
+accepts the app's Google ID tokens. The client ID is public. No Google client
+secret belongs in the app.
+
+Google sign-in requires a native iOS build. For local development, set
+`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, then run `npx expo prebuild --platform ios`
+and `npx expo run:ios` from `apps/mobile`.
+
+Run EAS commands from this app directory so Expo uses this app's config and
+Expo Router entry point:
+
+```bash
+cd apps/mobile
+eas build --platform ios --profile production
+```
+
+After the build succeeds, submit it with:
+
+```bash
+eas submit --platform ios --profile production --latest
+```
+
 ## Layout
 
 ```
-app.config.ts      app name, bundle id (com.dehovitz.readerschoice), plugins
+app.config.ts      app name, bundle id (com.readerschoicellc.readerschoice), plugins
 assets/            icon and splash, rendered from apps/web/app/icon.svg by
                    scripts/render-mobile-assets.mjs (rerun it when the icon changes)
 src/app/           screens (Expo Router: one file per route)

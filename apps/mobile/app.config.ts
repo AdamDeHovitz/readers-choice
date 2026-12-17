@@ -1,6 +1,9 @@
 import type { ExpoConfig } from "expo/config";
 import { colors } from "@readers-choice/tokens";
 
+const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
+const googleIosUrlScheme = googleIosClientId?.split(".").reverse().join(".");
+
 /**
  * The Readers' Choice iOS (and later Android) app. It talks to the website's
  * API (/api/v1, see docs/architecture.md); EXPO_PUBLIC_API_URL points it at a
@@ -16,7 +19,7 @@ const config: ExpoConfig = {
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
   ios: {
-    bundleIdentifier: "com.dehovitz.readerschoice",
+    bundleIdentifier: "com.readerschoicellc.readerschoice",
     supportsTablet: false,
     config: { usesNonExemptEncryption: false },
   },
@@ -31,6 +34,14 @@ const config: ExpoConfig = {
   plugins: [
     "expo-router",
     "expo-font",
+    ...(googleIosUrlScheme
+      ? [
+          [
+            "@react-native-google-signin/google-signin",
+            { iosUrlScheme: googleIosUrlScheme },
+          ] satisfies [string, { iosUrlScheme: string }],
+        ]
+      : []),
     [
       "expo-splash-screen",
       {
