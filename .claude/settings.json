@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(*eas build)",
+      "Bash(*eas build *)",
+      "Bash(*eas build:dev*)",
+      "Bash(*eas-cli build)",
+      "Bash(*eas-cli build *)",
+      "Bash(*eas-cli build:dev*)",
+      "Bash(*eas-cli@* build)",
+      "Bash(*eas-cli@* build *)",
+      "Bash(*eas-cli@* build:dev*)"
+    ]
+  }
+}
