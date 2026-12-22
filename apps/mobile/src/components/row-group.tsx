@@ -1,7 +1,7 @@
 import { Children, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { colors, radius, space } from "@/theme";
-import { Icon, type IconName } from "./icon";
+import { Icon } from "./icon";
 import { Text } from "./text";
 
 /** Rows in one rounded card with lines between them, as in iOS Settings. */
@@ -20,26 +20,28 @@ export function RowGroup({ children }: { children: ReactNode }) {
 /** A row that does something when tapped. */
 export function ActionRow({
   label,
-  icon,
+  external = false,
   destructive = false,
   onPress,
 }: {
   label: string;
-  /** Shown at the end, e.g. for a link that leaves the app. */
-  icon?: IconName;
+  /** Opens a web page outside the app. */
+  external?: boolean;
   destructive?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={external ? "link" : "button"}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <Text style={[styles.label, destructive && styles.destructive]}>
         {label}
       </Text>
-      {icon && <Icon name={icon} size={18} color={colors.mutedForeground} />}
+      {external && (
+        <Icon name="open-outline" size={18} color={colors.mutedForeground} />
+      )}
     </Pressable>
   );
 }

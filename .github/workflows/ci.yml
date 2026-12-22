@@ -47,9 +47,13 @@ jobs:
       - run: npm run test:run
       # The test above fails on a gap nobody listed; this shows the count.
       - name: Count what the mobile app is missing
-        if: always()
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          # A PR against main; a push to main against what it replaced.
+          BASE: ${{ github.event_name == 'push' && github.event.before || 'main' }}
         run: |
-          git fetch --quiet --depth=1 origin main
+          git fetch --quiet --depth=1 origin "$BASE"
           scripts/parity-summary.sh FETCH_HEAD
 
   build:

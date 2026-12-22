@@ -5,6 +5,7 @@ import {
   joinClub,
   type BrowsableClub,
 } from "@readers-choice/contract/clubs";
+import { formatDate } from "@readers-choice/core/date-format";
 import { JOIN_REQUEST_MESSAGE_MAX } from "@readers-choice/core/join-policy";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
@@ -69,6 +70,12 @@ export function JoinClub({
             }}
           />
         </>
+      ) : club.canRequestAgainAt ? (
+        <Text muted>
+          You can&apos;t ask to join right now. You can ask again on{" "}
+          {formatDate(club.canRequestAgainAt, "date")}, or join any time with an
+          invite link from a member.
+        </Text>
       ) : (
         <>
           {asks && (

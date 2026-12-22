@@ -28,7 +28,7 @@ export const createClub = implement(
   "Failed to create book club",
   async (ctx, input) => {
     const bookClubId = await clubs.createBookClub(ctx.db, input, ctx.userId);
-    ctx.invalidate(keys.myClubs());
+    ctx.invalidate(keys.myClubs(), keys.clubDirectory());
     return { bookClubId };
   }
 );

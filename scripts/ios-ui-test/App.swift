@@ -16,7 +16,9 @@ class AppTestCase: XCTestCase {
   /// Wait for an element, then tap it.
   func tap(_ label: String) {
     expect(label)
-    // A closing sheet or keyboard can still cover it, and swallow the tap.
+    // A closing sheet or keyboard can still cover it, and swallow the tap. So
+    // can iOS's offer to save the password, which shows up late.
+    for _ in 0..<10 where !element(label).isHittable { declineSavingPassword() }
     wait(element(label), "hittable == true", "\"\(label)\" is covered")
     element(label).tap()
   }
@@ -26,10 +28,15 @@ class AppTestCase: XCTestCase {
     wait(field, "hittable == true", "\(field) is covered")
     field.tap()
     wait(field, "hasKeyboardFocus == true", "\(field) has no focus")
-    // None with a hardware keyboard; otherwise it drops keys while sliding up.
-    if app.keyboards.firstMatch.waitForExistence(timeout: 1) { sleep(1) }
-    field.typeText(text)
-    let typed = (field.value as? String)?.count
+    var typed: Int?
+    for _ in 0..<3 {
+      field.typeText(text)
+      typed = (field.value as? String)?.count
+      if typed == text.count { break }
+      // Lost some: clear it and try again.
+      let delete = XCUIKeyboardKey.delete.rawValue
+      field.typeText(String(repeating: delete, count: text.count))
+    }
     XCTAssertEqual(typed, text.count, "Keystrokes lost in \(field)")
   }
 
@@ -66,12 +73,16 @@ class AppTestCase: XCTestCase {
     let password = app.secureTextFields["Password"]
     type("password123", into: password)
     password.typeText("\n")
-    // iOS offers to save the password, over the app.
+    expect("My clubs")
+    declineSavingPassword()
+  }
+
+  /// iOS offers to save the password, over the app.
+  private func declineSavingPassword() {
     for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
       let decline = owner.buttons["Not Now"]
-      if decline.waitForExistence(timeout: 2) { decline.tap() }
+      if decline.waitForExistence(timeout: 1) { decline.tap() }
     }
-    expect("My clubs")
   }
 
   /// Save a screenshot as SHOTS/<name>.png, once animations settle.

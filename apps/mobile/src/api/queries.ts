@@ -1,9 +1,12 @@
 import {
+  hashKey,
   useMutation,
   useQuery,
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 import type {
   InputOf,
   OperationContract,
@@ -40,13 +43,28 @@ async function run<C extends OperationContract>(
   return response;
 }
 
-/** Read through a query operation, cached under its contract's key. */
+/**
+ * Read through a query operation, cached under its contract's key. Refetches
+ * stale data when its screen comes back into view: tabs and the screens under
+ * a pushed one stay mounted, so nothing else would.
+ */
 export function useOperationQuery<C extends OperationContract>(
   contract: C,
   input: InputOf<C>
 ) {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeyFor(contract, input);
+  const queryHash = hashKey(queryKey);
+  useFocusEffect(
+    useCallback(() => {
+      void queryClient.refetchQueries(
+        { predicate: (query) => query.queryHash === queryHash, stale: true },
+        { cancelRefetch: false }
+      );
+    }, [queryClient, queryHash])
+  );
   return useQuery<OutputOf<C>, OperationError>({
-    queryKey: queryKeyFor(contract, input),
+    queryKey,
     queryFn: async () => (await run(contract, input)).data,
   });
 }

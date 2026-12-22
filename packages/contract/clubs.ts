@@ -35,6 +35,8 @@ const browsableClub = z.object({
   isMember: z.boolean(),
   /** The viewer has asked to join and is waiting on an admin. */
   hasPendingRequest: z.boolean(),
+  /** An admin declined the viewer's request: when they may ask again. */
+  canRequestAgainAt: z.string().nullable(),
 });
 export type BrowsableClub = z.output<typeof browsableClub>;
 

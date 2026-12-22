@@ -7,7 +7,8 @@ import { Section } from "@/components/section";
 import { confirm } from "@/lib/confirm";
 import { space } from "@/theme";
 
-/** The member's account. The website's Settings also has libraries. */
+/** The member's account. The website's Settings also has
+ * libraries (missing here, for now) and connected AI apps (web only). */
 export default function Settings() {
   const session = useSession();
   if (session.status !== "signedIn") return null;
@@ -38,7 +39,7 @@ export default function Settings() {
         <RowGroup>
           <ActionRow
             label="Privacy"
-            icon="open-outline"
+            external
             onPress={() => void Linking.openURL(`${API_URL}/privacy`)}
           />
         </RowGroup>

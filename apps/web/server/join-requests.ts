@@ -126,11 +126,22 @@ export async function getViewerJoinRequest(
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
-  if (!data) return { status: "none" };
-  if (data.status === "pending") {
-    return { status: "pending", message: data.message };
+  return data ? toViewerJoinRequest(data, now) : { status: "none" };
+}
+
+/** Read a `join_requests` row as where its author stands. */
+export function toViewerJoinRequest(
+  row: {
+    status: string;
+    message: string | null;
+    decided_at: string | null;
+  },
+  now = new Date()
+): ViewerJoinRequest {
+  if (row.status === "pending") {
+    return { status: "pending", message: row.message };
   }
-  const againAt = canRequestAgainAt(new Date(data.decided_at ?? 0));
+  const againAt = canRequestAgainAt(new Date(row.decided_at ?? 0));
   return againAt > now
     ? { status: "cooldown", canRequestAgainAt: againAt.toISOString() }
     : { status: "none" };

@@ -47,5 +47,7 @@ final class Browse: AppTestCase {
     tap("Create club")
     expect("Schedule")
     shot("created-club")
+    openTab("Browse")
+    expect("Simulator Society")
   }
 }

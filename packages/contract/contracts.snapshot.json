@@ -112,6 +112,12 @@
                 },
                 "hasPendingRequest": {
                   "type": "boolean"
+                },
+                "canRequestAgainAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -121,7 +127,8 @@
                 "joinPolicy",
                 "memberCount",
                 "isMember",
-                "hasPendingRequest"
+                "hasPendingRequest",
+                "canRequestAgainAt"
               ],
               "additionalProperties": false
             }
