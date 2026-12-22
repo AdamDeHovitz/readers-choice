@@ -185,6 +185,21 @@ export async function searchBooks(query: string): Promise<BookSearchResult[]> {
     .map(({ doc, title }) => formatOpenLibraryWork(doc, title));
 }
 
+/** The titles of a work's editions, or null if they can't be fetched. */
+async function fetchEditionTitles(workId: string): Promise<string[] | null> {
+  try {
+    const response = await fetch(
+      `${OPEN_LIBRARY_API}/works/${workId}/editions.json?limit=1000`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (!response.ok) return null;
+    const data: { entries?: { title?: string }[] } = await response.json();
+    return (data.entries ?? []).flatMap(({ title }) => title ?? []);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Look up one work by its ID, for callers that can't trust the book details
  * they were given. `title` is the title the reader saw in search, which may
@@ -197,24 +212,19 @@ export async function getWork(
   workId: string,
   title: string
 ): Promise<BookSearchResult | null> {
-  const key = `key:"/works/${workId}"`;
-  const phrase = title.replace(/["\\]/g, " ").trim();
-  const [[titled], [work]] = await Promise.all([
-    phrase ? fetchSearch(`${key} title:"${phrase}"`, 1) : [],
-    fetchSearch(key, 1),
-  ]);
-  const doc = titled ?? work;
+  const [doc] = await fetchSearch(`key:"/works/${workId}"`, 1);
   if (doc?.key !== `/works/${workId}`) return null;
 
   const wanted = normalize(title);
-  const realTitles = [
-    doc.title,
-    ...(titled?.editions?.docs ?? []).map((edition) => edition.title),
-  ];
-  return formatOpenLibraryWork(
-    doc,
-    realTitles.find((real) => normalize(real) === wanted) ?? doc.title
-  );
+  if (normalize(doc.title) === wanted) {
+    return formatOpenLibraryWork(doc, doc.title);
+  }
+  const editions = await fetchEditionTitles(workId);
+  if (!editions) return null;
+  const real =
+    editions.find((edition) => edition === title) ??
+    editions.find((edition) => normalize(edition) === wanted);
+  return formatOpenLibraryWork(doc, real ?? doc.title);
 }
 
 /**

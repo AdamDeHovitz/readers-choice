@@ -74,6 +74,7 @@ describe("searchBooks (live Open Library)", { timeout: 20000 }, () => {
 describe("getWork (live Open Library)", { timeout: 20000 }, () => {
   it.each([
     "one hundred years of solitude", // an edition's title, not the work's
+    "a man called ove", // likewise, with an oddly titled edition first
     "my brilliant friend",
     "tomorrow and tomorrow and tomorrow",
     "1984",

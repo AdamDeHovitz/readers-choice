@@ -217,24 +217,27 @@ describe("getWork", () => {
     author_name: ["Gabriel García Márquez"],
     cover_i: 1,
   };
-  /** Answers title queries only for a real edition, as Open Library does. */
-  function serve(edition: string) {
-    fetchMock.mockImplementation(async (input) => {
-      const q = new URL(String(input)).searchParams.get("q") ?? "";
-      const title = / title:"(.*)"$/.exec(q)?.[1];
-      if (title === undefined) return jsonResponse({ docs: [work] });
-      return jsonResponse({
-        docs: edition.toLowerCase().includes(title.toLowerCase())
-          ? [{ ...work, editions: { docs: [{ title: edition }] } }]
-          : [],
-      });
-    });
+  const EDITIONS = /\/works\/OL274505W\/editions\.json$/;
+  function serve(editions: Response) {
+    fetchMock.mockImplementation(async (input) =>
+      EDITIONS.test(new URL(String(input)).pathname)
+        ? editions.clone()
+        : jsonResponse({ docs: [work] })
+    );
   }
+  const editions = jsonResponse({
+    entries: [
+      { title: "[( One Hundred Years of Solitude )] Hardcover" },
+      { title: "One hundred years of solitude" },
+      {},
+      { title: "One Hundred Years of Solitude" },
+    ],
+  });
 
   it("keeps the edition title the reader picked", async () => {
-    serve("One Hundred Years of Solitude");
+    serve(editions);
     expect(
-      await getWork("OL274505W", "One hundred years of solitude")
+      await getWork("OL274505W", "One Hundred Years of Solitude")
     ).toMatchObject({
       title: "One Hundred Years of Solitude",
       author: "Gabriel García Márquez",
@@ -243,10 +246,17 @@ describe("getWork", () => {
   });
 
   it("uses the work's own title when the given one isn't real", async () => {
-    serve("One Hundred Years of Solitude");
+    serve(editions);
     for (const title of ["Buy pills", "One Hundred", '" OR key:*', ""]) {
       expect((await getWork("OL274505W", title))?.title).toBe(work.title);
     }
+  });
+
+  it("gives up rather than guess when it can't check the title", async () => {
+    serve(jsonResponse({}, 503));
+    expect(await getWork("OL274505W", "One Hundred Years")).toBeNull();
+    // The work's own title needs no checking.
+    expect((await getWork("OL274505W", work.title))?.title).toBe(work.title);
   });
 
   it("returns null for an unknown work, another work, or an outage", async () => {
