@@ -159,7 +159,6 @@ export default defineConfig([
       "apps/web/app/actions/calendar.ts",
       "apps/web/app/actions/libraries.ts",
       "apps/web/app/actions/meeting-voting.ts",
-      "apps/web/app/actions/meetings.ts",
       "apps/web/app/actions/nominations.ts",
       "apps/web/app/actions/rankings.ts",
     ],

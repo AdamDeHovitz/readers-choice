@@ -116,3 +116,21 @@ export function leadingThemeId(
   if (second && second.upvoteCount === first.upvoteCount) return null;
   return first.id;
 }
+
+/** How many theme names to offer at once under the meeting form's theme field. */
+const MAX_THEME_SUGGESTIONS = 10;
+
+/**
+ * Theme names to offer for what's typed so far: the ones containing it, or
+ * the first few when it's blank. Keeps the order given (unused and popular
+ * themes first).
+ */
+export function matchingThemeNames(
+  names: readonly string[],
+  typed: string
+): string[] {
+  const query = typed.trim().toLowerCase();
+  return names
+    .filter((name) => name.toLowerCase().includes(query))
+    .slice(0, MAX_THEME_SUGGESTIONS);
+}

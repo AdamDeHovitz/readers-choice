@@ -308,9 +308,6 @@ export async function updateBookOptionMetadata(
   description: string | null,
   pageCount: number | null
 ): Promise<void> {
-  if (pageCount !== null && (!Number.isInteger(pageCount) || pageCount <= 0)) {
-    throw new UserError("Page count must be a positive whole number");
-  }
   const { error } = await db
     .from("book_options")
     .update({

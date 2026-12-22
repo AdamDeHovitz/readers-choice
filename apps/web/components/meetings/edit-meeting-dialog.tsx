@@ -124,17 +124,15 @@ export function EditMeetingDialog({
         ? selectedBook
         : null;
 
-    update.run(
+    update.run({
       meetingId,
-      {
-        meetingDate: fromDateTimeInput(meetingDate) ?? "",
-        nominationDeadline: fromDateTimeInput(nominationDeadline),
-        votingDeadline: fromDateTimeInput(votingDeadline),
-        themeName,
-        details,
-      },
-      newBook
-    );
+      meetingDate: fromDateTimeInput(meetingDate) ?? "",
+      nominationDeadline: fromDateTimeInput(nominationDeadline),
+      votingDeadline: fromDateTimeInput(votingDeadline),
+      themeName,
+      details,
+      newBook,
+    });
   }
 
   return (

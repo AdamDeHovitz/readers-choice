@@ -62,11 +62,13 @@ export function LogPastMeetingDialog({
 
   function handleSubmit() {
     if (!selectedBook || !meetingDate) return;
-    logMeeting(
+    logMeeting({
       bookClubId,
-      { meetingDate: fromDateTimeInput(meetingDate) ?? "", themeName, details },
-      selectedBook
-    );
+      meetingDate: fromDateTimeInput(meetingDate) ?? "",
+      themeName,
+      details,
+      book: selectedBook,
+    });
   }
 
   return (

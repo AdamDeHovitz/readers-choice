@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   inFirstSeenOrder,
   leadingThemeId,
+  matchingThemeNames,
   themeBallot,
   themeDeletionBlocker,
   themeShelf,
@@ -139,5 +140,26 @@ describe("leadingThemeId", () => {
     expect(leadingThemeId([])).toBeNull();
     expect(leadingThemeId([theme("a", 0)])).toBeNull();
     expect(leadingThemeId([theme("a", 2), theme("b", 2)])).toBeNull();
+  });
+});
+
+describe("matchingThemeNames", () => {
+  const names = ["Winter", "Midwinter tales", "Heists"];
+
+  it("offers everything, in order, until something is typed", () => {
+    expect(matchingThemeNames(names, "  ")).toEqual(names);
+  });
+
+  it("matches anywhere in the name, ignoring case and outer spaces", () => {
+    expect(matchingThemeNames(names, " WINTER ")).toEqual([
+      "Winter",
+      "Midwinter tales",
+    ]);
+    expect(matchingThemeNames(names, "space")).toEqual([]);
+  });
+
+  it("offers at most ten", () => {
+    const many = Array.from({ length: 12 }, (_, i) => `Theme ${i}`);
+    expect(matchingThemeNames(many, "theme")).toEqual(many.slice(0, 10));
   });
 });

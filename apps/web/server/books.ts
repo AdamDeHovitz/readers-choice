@@ -1,10 +1,7 @@
 import "server-only";
 import { findGoogleBooksDescription } from "@readers-choice/core/google-books";
-import {
-  getWorkDescription,
-  type BookSearchResult,
-} from "@readers-choice/core/open-library";
-import type { Book } from "@readers-choice/contract/schemas";
+import { getWorkDescription } from "@readers-choice/core/open-library";
+import type { Book, PickedBook } from "@readers-choice/contract/schemas";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db, Tables } from "./db";
 
@@ -45,10 +42,7 @@ const OPEN_LIBRARY_COVER_URL =
  * description is always fetched server-side (Open Library, then Google Books
  * with `GOOGLE_BOOKS_API_KEY`).
  */
-export async function saveBook(
-  db: Db,
-  book: BookSearchResult
-): Promise<string> {
+export async function saveBook(db: Db, book: PickedBook): Promise<string> {
   if (
     book?.externalSource !== "open_library" ||
     !OPEN_LIBRARY_WORK_ID.test(book.externalId)
