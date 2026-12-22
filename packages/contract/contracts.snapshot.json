@@ -287,7 +287,7 @@
     {
       "name": "clubs.removeMember",
       "kind": "mutation",
-      "description": "Remove a member from a club. Admins can remove anyone; anyone can remove themselves, which leaves the club.",
+      "description": "Remove a member from a club. Admins can remove anyone; anyone can remove themselves, which leaves the club. Admins can also set resetInvites to turn off the club's invite links, which would otherwise let the person rejoin.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -301,6 +301,9 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "resetInvites": {
+            "type": "boolean"
           }
         },
         "required": [

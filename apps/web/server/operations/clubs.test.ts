@@ -321,4 +321,32 @@ describe("removeMember", () => {
     });
     expect(calls).toHaveLength(1);
   });
+
+  it("turns off the club's invites first when an admin asks", async () => {
+    const { viewer, calls } = viewerWith([admin, {}, { data: true }]);
+    const { result } = await executeOperation(clubs.removeMember, viewer, {
+      bookClubId: CLUB,
+      userId: OTHER,
+      resetInvites: true,
+    });
+    expect(result.success).toBe(true);
+    expect(calls[2]![0]).toContain('rpc("remove_club_member"');
+    expect(calls[1]).toEqual([
+      'from("invite_links")',
+      'update({"is_active":false})',
+      `eq("book_club_id", "${CLUB}")`,
+      'eq("is_active", true)',
+    ]);
+  });
+
+  it("doesn't let a member turn off invites on their way out", async () => {
+    const { viewer, calls } = viewerWith([member]);
+    const { result } = await executeOperation(clubs.removeMember, viewer, {
+      bookClubId: CLUB,
+      userId: ME,
+      resetInvites: true,
+    });
+    expect(result).toMatchObject({ success: false, code: "refused" });
+    expect(calls).toHaveLength(1);
+  });
 });

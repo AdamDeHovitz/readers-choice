@@ -13,6 +13,7 @@ function viewerWith(results: Parameters<typeof fakeDb>[0]) {
   return { viewer, ...fake };
 }
 
+const allowed = { data: true };
 const activeInvite = {
   data: {
     is_active: true,
@@ -24,6 +25,7 @@ const activeInvite = {
 describe("joinViaInvite", () => {
   it("adds the member, clears any request they made, and refreshes", async () => {
     const { viewer, calls } = viewerWith([
+      allowed,
       activeInvite,
       { data: null },
       {},
@@ -40,8 +42,8 @@ describe("joinViaInvite", () => {
       },
       invalidated: [["me", "clubs"], ["club", CLUB], ["clubs"]],
     });
-    expect(calls[2]![0]).toBe('from("members")');
-    expect(calls[3]).toEqual([
+    expect(calls[3]![0]).toBe('from("members")');
+    expect(calls[4]).toEqual([
       'from("join_requests")',
       "delete()",
       `eq("book_club_id", "${CLUB}")`,
@@ -50,7 +52,7 @@ describe("joinViaInvite", () => {
   });
 
   it("refuses an unknown code", async () => {
-    const { viewer } = viewerWith([{ data: null }]);
+    const { viewer } = viewerWith([allowed, { data: null }]);
     const { result } = await executeOperation(invites.joinViaInvite, viewer, {
       code: "abcdefgh",
     });
@@ -63,6 +65,7 @@ describe("joinViaInvite", () => {
 
   it("refuses existing members", async () => {
     const { viewer, remaining } = viewerWith([
+      allowed,
       activeInvite,
       { data: { is_admin: false } },
     ]);
@@ -71,6 +74,17 @@ describe("joinViaInvite", () => {
     });
     expect(result).toMatchObject({ success: false, code: "refused" });
     expect(remaining()).toBe(0);
+  });
+
+  it("refuses after too many attempts, before looking up the code", async () => {
+    const { viewer, calls } = viewerWith([{ data: false }]);
+    const { result } = await executeOperation(invites.joinViaInvite, viewer, {
+      code: "abcdefgh",
+    });
+    expect(result).toMatchObject({
+      error: "Too many attempts. Try again later.",
+    });
+    expect(calls).toHaveLength(1);
   });
 });
 

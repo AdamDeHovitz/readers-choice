@@ -7,6 +7,14 @@ import { addMember } from "../clubs";
 import * as invites from "../invites";
 import { clearJoinRequest } from "../join-requests";
 import { implement } from "../operation";
+import { consumeRateLimit, type RateLimitRule } from "../rate-limit";
+
+/** Stops a script from guessing the older, shorter invite codes. */
+const JOIN_RATE_LIMIT: RateLimitRule = {
+  scope: "invite-join:user",
+  limit: 20,
+  windowSeconds: 60 * 60,
+};
 
 export const createInviteLink = implement(
   contract.createInviteLink,
@@ -31,6 +39,9 @@ export const joinViaInvite = implement(
   contract.joinViaInvite,
   "Failed to join book club",
   async (ctx, { code }) => {
+    if (!(await consumeRateLimit(ctx.db, JOIN_RATE_LIMIT, ctx.userId))) {
+      throw new UserError("Too many attempts. Try again later.");
+    }
     const invite = await invites.getInviteDetails(ctx.db, code);
     if (!invite) throw new UserError("Invalid or expired invite link");
     if (await isMember(ctx.db, invite.bookClubId, ctx.userId)) {

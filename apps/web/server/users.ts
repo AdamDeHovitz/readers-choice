@@ -75,14 +75,25 @@ export async function upsertGoogleAccount(
       "This email is already linked to a different Google account."
     );
   }
-  if (!existing.googleId) await revokeAppAccess(db, existing.id);
+  if (!existing.googleId) {
+    // Password first, so no sign-in that begins after this can use it. (One
+    // already being checked still could; see #102.)
+    // Linking comes last: if a step fails, the next sign-in does them all.
+    const { error } = await db
+      .from("users")
+      .update({ password_hash: null })
+      .eq("id", existing.id);
+    if (error) throw error;
+    await revokeAppAccess(db, existing.id);
+  }
 
-  const linking = existing.googleId
-    ? {}
-    : { google_id: profile.googleId, password_hash: null };
   const { error } = await db
     .from("users")
-    .update({ name: profile.name, avatar_url: profile.image, ...linking })
+    .update({
+      name: profile.name,
+      avatar_url: profile.image,
+      google_id: profile.googleId,
+    })
     .eq("id", existing.id);
   if (error) throw error;
 }

@@ -4,6 +4,7 @@ import { keys } from "@readers-choice/contract/keys";
 import { UserError } from "@readers-choice/core/user-error";
 import { isSuperAdmin, requireAdmin } from "../authz";
 import * as clubs from "../clubs";
+import { deactivateAllInvites } from "../invites";
 import * as joinRequests from "../join-requests";
 import { implement } from "../operation";
 import { consumeRateLimit, type RateLimitRule } from "../rate-limit";
@@ -43,8 +44,8 @@ export const setMemberAdmin = implement(
 export const removeMember = implement(
   contract.removeMember,
   "Failed to remove member",
-  async (ctx, { bookClubId, userId }) => {
-    if (userId !== ctx.userId) {
+  async (ctx, { bookClubId, userId, resetInvites }) => {
+    if (userId !== ctx.userId || resetInvites) {
       await requireAdmin(
         ctx.db,
         bookClubId,
@@ -52,6 +53,9 @@ export const removeMember = implement(
         "Only admins can remove other members"
       );
     }
+    // Invites first: they can't rejoin in between, and if this fails, they're
+    // still a member and the admin can try again.
+    if (resetInvites) await deactivateAllInvites(ctx.db, bookClubId);
     await clubs.removeMember(ctx.db, bookClubId, userId);
     ctx.invalidate(keys.club(bookClubId), keys.clubDirectory());
     if (userId === ctx.userId) ctx.invalidate(keys.myClubs());
