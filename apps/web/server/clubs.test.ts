@@ -1,6 +1,51 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "@/test/fake-db";
-import { createBookClub } from "./clubs";
+import { createBookClub, getBookClubDetails } from "./clubs";
+
+describe("getBookClubDetails", () => {
+  const club = {
+    id: "club-1",
+    name: "Readers",
+    description: null,
+    join_policy: "invite_only",
+  };
+  const members = [
+    {
+      user_id: "alice",
+      is_admin: true,
+      joined_at: "2026-01-01T00:00:00Z",
+      users: {
+        id: "alice",
+        name: "Alice",
+        email: "alice@example.test",
+        avatar_url: null,
+      },
+    },
+  ];
+  const detailsFor = (userId: string) => {
+    const { db } = fakeDb([{ data: club }, { data: members }]);
+    return getBookClubDetails({ userId, name: "Viewer", db }, club.id);
+  };
+
+  it("tells visitors how many members there are, but not who", async () => {
+    const details = await detailsFor("dave");
+    expect(details).toMatchObject({
+      memberCount: 1,
+      members: [],
+      currentUserIsMember: false,
+      currentUserIsAdmin: false,
+    });
+    expect(JSON.stringify(details)).not.toContain("Alice");
+  });
+
+  it("shows members who else is in the club", async () => {
+    expect(await detailsFor("alice")).toMatchObject({
+      memberCount: 1,
+      members: [{ name: "Alice", email: "alice@example.test", isAdmin: true }],
+      currentUserIsMember: true,
+    });
+  });
+});
 
 describe("createBookClub", () => {
   it("creates the club and its admin membership in one database call", async () => {
