@@ -37,6 +37,15 @@ INSERT INTO members (user_id, book_club_id, is_admin) VALUES
   ('11111111-0000-4000-8000-000000000003', '22222222-0000-4000-8000-000000000001', false),
   ('11111111-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000002', true);
 
+-- Clubs to find in Browse: one anyone can join, one that takes requests.
+INSERT INTO book_clubs (id, name, description, created_by, join_policy) VALUES
+  ('22222222-0000-4000-8000-000000000003', 'Open House Readers', 'Short novels and long lunches. Everyone is welcome.', '11111111-0000-4000-8000-000000000004', 'open'),
+  ('22222222-0000-4000-8000-000000000004', 'Night Shift Book Club', 'Mysteries for people who are up at 3am. We meet online, once a month.', '11111111-0000-4000-8000-000000000004', 'request');
+
+INSERT INTO members (user_id, book_club_id, is_admin) VALUES
+  ('11111111-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000003', true),
+  ('11111111-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000004', true);
+
 -- Join link for Seed Club: /join/seedInviteCode00000000 (e.g. as dave)
 INSERT INTO invite_links (book_club_id, code, created_by) VALUES
   ('22222222-0000-4000-8000-000000000001', 'seedInviteCode00000000', '11111111-0000-4000-8000-000000000001');

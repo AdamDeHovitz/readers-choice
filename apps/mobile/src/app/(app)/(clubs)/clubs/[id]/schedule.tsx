@@ -26,6 +26,7 @@ export default function ClubSchedule() {
 
   return (
     <SectionList
+      contentInsetAdjustmentBehavior="automatic"
       style={styles.screen}
       contentContainerStyle={styles.content}
       sections={sections}

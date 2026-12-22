@@ -75,6 +75,44 @@ const admin = { data: { is_admin: true } };
 const member = { data: { is_admin: false } };
 const allowed = { data: true };
 
+describe("browseClubs", () => {
+  it("lists findable clubs and the viewer's own, never others' invite-only ones", async () => {
+    const row = (id: string, join_policy: string) => ({
+      id,
+      name: id,
+      description: null,
+      created_at: null,
+      join_policy,
+      members: [{ count: 2 }],
+    });
+    const { db } = fakeDb([
+      {
+        data: [
+          row("open", "open"),
+          row("asked", "request"),
+          row("mine", "invite_only"),
+          row("hidden", "invite_only"),
+        ],
+      },
+      { data: [{ book_club_id: "mine" }] },
+      { data: [{ book_club_id: "asked" }] },
+    ]);
+    const { result } = await executeOperation(
+      clubs.browseClubs,
+      { userId: "me", name: "Me", db },
+      {}
+    );
+    if (!result.success) throw new Error(result.error);
+    expect(
+      result.data.clubs.map((c) => [c.id, c.isMember, c.hasPendingRequest])
+    ).toEqual([
+      ["open", false, false],
+      ["asked", false, true],
+      ["mine", true, false],
+    ]);
+  });
+});
+
 describe("setJoinPolicy", () => {
   it("refuses non-admins without changing anything", async () => {
     const { viewer, calls } = viewerWith([member]);

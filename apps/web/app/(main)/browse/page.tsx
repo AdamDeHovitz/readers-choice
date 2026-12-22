@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRightIcon, CompassIcon, UsersIcon } from "lucide-react";
 import { DeleteBookClubDialog } from "@/components/book-clubs/delete-book-club-dialog";
-import { JOIN_POLICY_COPY } from "@/components/book-clubs/join-policy-copy";
+import { JOIN_POLICY_COPY } from "@readers-choice/core/join-policy";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";

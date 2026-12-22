@@ -9,7 +9,7 @@ import { setJoinPolicy } from "@/app/actions/book-clubs";
 import { useAction } from "@/hooks/use-action";
 import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
-import { JOIN_POLICY_COPY } from "./join-policy-copy";
+import { JOIN_POLICY_COPY } from "@readers-choice/core/join-policy";
 
 interface JoinPolicySettingProps {
   bookClubId: string;

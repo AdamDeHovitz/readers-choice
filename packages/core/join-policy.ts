@@ -31,3 +31,23 @@ export function canRequestAgainAt(declinedAt: Date): Date {
 
 /** Longest note a requester can send with a request (matches the column check). */
 export const JOIN_REQUEST_MESSAGE_MAX = 500;
+
+/** How each join policy reads to people: one place, so every screen agrees. */
+export const JOIN_POLICY_COPY: Record<
+  JoinPolicy,
+  { label: string; description: string }
+> = {
+  invite_only: {
+    label: "Invite only",
+    description: "Hidden from Browse. People join with an invite link.",
+  },
+  request: {
+    label: "Approval required",
+    description:
+      "Listed in Browse. Anyone can ask to join, and an admin approves.",
+  },
+  open: {
+    label: "Open",
+    description: "Listed in Browse. Anyone can join right away.",
+  },
+};

@@ -26,6 +26,8 @@ Use email/password (Google sign-in doesn't work locally). Every password is `pas
 | `bob@example.test`, `carol@example.test` | Seed Club members                      |
 | `dave@example.test`                      | Other Club admin, not in Seed Club     |
 
+Browse lists two clubs dave runs: Open House Readers (open) and Night Shift Book Club (takes requests).
+
 `apps/web/e2e/seed.ts` has the meeting IDs, one meeting per phase: finalized, voting closed, voting open, nominating. Seed Club's invite link is `/join/seedInviteCode00000000`.
 
 ## 3. Drive the flow

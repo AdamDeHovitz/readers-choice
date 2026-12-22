@@ -35,6 +35,7 @@ export default function ClubHome() {
     <>
       <Stack.Screen options={{ title: data?.club.name ?? "" }} />
       <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
         style={styles.screen}
         contentContainerStyle={styles.content}
         refreshControl={refreshControl}

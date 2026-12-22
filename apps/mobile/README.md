@@ -117,6 +117,15 @@ step" in `docs/architecture.md`.
   the book details line (`bookMetaLine`) are used by both apps, so they can't
   drift. Book descriptions are HTML from outside sources: show them with
   `descriptionToPlainText`, never as markup.
+- **Each tab has its own stack.** `(app)/_layout.tsx` is iOS's own tab bar
+  (My clubs, Browse, Settings, as on the website); a tab's `_layout.tsx` lists
+  its screens. Everything inside a club goes in the `(clubs)` tab. Scrolling
+  screens set `contentInsetAdjustmentBehavior="automatic"`, so the last row
+  clears the tab bar.
+- **Push to go deeper; use a sheet for a short task.** Joining a club is a
+  sheet (`sheetOptions` in `src/theme/stack-options.ts`), and a long form like
+  Schedule a meeting is a full `modal`. Header buttons are native bar items
+  (`unstable_headerRightItems`): VoiceOver can't reach a custom view there.
 - **Tappable cards and rows that open a screen use `PressableLink`**
   (`@/components/pressable-link`), not `<Link asChild><Pressable>`: on the
   web build, Link drops the Pressable's style function and the surface loses

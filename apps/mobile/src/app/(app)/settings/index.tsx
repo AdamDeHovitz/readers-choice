@@ -1,0 +1,52 @@
+import * as Linking from "expo-linking";
+import { ScrollView, StyleSheet } from "react-native";
+import { API_URL } from "@/api/config";
+import { sessions, useSession } from "@/auth";
+import { ActionRow, RowGroup } from "@/components/row-group";
+import { Section } from "@/components/section";
+import { confirm } from "@/lib/confirm";
+import { space } from "@/theme";
+
+/** The member's account. The website's Settings also has libraries. */
+export default function Settings() {
+  const session = useSession();
+  if (session.status !== "signedIn") return null;
+
+  async function signOut() {
+    const confirmed = await confirm({
+      title: "Sign out?",
+      message: "You can sign back in any time.",
+      confirmLabel: "Sign out",
+    });
+    if (confirmed) await sessions.signOut();
+  }
+
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.content}
+    >
+      <Section
+        title="Account"
+        description={`${session.user.name} · ${session.user.email}`}
+      >
+        <RowGroup>
+          <ActionRow label="Sign out" destructive onPress={signOut} />
+        </RowGroup>
+      </Section>
+      <Section title="About">
+        <RowGroup>
+          <ActionRow
+            label="Privacy"
+            icon="open-outline"
+            onPress={() => void Linking.openURL(`${API_URL}/privacy`)}
+          />
+        </RowGroup>
+      </Section>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { gap: space[8], padding: space[6] },
+});

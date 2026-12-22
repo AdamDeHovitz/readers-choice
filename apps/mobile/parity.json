@@ -13,10 +13,6 @@
     "action nominations.updateNominationNote": "Needs the meeting screen (#75)",
     "action books.searchBooks": "Not an operation yet; nominating and logging past meetings need it",
     "page /meetings/[id]": "The meeting screen: nominate, vote, results (#75)",
-    "clubs.create": "Needs a create-club screen",
-    "clubs.join": "Needs a browse screen",
-    "clubs.cancelJoinRequest": "Needs a browse screen",
-    "page /browse": "Needs a browse screen",
     "invites.join": "Needs invite links that open the app",
     "page /join/[code]": "Needs invite links that open the app",
     "clubs.setMemberAdmin": "Needs a members screen",
@@ -37,9 +33,8 @@
     "page /book-clubs/[id]/year-review": "Needs a year-in-review screen",
     "action calendar.getCalendarFeedToken": "Not an operation yet; needs a subscribe button on the schedule",
     "action calendar.resetCalendarFeedToken": "Not an operation yet; needs a subscribe button on the schedule",
-    "action libraries.searchLibraries": "Not an operation yet; needs a settings screen",
-    "action libraries.saveMyLibraries": "Not an operation yet; needs a settings screen",
-    "page /settings": "Needs a settings screen",
+    "action libraries.searchLibraries": "Not an operation yet; needs a library picker in Settings",
+    "action libraries.saveMyLibraries": "Not an operation yet; needs a library picker in Settings",
     "route /api/auth/register": "Needs a create-account form on the sign-in screen"
   },
   "webOnly": {
@@ -65,9 +60,11 @@
   },
   "screens": {
     "page /login": "(auth)/sign-in.tsx",
-    "page /dashboard": "(app)/index.tsx",
-    "page /book-clubs/[id]": "(app)/clubs/[id]/index.tsx",
-    "page /book-clubs/[id]/schedule": "(app)/clubs/[id]/schedule.tsx",
-    "page /book-clubs/[id]/themes": "(app)/clubs/[id]/themes.tsx"
+    "page /dashboard": "(app)/(clubs)/index.tsx",
+    "page /book-clubs/[id]": "(app)/(clubs)/clubs/[id]/index.tsx",
+    "page /book-clubs/[id]/schedule": "(app)/(clubs)/clubs/[id]/schedule.tsx",
+    "page /book-clubs/[id]/themes": "(app)/(clubs)/clubs/[id]/themes.tsx",
+    "page /browse": "(app)/browse/index.tsx",
+    "page /settings": "(app)/settings/index.tsx"
   }
 }
