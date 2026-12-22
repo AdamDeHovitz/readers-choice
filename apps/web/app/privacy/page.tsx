@@ -88,7 +88,8 @@ export default function PrivacyPage() {
               email address, and your activity in that club: nominations, notes,
               themes, votes and rankings, as the club&apos;s pages show them.
               That includes the year in review, whose awards can show who
-              nominated a book or how people voted once an admin publishes it.
+              nominated a book or how people voted. Admins see it first, and
+              everyone in the club does once an admin publishes it.
             </li>
             <li>
               <strong>Admins of a club you ask to join</strong> see your name,
