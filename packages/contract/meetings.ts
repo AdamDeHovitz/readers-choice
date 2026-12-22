@@ -272,7 +272,7 @@ export const setVote = defineContract({
   name: "meetings.setVote",
   kind: "mutation",
   description:
-    "Vote for a nominated book, or take the vote back, on the user's approval ballot. They can vote for as many books as they like. Only while voting is open.",
+    "Vote for a nominated book, or take the vote back, on the user's approval ballot. They can vote for as many books as they like. Refused if they rank books in this meeting: use meetings.saveRanking, or switch with meetings.setVotingMethod. Only while voting is open.",
   input: z.object({ bookOptionId: rowId, voted: z.boolean() }),
   output: z.void(),
 });
@@ -290,7 +290,7 @@ export const saveRanking = defineContract({
   name: "meetings.saveRanking",
   kind: "mutation",
   description:
-    "Replace the user's ranked ballot for a meeting: nomination ids, best first. Leave out books they don't want. Only while voting is open.",
+    "Replace the user's ranked ballot for a meeting: nomination ids, best first. Leave out books they don't want. Switches them to ranked voting, which drops any approval votes they cast. Only while voting is open.",
   input: z.object({ meetingId: rowId, ranking: z.array(rowId).max(500) }),
   output: z.void(),
 });

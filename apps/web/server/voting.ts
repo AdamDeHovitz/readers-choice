@@ -15,7 +15,11 @@ import {
 import { requireMember } from "./authz";
 import type { Db } from "./db";
 import { throwIfDbError } from "./errors";
-import { getMeetingContext, type MeetingContext } from "./meetings";
+import {
+  getMeetingContext,
+  MEETING_NOT_FOUND,
+  type MeetingContext,
+} from "./meetings";
 import type { Viewer } from "./viewer";
 
 export function isVotingMethod(value: unknown): value is VotingMethod {
@@ -23,16 +27,11 @@ export function isVotingMethod(value: unknown): value is VotingMethod {
 }
 
 /**
- * Throw unless the user may vote in the meeting right now. The database
- * functions re-check this atomically; this gives precise errors up front.
+ * Throw unless the meeting takes votes right now. The database functions
+ * re-check this atomically; this gives precise errors up front.
  */
-export async function assertCanVote(
-  db: Db,
-  meeting: MeetingContext,
-  userId: string
-): Promise<void> {
+export function assertVotingOpen(meeting: MeetingContext): void {
   if (isVotingClosed(meeting)) throw new UserError("Voting has closed");
-  await requireMember(db, meeting.bookClubId, userId, "Only members can vote");
 }
 
 /** The viewer's chosen voting method for a meeting, if they've picked one. */
@@ -86,7 +85,12 @@ export async function calculateMeetingResults(
 ): Promise<VotingResults | null> {
   const meeting = await getMeetingContext(db, meetingId);
 
-  const viewer = await requireMember(db, meeting.bookClubId, userId);
+  const viewer = await requireMember(
+    db,
+    meeting.bookClubId,
+    userId,
+    MEETING_NOT_FOUND
+  );
   if (!isVotingClosed(meeting) && !viewer.isAdmin) return null;
 
   const { data: members, error: membersError } = await db
@@ -212,9 +216,10 @@ export async function calculateMeetingResults(
 }
 
 /**
- * Cast or take back a user's approval vote. The database toggles, atomically
- * and re-checking the voting window, so skip it when there's nothing to do:
- * then repeating a request (a retry on a bad connection) can't undo it.
+ * Cast or take back a user's approval vote, so that repeating a request (a
+ * retry on a bad connection) can't undo it. The database only toggles, and
+ * says where it left the vote: when another request got in between, toggle
+ * again.
  */
 export async function setApprovalVote(
   db: Db,
@@ -229,13 +234,17 @@ export async function setApprovalVote(
     .eq("user_id", userId)
     .maybeSingle();
   if (readError) throw readError;
-  if ((data !== null) === voted) return;
 
-  const { error } = await db.rpc("toggle_book_vote", {
-    p_book_option_id: bookOptionId,
-    p_user_id: userId,
-  });
-  throwIfDbError(error);
+  let now = data !== null;
+  for (let tries = 0; now !== voted; tries++) {
+    if (tries === 3) throw new Error("Vote kept changing under this request");
+    const { data: after, error } = await db.rpc("toggle_book_vote", {
+      p_book_option_id: bookOptionId,
+      p_user_id: userId,
+    });
+    throwIfDbError(error);
+    now = after === true;
+  }
 }
 
 /** Switch a user's voting method; clears votes cast the other way. */

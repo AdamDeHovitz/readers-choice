@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import {
   getMeeting,
   saveRanking,
@@ -23,7 +23,7 @@ const METHODS = [
   { value: "ranked", label: "Rank them" },
 ] as const;
 
-/** Fits a two-line title and an author. */
+/** Fits a two-line title and an author, at the default text size. */
 const RANKED_ROW_HEIGHT = 76;
 
 /** The viewer's ballot while voting is open. Every change saves itself. */
@@ -37,9 +37,7 @@ export function Ballot({ meeting }: { meeting: Meeting }) {
       ballot: { method: input.method, ranking: [] },
       nominations: data.nominations.map((n) => ({ ...n, userHasVoted: false })),
     }),
-    // The cleared votes aren't in `input`; the refetch after a failure
-    // brings them back.
-    undo: (data: Meeting) => data,
+    serial: true,
   });
 
   async function changeMethod(next: "approval" | "ranked") {
@@ -84,50 +82,66 @@ export function Ballot({ meeting }: { meeting: Meeting }) {
 
 /** Vote for as many books as you like. */
 function ApprovalBallot({ meeting }: { meeting: Meeting }) {
-  const withVote = (data: Meeting, id: string, voted: boolean): Meeting => ({
-    ...data,
-    nominations: data.nominations.map((n) =>
-      n.id === id ? { ...n, userHasVoted: voted } : n
-    ),
-  });
-  const vote = useOperationMutation(setVote, {
-    query: getMeeting,
-    queryInput: { meetingId: meeting.id },
-    update: (data: Meeting, { bookOptionId, voted }) =>
-      withVote(data, bookOptionId, voted),
-    undo: (data: Meeting, { bookOptionId, voted }) =>
-      withVote(data, bookOptionId, !voted),
-    // Two quick taps on one book have to land in order.
-    serial: true,
-  });
-
   return (
     <>
       <Text variant="caption" muted>
         Vote for every book you&apos;d read. Counts stay hidden until voting
         closes.
       </Text>
-      {vote.isError && <Alert message={vote.error.message} />}
       <RowGroup>
         {meeting.nominations.map((nomination) => (
-          <NominationRow
+          <ApprovalRow
             key={nomination.id}
             meetingId={meeting.id}
             nomination={nomination}
-            action={
-              <VoteButton
-                nomination={nomination}
-                onPress={() =>
-                  vote.mutate({
-                    bookOptionId: nomination.id,
-                    voted: !nomination.userHasVoted,
-                  })
-                }
-              />
-            }
           />
         ))}
       </RowGroup>
+    </>
+  );
+}
+
+/** Has its own mutation, so a vote that fails says so on its own row. */
+function ApprovalRow({
+  meetingId,
+  nomination,
+}: {
+  meetingId: string;
+  nomination: Nomination;
+}) {
+  const vote = useOperationMutation(setVote, {
+    query: getMeeting,
+    queryInput: { meetingId },
+    update: (data: Meeting, { bookOptionId, voted }) => ({
+      ...data,
+      nominations: data.nominations.map((n) =>
+        n.id === bookOptionId ? { ...n, userHasVoted: voted } : n
+      ),
+    }),
+    serial: true,
+  });
+  return (
+    <>
+      <NominationRow
+        meetingId={meetingId}
+        nomination={nomination}
+        action={
+          <VoteButton
+            nomination={nomination}
+            onPress={() =>
+              vote.mutate({
+                bookOptionId: nomination.id,
+                voted: !nomination.userHasVoted,
+              })
+            }
+          />
+        }
+      />
+      {vote.isError && (
+        <View style={styles.rowError}>
+          <Alert message={vote.error.message} />
+        </View>
+      )}
     </>
   );
 }
@@ -171,11 +185,9 @@ function RankedBallot({ meeting }: { meeting: Meeting }) {
       ...data,
       ballot: { ...data.ballot, ranking },
     }),
-    // The order before isn't in `input`; the refetch after a failure
-    // brings it back.
-    undo: (data: Meeting) => data,
     serial: true,
   });
+  const { fontScale } = useWindowDimensions();
   const { ranking } = meeting.ballot;
   const setRanking = (next: string[]) =>
     save.mutate({ meetingId: meeting.id, ranking: next });
@@ -197,7 +209,7 @@ function RankedBallot({ meeting }: { meeting: Meeting }) {
         <View style={styles.group}>
           <SortableList
             items={ranked}
-            rowHeight={RANKED_ROW_HEIGHT}
+            rowHeight={RANKED_ROW_HEIGHT * Math.max(fontScale, 1)}
             itemLabel={(nomination) => nomination.book.title}
             onReorder={setRanking}
             renderItem={(nomination, index) => (
@@ -300,6 +312,7 @@ const styles = StyleSheet.create({
   },
   voted: { backgroundColor: colors.primary },
   pressed: { opacity: 0.6 },
+  rowError: { paddingHorizontal: space[3], paddingBottom: space[3] },
   rankedRow: { flexDirection: "row", alignItems: "center" },
   rank: { width: 40, paddingLeft: space[3], textAlign: "center" },
   fill: { flex: 1 },

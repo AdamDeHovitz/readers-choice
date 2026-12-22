@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { InputOf, OutputOf } from "@readers-choice/contract/operation";
 import {
@@ -41,8 +40,6 @@ export function ThemeRow({
   onError: (message: string | null) => void;
 }) {
   const themeId = theme.id;
-  // What to go back to if the write fails: by then `theme` shows the new one.
-  const previousVote = useRef(theme.userVote);
   const answer = useOperationMutation(setThemeVote, {
     query: listThemes,
     queryInput: { bookClubId },
@@ -50,9 +47,6 @@ export function ThemeRow({
       data: OutputOf<typeof listThemes>,
       { vote }: InputOf<typeof setThemeVote>
     ) => ({ themes: withVote(data.themes, themeId, vote) }),
-    undo: (data: OutputOf<typeof listThemes>) => ({
-      themes: withVote(data.themes, themeId, previousVote.current),
-    }),
   });
   const remove = useOperationMutation(deleteTheme);
   const busy = answer.isPending || remove.isPending;
@@ -60,7 +54,6 @@ export function ThemeRow({
   function handleVote(pressed: ThemeVote) {
     onError(null);
     onVote();
-    previousVote.current = theme.userVote;
     answer.mutate(
       {
         bookClubId,

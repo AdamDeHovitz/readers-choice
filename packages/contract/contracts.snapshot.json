@@ -1813,7 +1813,7 @@
     {
       "name": "meetings.saveRanking",
       "kind": "mutation",
-      "description": "Replace the user's ranked ballot for a meeting: nomination ids, best first. Leave out books they don't want. Only while voting is open.",
+      "description": "Replace the user's ranked ballot for a meeting: nomination ids, best first. Leave out books they don't want. Switches them to ranked voting, which drops any approval votes they cast. Only while voting is open.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1845,7 +1845,7 @@
     {
       "name": "meetings.setVote",
       "kind": "mutation",
-      "description": "Vote for a nominated book, or take the vote back, on the user's approval ballot. They can vote for as many books as they like. Only while voting is open.",
+      "description": "Vote for a nominated book, or take the vote back, on the user's approval ballot. They can vote for as many books as they like. Refused if they rank books in this meeting: use meetings.saveRanking, or switch with meetings.setVotingMethod. Only while voting is open.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

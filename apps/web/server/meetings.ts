@@ -6,7 +6,7 @@ import {
   type MeetingSchedule,
 } from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
-import { getMembership } from "./authz";
+import { getMembership, requireMember } from "./authz";
 import { toBook } from "./books";
 import type { Db } from "./db";
 import type { Viewer } from "./viewer";
@@ -16,6 +16,9 @@ export interface MeetingContext extends MeetingSchedule {
   id: string;
   bookClubId: string;
 }
+
+export const MEETING_NOT_FOUND = "Meeting not found";
+const OPTION_NOT_FOUND = "Book option not found";
 
 const MEETING_CONTEXT_COLUMNS =
   "id, book_club_id, is_finalized, nomination_deadline, voting_deadline" as const;
@@ -28,7 +31,7 @@ function toMeetingContext(row: {
   voting_deadline: string | null;
 }): MeetingContext {
   // A meeting outside any club can't be authorized; treat it as missing.
-  if (!row.book_club_id) throw new UserError("Meeting not found");
+  if (!row.book_club_id) throw new UserError(MEETING_NOT_FOUND);
   return {
     id: row.id,
     bookClubId: row.book_club_id,
@@ -49,7 +52,7 @@ export async function getMeetingContext(
     .eq("id", meetingId)
     .maybeSingle();
   if (error) throw error;
-  if (!data) throw new UserError("Meeting not found");
+  if (!data) throw new UserError(MEETING_NOT_FOUND);
   return toMeetingContext(data);
 }
 
@@ -70,12 +73,35 @@ export async function getBookOptionContext(
     .eq("id", bookOptionId)
     .maybeSingle();
   if (error) throw error;
-  if (!data) throw new UserError("Book option not found");
+  if (!data) throw new UserError(OPTION_NOT_FOUND);
   return {
     id: data.id,
     addedBy: data.added_by,
     meeting: toMeetingContext(data.meetings),
   };
+}
+
+/**
+ * A meeting, for its club's members only. Everyone else gets the same answer
+ * as for a meeting that doesn't exist, so ids can't be probed.
+ */
+export async function getMemberMeeting(
+  { db, userId }: Viewer,
+  meetingId: string
+): Promise<MeetingContext> {
+  const meeting = await getMeetingContext(db, meetingId);
+  await requireMember(db, meeting.bookClubId, userId, MEETING_NOT_FOUND);
+  return meeting;
+}
+
+/** A nominated book, for the club's members only, like getMemberMeeting. */
+export async function getMemberBookOption(
+  { db, userId }: Viewer,
+  bookOptionId: string
+): Promise<BookOptionContext> {
+  const option = await getBookOptionContext(db, bookOptionId);
+  await requireMember(db, option.meeting.bookClubId, userId, OPTION_NOT_FOUND);
+  return option;
 }
 
 /**

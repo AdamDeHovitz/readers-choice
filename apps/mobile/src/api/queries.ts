@@ -37,6 +37,15 @@ async function run<C extends OperationContract>(
   contract: C,
   input: InputOf<C>
 ) {
+  // The server checks too, but JSON can't carry every mistake there: NaN
+  // arrives as null, which often means "clear this".
+  const parsed = contract.input.safeParse(input);
+  if (!parsed.success) {
+    throw new OperationError(
+      "invalid_input",
+      parsed.error.issues[0]?.message ?? "Invalid input"
+    );
+  }
   const response = await sessions.call(contract, input);
   if (!response.success) {
     throw new OperationError(response.code, response.error);
@@ -102,7 +111,6 @@ export function useOperationMutation<
       optimistic && {
         queryKey: queryKeyFor(optimistic.query, optimistic.queryInput),
         update: optimistic.update,
-        undo: optimistic.undo,
         serial: optimistic.serial,
       }
     )

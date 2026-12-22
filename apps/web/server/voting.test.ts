@@ -76,7 +76,7 @@ describe("calculateMeetingResults visibility", () => {
   it("hides results from non-members", async () => {
     const { db } = fakeDb(results(past, null));
     await expect(calculateMeetingResults(db, "m1", "outsider")).rejects.toThrow(
-      "must be a member"
+      "Meeting not found"
     );
   });
 });
@@ -102,5 +102,16 @@ describe("setApprovalVote", () => {
       await setApprovalVote(db, "o1", "me", voted);
       expect(calls).toHaveLength(1);
     }
+  });
+
+  it("toggles back when an overlapping retry got in first", async () => {
+    // The other request cast the vote between the read and this toggle.
+    const { db, remaining } = fakeDb([
+      { data: null },
+      { data: false },
+      { data: true },
+    ]);
+    await setApprovalVote(db, "o1", "me", true);
+    expect(remaining()).toBe(0);
   });
 });

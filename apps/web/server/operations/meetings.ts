@@ -20,7 +20,7 @@ export const listClubMeetings = implement(
     const membership = await requireMember(ctx.db, bookClubId, ctx.userId);
     const [club, list] = await Promise.all([
       // Cached per request: on the web, the club layout already loaded it.
-      getBookClubDetails(ctx, bookClubId),
+      getBookClubDetails(ctx.viewer, bookClubId),
       meetings.getBookClubMeetings(ctx.db, bookClubId),
     ]);
     if (!club) throw new UserError("Book club not found");
@@ -192,12 +192,12 @@ export const getMeeting = implement(
   async (ctx, { meetingId }) => {
     const [meeting, method, ranking] = await Promise.all([
       // Cached per request: on the web, the meeting layout already loaded it.
-      meetings.getMeetingDetails(ctx, meetingId),
+      meetings.getMeetingDetails(ctx.viewer, meetingId),
       voting.getUserVotingPreference(ctx, meetingId),
       voting.getUserRanking(ctx, meetingId),
     ]);
     // The same answer for non-members, so ids can't be probed.
-    if (!meeting) throw new UserError("Meeting not found");
+    if (!meeting) throw new UserError(meetings.MEETING_NOT_FOUND);
     return { ...meeting, ballot: { method, ranking } };
   }
 );
@@ -220,11 +220,14 @@ export const setVote = implement(
   contract.setVote,
   "Failed to vote",
   async (ctx, { bookOptionId, voted }) => {
-    const { meeting } = await meetings.getBookOptionContext(
-      ctx.db,
-      bookOptionId
-    );
-    await voting.assertCanVote(ctx.db, meeting, ctx.userId);
+    const { meeting } = await meetings.getMemberBookOption(ctx, bookOptionId);
+    voting.assertVotingOpen(meeting);
+    if ((await voting.getUserVotingPreference(ctx, meeting.id)) === "ranked") {
+      // It would save, but only their ranking counts.
+      throw new UserError(
+        "You're ranking books in this meeting. Switch to voting for any number of books first."
+      );
+    }
     await voting.setApprovalVote(ctx.db, bookOptionId, ctx.userId, voted);
     ctx.invalidate(keys.meeting(meeting.id));
   }
@@ -235,8 +238,8 @@ export const setVotingMethod = implement(
   contract.setVotingMethod,
   "Failed to set voting method",
   async (ctx, { meetingId, method }) => {
-    const meeting = await meetings.getMeetingContext(ctx.db, meetingId);
-    await voting.assertCanVote(ctx.db, meeting, ctx.userId);
+    const meeting = await meetings.getMemberMeeting(ctx, meetingId);
+    voting.assertVotingOpen(meeting);
     await voting.setVotingMethod(ctx.db, meetingId, ctx.userId, method);
     ctx.invalidate(keys.meeting(meetingId));
   }
@@ -247,8 +250,8 @@ export const saveRanking = implement(
   contract.saveRanking,
   "Failed to save your ranking",
   async (ctx, { meetingId, ranking }) => {
-    const meeting = await meetings.getMeetingContext(ctx.db, meetingId);
-    await voting.assertCanVote(ctx.db, meeting, ctx.userId);
+    const meeting = await meetings.getMemberMeeting(ctx, meetingId);
+    voting.assertVotingOpen(meeting);
     await voting.saveRankedBallot(ctx.db, meetingId, ctx.userId, ranking);
     ctx.invalidate(keys.meeting(meetingId));
   }
@@ -259,14 +262,8 @@ export const nominateBook = implement(
   contract.nominateBook,
   "Failed to nominate book",
   async (ctx, { meetingId, book, note }) => {
-    const meeting = await meetings.getMeetingContext(ctx.db, meetingId);
+    const meeting = await meetings.getMemberMeeting(ctx, meetingId);
     nominations.assertNominationsOpen(meeting);
-    await requireMember(
-      ctx.db,
-      meeting.bookClubId,
-      ctx.userId,
-      "You must be a member of this book club to nominate books"
-    );
     const bookId = await saveBook(ctx.db, book);
     await nominations.nominateBook(
       ctx.db,
@@ -284,12 +281,11 @@ export const updateNominationNote = implement(
   contract.updateNominationNote,
   "Failed to update nomination note",
   async (ctx, { bookOptionId, note }) => {
-    const option = await meetings.getBookOptionContext(ctx.db, bookOptionId);
+    // Members only, so nominators who have left the club can't keep editing.
+    const option = await meetings.getMemberBookOption(ctx, bookOptionId);
     if (option.addedBy !== ctx.userId) {
       throw new UserError("You can only edit notes on your own nominations");
     }
-    // Nominators who have since left the club can't keep editing.
-    await requireMember(ctx.db, option.meeting.bookClubId, ctx.userId);
     nominations.assertNominationsOpen(option.meeting);
     await nominations.updateNominationNote(ctx.db, bookOptionId, note);
     ctx.invalidate(keys.meeting(option.meeting.id));

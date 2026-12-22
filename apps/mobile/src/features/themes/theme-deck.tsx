@@ -69,10 +69,6 @@ export function ThemeDeck({
       "themeId" in theme
         ? { themes: withVote(data.themes, theme.themeId, vote) }
         : data,
-    undo: (data: OutputOf<typeof listThemes>, { theme, vote }) =>
-      "themeId" in theme && vote
-        ? { themes: withVote(data.themes, theme.themeId, null) }
-        : data,
   });
 
   // Every answer refetches `cards`: pick up what changed elsewhere.

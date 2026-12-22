@@ -4,6 +4,15 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  saveRanking,
+  setVote,
+  setVotingMethod,
+} from "@readers-choice/contract/meetings";
+import type {
+  InputOf,
+  OperationContract,
+} from "@readers-choice/contract/operation";
 import { toggleThemeUpvote } from "@readers-choice/contract/themes";
 import { OperationError } from "./operation-error";
 import { operationMutationOptions } from "./operation-mutation";
@@ -43,7 +52,7 @@ describe("overlapping optimistic writes", () => {
         client,
         run as never,
         toggleThemeUpvote,
-        { queryKey, update: toggle, undo: toggle }
+        { queryKey, update: toggle }
       )
     );
     observer.mutate({ themeId }).catch(() => {});
@@ -98,5 +107,118 @@ describe("overlapping optimistic writes", () => {
     finish[B](false);
     await settle();
     expect(shown()).toEqual({ [A]: false, [B]: false });
+  });
+});
+
+describe("ballot writes from different operations", () => {
+  const A1 = "00000000-0000-4000-8000-0000000000a1";
+  const B1 = "00000000-0000-4000-8000-0000000000b1";
+  const key = ["meeting", "m1"];
+  interface Ballot {
+    method: "approval" | "ranked";
+    ranking: string[];
+    votes: string[];
+  }
+  let server: Ballot;
+  let offline: boolean;
+  let client: QueryClient;
+  let sent: string[];
+  let finish: (() => void)[];
+
+  const shown = () => client.getQueryData<Ballot>(key);
+
+  /** Make a write that the server applies, or that fails while offline. */
+  function write<C extends OperationContract>(
+    contract: C,
+    input: InputOf<C>,
+    update: (ballot: Ballot) => Ballot
+  ) {
+    const run = () =>
+      new Promise((resolve, reject) => {
+        sent.push(contract.name);
+        finish.push(() => {
+          if (offline) return reject(new OperationError("unavailable", "No"));
+          server = update(server);
+          resolve({ data: undefined, invalidate: [key] });
+        });
+      });
+    new MutationObserver(
+      client,
+      operationMutationOptions<C, Ballot>(client, run as never, contract, {
+        queryKey: key,
+        update,
+        serial: true,
+      })
+    )
+      .mutate(input)
+      .catch(() => {});
+    return settle();
+  }
+  const switchToRanked = () =>
+    write(setVotingMethod, { meetingId: A1, method: "ranked" }, () => ({
+      method: "ranked",
+      ranking: [],
+      votes: [],
+    }));
+  const rank = (ranking: string[]) =>
+    write(saveRanking, { meetingId: A1, ranking }, (ballot) => ({
+      ...ballot,
+      ranking,
+    }));
+  const vote = (voted: boolean) =>
+    write(setVote, { bookOptionId: B1, voted }, (ballot) => ({
+      ...ballot,
+      votes: voted ? [B1] : [],
+    }));
+  const finishNext = async () => {
+    finish.shift()?.();
+    await settle();
+  };
+
+  beforeEach(async () => {
+    server = { method: "approval", ranking: [], votes: [] };
+    offline = false;
+    sent = [];
+    finish = [];
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    new QueryObserver<Ballot>(client, {
+      queryKey: key,
+      queryFn: async () => {
+        if (offline) throw new Error("offline");
+        return server;
+      },
+    }).subscribe(() => {});
+    await settle();
+  });
+
+  it("keeps a book added while the switch to ranking is under way", async () => {
+    await switchToRanked();
+    await rank([A1]);
+    expect(sent).toEqual(["meetings.setVotingMethod"]); // one at a time
+    await finishNext();
+    expect(shown()?.ranking).toEqual([A1]);
+    await finishNext();
+    expect(server).toEqual({ method: "ranked", ranking: [A1], votes: [] });
+    expect(shown()).toEqual(server);
+  });
+
+  it("shows what the server has after a vote and its undoing both fail", async () => {
+    offline = true;
+    await vote(true);
+    await vote(false);
+    await finishNext();
+    await finishNext();
+    expect(shown()).toEqual(server);
+  });
+
+  it("brings back the ballot when switching or ranking fails offline", async () => {
+    await vote(true);
+    await finishNext();
+    offline = true;
+    await switchToRanked();
+    await rank([A1]);
+    await finishNext();
+    await finishNext();
+    expect(shown()).toEqual({ method: "approval", ranking: [], votes: [B1] });
   });
 });
