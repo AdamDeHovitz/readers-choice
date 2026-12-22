@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   DndContext,
   closestCenter,
@@ -45,6 +45,7 @@ export function MeetingRankedVoting({
   initialRanking,
   currentUserIsAdmin,
 }: MeetingRankedVotingProps) {
+  const dndId = useId();
   const [rankedIds, setRankedIds] = useState(initialRanking);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   // Local state already reflects the ballot, so no page refresh is needed.
@@ -167,6 +168,8 @@ export function MeetingRankedVoting({
 
   return (
     <DndContext
+      // dnd-kit's own ids differ between the server and the browser.
+      id={dndId}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
