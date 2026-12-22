@@ -31,8 +31,7 @@ export async function getMyBookClubs({
 export interface ClubMember {
   id: string;
   name: string;
-  /** Only shown to fellow members; clubs are publicly browsable. */
-  email: string | null;
+  email: string;
   avatarUrl: string | null;
   isAdmin: boolean;
   joinedAt: string | null;
@@ -43,6 +42,8 @@ export interface BookClubDetails {
   name: string;
   description: string | null;
   joinPolicy: JoinPolicy;
+  memberCount: number;
+  /** Who's in the club, for fellow members only; empty for anyone else. */
   members: ClubMember[];
   currentUserIsAdmin: boolean;
   currentUserIsMember: boolean;
@@ -50,8 +51,8 @@ export interface BookClubDetails {
 
 /**
  * A club and its members. Public (the club page shows non-members how to
- * join), so member emails are only included for members. Cached per
- * request, so the club layout and its pages share one lookup.
+ * join), so visitors get a member count and never who the members are.
+ * Cached per request, so the club layout and its pages share one lookup.
  */
 export const getBookClubDetails = cache(async function getBookClubDetails(
   viewer: Viewer | null,
@@ -89,14 +90,17 @@ export const getBookClubDetails = cache(async function getBookClubDetails(
     name: club.name,
     description: club.description,
     joinPolicy: club.join_policy,
-    members: members.map(({ users: user, is_admin, joined_at }) => ({
-      id: user.id,
-      name: user.name,
-      email: self ? user.email : null,
-      avatarUrl: user.avatar_url,
-      isAdmin: is_admin === true,
-      joinedAt: joined_at,
-    })),
+    memberCount: members.length,
+    members: self
+      ? members.map(({ users: user, is_admin, joined_at }) => ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          avatarUrl: user.avatar_url,
+          isAdmin: is_admin === true,
+          joinedAt: joined_at,
+        }))
+      : [],
     currentUserIsAdmin: self?.is_admin === true,
     currentUserIsMember: !!self,
   };

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { logIn, meetings, users } from "./seed";
+import { clubs, logIn, meetings, users } from "./seed";
 
 test("member sees nomination guidance and notes", async ({ page }) => {
   await logIn(page, users.bob);
@@ -26,6 +26,27 @@ test("non-members can't open another club's meeting", async ({ page }) => {
   await page.goto(`/meetings/${meetings.nominating}`);
 
   await expect(page).toHaveURL(/\/dashboard$/);
+});
+
+test("non-members can't see who is in a club", async ({ page }) => {
+  await logIn(page, users.dave);
+  await page.goto(`/book-clubs/${clubs.seed}/members`);
+
+  await expect(page).toHaveURL(new RegExp(`/book-clubs/${clubs.seed}$`));
+  await expect(page.getByText("3 members")).toBeVisible();
+  expect(await page.content()).not.toContain("Bob Member");
+});
+
+test("approval counts stay out of the page while voting is open", async ({
+  page,
+}) => {
+  await logIn(page, users.bob);
+
+  // The counts would travel in the page's data even with nothing shown.
+  const openPage = await page.request.get(`/meetings/${meetings.votingOpen}`);
+  const html = await openPage.text();
+  expect(html).toContain("voteCount");
+  expect(html).not.toMatch(/voteCount[\\"]*:\d/);
 });
 
 test("voters see availability at their libraries", async ({ page }) => {

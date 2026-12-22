@@ -1,7 +1,10 @@
 import "server-only";
 import { cache } from "react";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
-import type { MeetingSchedule } from "@readers-choice/core/meeting-schedule";
+import {
+  getMeetingPhase,
+  type MeetingSchedule,
+} from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
 import { getMembership } from "./authz";
 import { toBook, type Book } from "./books";
@@ -127,7 +130,11 @@ export interface MeetingBookOption {
 
 /** A book option with approval-vote tallies for the viewer. */
 export interface MeetingBookOptionWithVotes extends MeetingBookOption {
-  voteCount: number;
+  /**
+   * Approval votes, or null until voting closes. Options are sent to every
+   * voter's browser; admins watch the live tally via calculateMeetingResults.
+   */
+  voteCount: number | null;
   userHasVoted: boolean;
   createdAt: string | null;
 }
@@ -186,12 +193,19 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
   if (!membership) return null;
   if (optionsResult.error) throw optionsResult.error;
 
-  return {
-    id: meeting.id,
-    meetingDate: meeting.meeting_date,
+  const schedule = {
     nominationDeadline: meeting.nomination_deadline,
     votingDeadline: meeting.voting_deadline,
     isFinalized: meeting.is_finalized === true,
+  };
+  const phase = getMeetingPhase(schedule);
+  const votesVisible =
+    phase === "awaiting_finalization" || phase === "finalized";
+
+  return {
+    ...schedule,
+    id: meeting.id,
+    meetingDate: meeting.meeting_date,
     finalizedAt: meeting.finalized_at,
     selectedBookId: meeting.selected_book_id,
     selectedBook: meeting.selected_book ? toBook(meeting.selected_book) : null,
@@ -205,7 +219,7 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
         description: option.description_override,
         page_count: option.page_count_override,
       }),
-      voteCount: option.votes.length,
+      voteCount: votesVisible ? option.votes.length : null,
       userHasVoted: option.votes.some((vote) => vote.user_id === userId),
       createdAt: option.created_at,
       isViewerNomination: option.added_by === userId,

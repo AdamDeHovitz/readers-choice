@@ -27,12 +27,16 @@ export default async function MembersPage({
   if (!bookClub) {
     redirect("/dashboard");
   }
+  // Visitors get the club page, which shows how to join.
+  if (!bookClub.currentUserIsMember) {
+    redirect(`/book-clubs/${bookClubId}`);
+  }
 
   const isAdmin = bookClub.currentUserIsAdmin;
   const requests = isAdmin
     ? await getPendingJoinRequests(viewer.db, bookClubId)
     : [];
-  const count = bookClub.members.length;
+  const count = bookClub.memberCount;
 
   return (
     <div className="space-y-8">

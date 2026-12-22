@@ -101,3 +101,78 @@ describe("getMeetingDetails nominator visibility", () => {
     expect((await load(false)).nominatorName).toBeNull();
   });
 });
+
+const past = new Date(Date.now() - 86_400_000).toISOString();
+const future = new Date(Date.now() + 86_400_000).toISOString();
+
+function details({
+  isAdmin = false,
+  isFinalized = false,
+  nominationDeadline = past,
+  votingDeadline = future,
+}) {
+  const { db } = fakeDb([
+    {
+      data: {
+        id: "m1",
+        meeting_date: future,
+        nomination_deadline: nominationDeadline,
+        voting_deadline: votingDeadline,
+        is_finalized: isFinalized,
+        finalized_at: null,
+        selected_book_id: null,
+        details: null,
+        book_clubs: { id: "club", name: "Readers" },
+        themes: null,
+        selected_book: null,
+      },
+    },
+    { data: { is_admin: isAdmin } },
+    {
+      data: [
+        {
+          id: "o1",
+          created_at: null,
+          added_by: "alice",
+          description_override: null,
+          page_count_override: null,
+          nomination_note: null,
+          nominator: { name: "Alice" },
+          books: {
+            id: "b1",
+            title: "Piranesi",
+            author: "Susanna Clarke",
+            cover_url: null,
+            published_year: 2020,
+          },
+          votes: [{ user_id: "me" }, { user_id: "alice" }],
+        },
+      ],
+    },
+  ]);
+  return getMeetingDetails({ userId: "me", name: "Me", db }, "m1");
+}
+
+describe("getMeetingDetails vote counts", () => {
+  it("withholds counts while voting is open, but not the viewer's own vote", async () => {
+    for (const isAdmin of [false, true]) {
+      const meeting = await details({ isAdmin });
+      expect(meeting?.bookOptions[0]).toMatchObject({
+        voteCount: null,
+        userHasVoted: true,
+      });
+    }
+  });
+
+  it("withholds counts while nominations are open", async () => {
+    const meeting = await details({ nominationDeadline: future });
+    expect(meeting?.bookOptions[0].voteCount).toBeNull();
+  });
+
+  it("shows counts once voting closes or the meeting is finalized", async () => {
+    const closed = await details({ votingDeadline: past });
+    expect(closed?.bookOptions[0].voteCount).toBe(2);
+    const finalized = await details({ isFinalized: true });
+    expect(finalized?.bookOptions[0].voteCount).toBe(2);
+  });
+});
