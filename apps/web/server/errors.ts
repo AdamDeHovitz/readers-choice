@@ -36,6 +36,13 @@ export function throwIfDbError(
   throw error;
 }
 
+/** Whether a write failed because a row with the same unique key exists. */
+export function isUniqueViolation(
+  error: { code?: string } | null | undefined
+): boolean {
+  return error?.code === "23505";
+}
+
 export const UNAUTHORIZED = "Unauthorized";
 
 /**

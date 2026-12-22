@@ -186,6 +186,38 @@ export async function searchBooks(query: string): Promise<BookSearchResult[]> {
 }
 
 /**
+ * Look up one work by its ID, for callers that can't trust the book details
+ * they were given. `title` is the title the reader saw in search, which may
+ * be an edition's ("One Hundred Years of Solitude" for "Cien años de
+ * soledad"). It's used only to pick among the work's real titles, so a made-up
+ * one falls back to the work's own. Null if there's no such work, or Open
+ * Library can't be reached.
+ */
+export async function getWork(
+  workId: string,
+  title: string
+): Promise<BookSearchResult | null> {
+  const key = `key:"/works/${workId}"`;
+  const phrase = title.replace(/["\\]/g, " ").trim();
+  const [[titled], [work]] = await Promise.all([
+    phrase ? fetchSearch(`${key} title:"${phrase}"`, 1) : [],
+    fetchSearch(key, 1),
+  ]);
+  const doc = titled ?? work;
+  if (doc?.key !== `/works/${workId}`) return null;
+
+  const wanted = normalize(title);
+  const realTitles = [
+    doc.title,
+    ...(titled?.editions?.docs ?? []).map((edition) => edition.title),
+  ];
+  return formatOpenLibraryWork(
+    doc,
+    realTitles.find((real) => normalize(real) === wanted) ?? doc.title
+  );
+}
+
+/**
  * Get detailed work information including description
  */
 async function getWorkDetails(workId: string): Promise<OpenLibraryWork | null> {

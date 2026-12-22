@@ -3,9 +3,8 @@ import type { ClubTheme } from "@readers-choice/contract/themes";
 import { findFuzzyMatch } from "@readers-choice/core/fuzzy-match";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db } from "./db";
+import { isUniqueViolation } from "./errors";
 import type { Viewer } from "./viewer";
-
-const UNIQUE_VIOLATION = "23505";
 
 async function findThemeId(
   db: Db,
@@ -51,7 +50,7 @@ export async function findOrCreateTheme(
     .select("id")
     .single();
 
-  if (error?.code === UNIQUE_VIOLATION) {
+  if (isUniqueViolation(error)) {
     // Created concurrently; use that row.
     const raced = await findThemeId(db, bookClubId, trimmed);
     if (raced) return raced;
