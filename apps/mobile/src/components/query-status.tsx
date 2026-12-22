@@ -36,17 +36,19 @@ export function QueryStatus({
 
 /**
  * Pull to refresh, for a list's or ScrollView's `refreshControl`. Spins only
- * for the reader's own pull: background refetches (after an upvote, or on
+ * for the reader's own pull: background refetches (after an answer, or on
  * returning to the app) shouldn't shove the content down.
  */
-export function useRefreshControl(query: Query) {
+export function useRefreshControl(...queries: Query[]) {
   const [refreshing, setRefreshing] = useState(false);
   return (
     <RefreshControl
       refreshing={refreshing}
       onRefresh={() => {
         setRefreshing(true);
-        void query.refetch().finally(() => setRefreshing(false));
+        void Promise.all(queries.map((query) => query.refetch())).finally(() =>
+          setRefreshing(false)
+        );
       }}
       tintColor={colors.primary}
     />

@@ -17,9 +17,7 @@ describe("pathsFor", () => {
       "/book-clubs/club-1",
       "/meetings",
     ]);
-    expect(pathsFor(keys.clubThemes("club-1"))).toEqual([
-      "/book-clubs/club-1/themes",
-    ]);
+    expect(pathsFor(keys.clubThemes("club-1"))).toEqual(["/book-clubs/club-1"]);
   });
 
   it("covers every key builder", () => {

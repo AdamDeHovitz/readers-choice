@@ -1,12 +1,18 @@
+import { useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import type { OutputOf } from "@readers-choice/contract/operation";
+import type { InputOf, OutputOf } from "@readers-choice/contract/operation";
 import {
   deleteTheme,
   listThemes,
-  toggleThemeUpvote,
+  setThemeVote,
   type ClubTheme,
 } from "@readers-choice/contract/themes";
-import { withUpvoteToggled } from "@readers-choice/core/themes";
+import {
+  THEME_VOTE_LABELS,
+  themeVoteSummary,
+  withVote,
+  type ThemeVote,
+} from "@readers-choice/core/themes";
 import { useOperationMutation } from "@/api/queries";
 import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icon";
@@ -14,13 +20,9 @@ import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
 import { colors, palette, radius, space } from "@/theme";
 
-const toggle = (
-  data: OutputOf<typeof listThemes>,
-  { themeId }: { themeId: string }
-) => ({ themes: withUpvoteToggled(data.themes, themeId) });
-
 /**
- * One theme up for a vote: the upvote toggle, its pitch, and delete where
+ * One theme up for a vote: its pitch, the member's answer and the count (shown
+ * once they've answered, so it doesn't sway them), and delete where
  * `canDelete` (the server's rule) allows. `onError` gets a failure's message,
  * and null when a new attempt starts.
  */
@@ -28,31 +30,44 @@ export function ThemeRow({
   bookClubId,
   theme,
   leading,
+  onVote,
   onError,
 }: {
   bookClubId: string;
   theme: ClubTheme;
   /** The clear favorite, badged "Most wanted". */
   leading: boolean;
+  onVote: () => void;
   onError: (message: string | null) => void;
 }) {
-  const upvote = useOperationMutation(toggleThemeUpvote, {
+  const themeId = theme.id;
+  // What to go back to if the write fails: by then `theme` shows the new one.
+  const previousVote = useRef(theme.userVote);
+  const answer = useOperationMutation(setThemeVote, {
     query: listThemes,
     queryInput: { bookClubId },
-    update: toggle,
-    undo: toggle,
+    update: (
+      data: OutputOf<typeof listThemes>,
+      { vote }: InputOf<typeof setThemeVote>
+    ) => ({ themes: withVote(data.themes, themeId, vote) }),
+    undo: (data: OutputOf<typeof listThemes>) => ({
+      themes: withVote(data.themes, themeId, previousVote.current),
+    }),
   });
   const remove = useOperationMutation(deleteTheme);
-  const busy = upvote.isPending || remove.isPending;
-  const votes = `${theme.upvoteCount} ${theme.upvoteCount === 1 ? "vote" : "votes"}`;
-  const voteColor = theme.userHasUpvoted
-    ? colors.primaryForeground
-    : colors.foreground;
+  const busy = answer.isPending || remove.isPending;
 
-  function handleUpvote() {
+  function handleVote(pressed: ThemeVote) {
     onError(null);
-    upvote.mutate(
-      { themeId: theme.id },
+    onVote();
+    previousVote.current = theme.userVote;
+    answer.mutate(
+      {
+        bookClubId,
+        theme: { themeId },
+        // Pressing the current answer again takes it back.
+        vote: theme.userVote === pressed ? null : pressed,
+      },
       { onError: (error) => onError(error.message) }
     );
   }
@@ -65,74 +80,106 @@ export function ThemeRow({
     });
     if (!confirmed) return;
     onError(null);
-    remove.mutate(
-      { themeId: theme.id },
-      { onError: (error) => onError(error.message) }
-    );
+    remove.mutate({ themeId }, { onError: (error) => onError(error.message) });
   }
 
   return (
     <View style={styles.row}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          theme.userHasUpvoted
-            ? `Remove your upvote from ${theme.name}, ${votes}`
-            : `Upvote ${theme.name}, ${votes}`
-        }
-        accessibilityState={{ selected: theme.userHasUpvoted, disabled: busy }}
-        disabled={busy}
-        onPress={handleUpvote}
-        style={[styles.vote, theme.userHasUpvoted && styles.voted]}
-      >
-        <Icon name="arrow-up" size={16} color={voteColor} />
-        <Text variant="bodyBold" style={[styles.count, { color: voteColor }]}>
-          {theme.upvoteCount}
-        </Text>
-      </Pressable>
-
-      <View style={styles.body}>
-        {leading && <Badge label="Most wanted" variant="active" />}
-        <Text variant="bodyBold">{theme.name}</Text>
-        {theme.pitch && <Text variant="caption">{theme.pitch}</Text>}
-        {theme.submittedBy && (
-          <Text variant="caption" style={styles.suggester}>
-            Suggested by {theme.submittedBy.name}
-          </Text>
+      <View style={styles.top}>
+        <View style={styles.body}>
+          {leading && theme.userVote && (
+            <Badge label="Most wanted" variant="active" />
+          )}
+          <Text variant="bodyBold">{theme.name}</Text>
+          {theme.pitch && <Text variant="caption">{theme.pitch}</Text>}
+          {(theme.isStarter || theme.submittedBy) && (
+            <Text variant="caption" style={styles.suggester}>
+              {theme.isStarter
+                ? "From Readers' Choice"
+                : `Suggested by ${theme.submittedBy?.name}`}
+            </Text>
+          )}
+        </View>
+        {theme.canDelete && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Delete ${theme.name}`}
+            disabled={busy}
+            onPress={handleDelete}
+            style={[styles.delete, remove.isPending && styles.dimmed]}
+          >
+            <Icon
+              name="trash-outline"
+              size={18}
+              color={colors.mutedForeground}
+            />
+          </Pressable>
         )}
       </View>
 
-      {theme.canDelete && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Delete ${theme.name}`}
-          disabled={busy}
-          onPress={handleDelete}
-          style={[styles.delete, remove.isPending && styles.dimmed]}
-          hitSlop={4}
-        >
-          <Icon name="trash-outline" size={18} color={colors.mutedForeground} />
-        </Pressable>
-      )}
+      <View style={styles.answers}>
+        {(["not_interested", "interested"] as const).map((vote) => {
+          const selected = theme.userVote === vote;
+          return (
+            <Pressable
+              key={vote}
+              accessibilityRole="button"
+              accessibilityLabel={`${THEME_VOTE_LABELS[vote]}: ${theme.name}`}
+              accessibilityState={{ selected, disabled: busy }}
+              disabled={busy}
+              onPress={() => handleVote(vote)}
+              style={[
+                styles.vote,
+                selected && (vote === "interested" ? styles.yes : styles.no),
+              ]}
+            >
+              <Icon
+                name={
+                  vote === "not_interested"
+                    ? "close"
+                    : selected
+                      ? "heart"
+                      : "heart-outline"
+                }
+                size={18}
+                color={selected ? colors.primaryForeground : colors.foreground}
+              />
+            </Pressable>
+          );
+        })}
+        <Text variant="caption" muted style={styles.count}>
+          {theme.userVote ? themeVoteSummary(theme) : "Answer to see the count"}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: space[3], padding: space[4] },
+  row: { gap: space[3], padding: space[4] },
+  top: { flexDirection: "row", gap: space[2] },
+  body: { flex: 1, gap: space[1] },
+  suggester: { fontSize: 12, lineHeight: 16, color: palette.dark[500] },
+  answers: { flexDirection: "row", alignItems: "center", gap: space[2] },
   vote: {
     width: 44,
-    height: 56,
+    height: 44,
     borderRadius: radius.md,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
     borderColor: colors.border,
   },
-  voted: { backgroundColor: colors.primary, borderColor: colors.primary },
-  count: { fontSize: 14, lineHeight: 18 },
-  body: { flex: 1, gap: space[1] },
-  suggester: { fontSize: 12, lineHeight: 16, color: palette.dark[500] },
-  delete: { padding: space[2], alignSelf: "flex-start" },
+  yes: { backgroundColor: colors.primary, borderColor: colors.primary },
+  no: { backgroundColor: palette.dark[600], borderColor: palette.dark[600] },
+  count: { flex: 1 },
+  delete: {
+    width: 44,
+    height: 44,
+    marginTop: -space[2],
+    marginRight: -space[2],
+    alignItems: "center",
+    justifyContent: "center",
+  },
   dimmed: { opacity: 0.5 },
 });

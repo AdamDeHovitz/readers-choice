@@ -1,10 +1,12 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
+import { getThemeDeck } from "@readers-choice/contract/themes";
 import {
   pickFeaturedMeeting,
   pickUpcomingMeeting,
 } from "@readers-choice/core/meeting-schedule";
+import { themesWaiting } from "@readers-choice/core/theme-deck";
 import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { LinkRow } from "@/components/link-row";
@@ -18,6 +20,9 @@ export default function ClubHome() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const query = useOperationQuery(listClubMeetings, { bookClubId: id });
+  // Only for the Themes row's detail, so the screen doesn't wait for it.
+  const deck = useOperationQuery(getThemeDeck, { bookClubId: id });
+  const waiting = deck.data && themesWaiting(deck.data.cards);
   const refreshControl = useRefreshControl(query);
   const data = query.data;
 
@@ -79,7 +84,7 @@ export default function ClubHome() {
                 href={{ pathname: "/clubs/[id]/themes", params: { id } }}
                 icon="sparkles-outline"
                 label="Themes"
-                detail="Suggest and upvote themes"
+                detail={waiting ?? "Suggest themes and see the top ones"}
               />
             </View>
           </>

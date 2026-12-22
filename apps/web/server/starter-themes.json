@@ -1,0 +1,280 @@
+[
+  {
+    "key": "page-to-screen",
+    "name": "Page to screen",
+    "pitch": "Read it first, then argue about the film. Anything with an adaptation, out now or on the way.",
+    "tags": ["fun"],
+    "aliases": ["Books turned into movies", "Book to film"]
+  },
+  {
+    "key": "under-250-pages",
+    "name": "Under 250 pages",
+    "pitch": "Short books that everyone will actually finish.",
+    "tags": ["short"],
+    "aliases": ["Books under 250 pages", "Short books", "Novellas"]
+  },
+  {
+    "key": "retellings",
+    "name": "Retellings",
+    "pitch": "Old stories with a new narrator: myths, fairy tales and classics turned inside out.",
+    "tags": ["classic", "fantasy"],
+    "aliases": ["Mythological retelling", "Myth retellings"]
+  },
+  {
+    "key": "on-your-tbr",
+    "name": "The top of your to-read pile",
+    "pitch": "Nominate the book you keep meaning to get to.",
+    "tags": ["personal"],
+    "aliases": ["Books on your TBR"]
+  },
+  {
+    "key": "unreliable-narrators",
+    "name": "Unreliable narrators",
+    "pitch": "Who's telling this story, and why don't we believe them?",
+    "tags": ["dark", "literary"]
+  },
+  {
+    "key": "in-translation",
+    "name": "In translation",
+    "pitch": "Books first written in a language other than English.",
+    "tags": ["global", "literary"],
+    "aliases": [
+      "Translated literature",
+      "Translated fiction",
+      "Books in translation"
+    ]
+  },
+  {
+    "key": "bookshops-and-libraries",
+    "name": "Bookshops and libraries",
+    "pitch": "Books about books, and the people who sell, lend and hoard them.",
+    "tags": ["fun", "literary"]
+  },
+  {
+    "key": "set-in-space",
+    "name": "Set in space",
+    "pitch": "Starships, stations and long silences.",
+    "tags": ["scifi"],
+    "aliases": ["Space"]
+  },
+  {
+    "key": "memoirs",
+    "name": "Memoirs",
+    "pitch": "Real lives, told by the people who lived them.",
+    "tags": ["nonfiction", "personal"],
+    "aliases": ["Memoir"]
+  },
+  {
+    "key": "gothic",
+    "name": "Gothic",
+    "pitch": "Crumbling houses, family secrets and bad weather.",
+    "tags": ["dark", "classic"],
+    "aliases": ["Gothic fiction"]
+  },
+  {
+    "key": "award-winners",
+    "name": "Award winners",
+    "pitch": "The Booker, the Pulitzer, the Hugo: did the judges get it right?",
+    "tags": ["literary"],
+    "aliases": ["Prize winners"]
+  },
+  {
+    "key": "debut-novels",
+    "name": "Debut novels",
+    "pitch": "First books, before anyone knew the name.",
+    "tags": ["literary"],
+    "aliases": ["Debuts"]
+  },
+  {
+    "key": "microhistory",
+    "name": "The history of one small thing",
+    "pitch": "Salt, cod, color, the pencil: a big story told through a small subject.",
+    "tags": ["nonfiction", "history"],
+    "aliases": ["Microhistory", "Microhistories"]
+  },
+  {
+    "key": "found-family",
+    "name": "Found family",
+    "pitch": "People who choose each other.",
+    "tags": ["warm"]
+  },
+  {
+    "key": "short-stories",
+    "name": "Short stories",
+    "pitch": "A collection, so there's always one to love and one to fight about.",
+    "tags": ["short"],
+    "aliases": ["Short story collection"]
+  },
+  {
+    "key": "whodunit",
+    "name": "Whodunit",
+    "pitch": "A body, a list of suspects, and a club-wide bet on the culprit.",
+    "tags": ["mystery"],
+    "aliases": ["Mystery", "Murder mystery"]
+  },
+  {
+    "key": "food",
+    "name": "Food",
+    "pitch": "Kitchens, cravings and family recipes. Snacks are strongly encouraged.",
+    "tags": ["warm", "fun"],
+    "aliases": ["Books about food"]
+  },
+  {
+    "key": "graphic-novels",
+    "name": "Graphic novels",
+    "pitch": "Stories told in pictures, memoirs included.",
+    "tags": ["short", "fun"],
+    "aliases": ["Comics"]
+  },
+  {
+    "key": "one-day",
+    "name": "Set in a single day",
+    "pitch": "Twenty-four hours, start to finish.",
+    "tags": ["literary", "short"],
+    "aliases": ["Books set in one day"]
+  },
+  {
+    "key": "judged-by-the-cover",
+    "name": "Judged by its cover",
+    "pitch": "Pick on looks alone. No reading the back.",
+    "tags": ["fun"],
+    "aliases": ["Books you judge by their cover"]
+  },
+  {
+    "key": "over-100-years-old",
+    "name": "Over 100 years old",
+    "pitch": "Old enough to be out of copyright, good enough to still be read.",
+    "tags": ["classic"],
+    "aliases": ["Books over 100 years old"]
+  },
+  {
+    "key": "islands",
+    "name": "Islands",
+    "pitch": "Isolation, sea air and nowhere to run.",
+    "tags": ["place"]
+  },
+  {
+    "key": "climate",
+    "name": "A changing climate",
+    "pitch": "Fiction or nonfiction about the planet we're making.",
+    "tags": ["scifi", "nonfiction"],
+    "aliases": ["Climate fiction", "Climate change"]
+  },
+  {
+    "key": "love-stories",
+    "name": "Love stories",
+    "pitch": "Swoony, doomed or both.",
+    "tags": ["romance", "warm"],
+    "aliases": ["Romance"]
+  },
+  {
+    "key": "cults",
+    "name": "Cults",
+    "pitch": "Charismatic leaders and the people who follow them.",
+    "tags": ["dark"],
+    "aliases": ["Books about cults"]
+  },
+  {
+    "key": "set-where-we-live",
+    "name": "Set where we live",
+    "pitch": "Books that take place in your own city or region.",
+    "tags": ["place", "personal"],
+    "aliases": ["Local books"]
+  },
+  {
+    "key": "campus",
+    "name": "Campus novels",
+    "pitch": "Seminars, rivalries and secret societies.",
+    "tags": ["dark", "literary"],
+    "aliases": ["Dark academia"]
+  },
+  {
+    "key": "magical-realism",
+    "name": "Magical realism",
+    "pitch": "Ordinary life, with one impossible thing in it.",
+    "tags": ["fantasy", "literary"]
+  },
+  {
+    "key": "family-sagas",
+    "name": "Family sagas",
+    "pitch": "Several generations, one long table.",
+    "tags": ["history", "literary"],
+    "aliases": ["Multigenerational stories"]
+  },
+  {
+    "key": "beach-reads",
+    "name": "Beach reads",
+    "pitch": "Fast, fun and fine with a little sand in it.",
+    "tags": ["fun"],
+    "aliases": ["Beach read"]
+  },
+  {
+    "key": "true-crime",
+    "name": "True crime",
+    "pitch": "Real cases, carefully told.",
+    "tags": ["nonfiction", "mystery"]
+  },
+  {
+    "key": "big-books",
+    "name": "The big one",
+    "pitch": "The doorstop you'd only finish with company.",
+    "tags": ["long"],
+    "aliases": ["Big books", "Long books"]
+  },
+  {
+    "key": "heists",
+    "name": "Heists",
+    "pitch": "A crew, a plan, and the moment the plan falls apart.",
+    "tags": ["mystery", "fun"],
+    "aliases": ["Heist"]
+  },
+  {
+    "key": "banned-books",
+    "name": "Banned books",
+    "pitch": "Read what somebody didn't want you to.",
+    "tags": ["classic"],
+    "aliases": ["Challenged books"]
+  },
+  {
+    "key": "set-in-the-future",
+    "name": "Set in the future",
+    "pitch": "Next year or the next millennium.",
+    "tags": ["scifi"],
+    "aliases": ["The future"]
+  },
+  {
+    "key": "music",
+    "name": "Music",
+    "pitch": "Bands, composers and obsessive fans. Bring a playlist.",
+    "tags": ["fun"],
+    "aliases": ["About music", "Books about music"]
+  },
+  {
+    "key": "birth-year",
+    "name": "From the year you were born",
+    "pitch": "Each nomination was first published in its nominator's birth year.",
+    "tags": ["personal"],
+    "aliases": ["Books written the year you were born"]
+  },
+  {
+    "key": "animals",
+    "name": "Animal stories",
+    "pitch": "The main character has fur, feathers or eight arms.",
+    "tags": ["warm"],
+    "aliases": ["Books about animals", "Animals"]
+  },
+  {
+    "key": "essays",
+    "name": "Essays",
+    "pitch": "One sharp mind, many subjects.",
+    "tags": ["nonfiction", "short"],
+    "aliases": ["Essay collection", "Essay collections"]
+  },
+  {
+    "key": "changed-your-life",
+    "name": "Books that changed your life",
+    "pitch": "Bring the one you press on everybody.",
+    "tags": ["personal"],
+    "aliases": ["Life-changing books"]
+  }
+]

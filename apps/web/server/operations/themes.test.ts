@@ -14,7 +14,13 @@ function viewerWith(results: Parameters<typeof fakeDb>[0]) {
 }
 
 const theme = (submittedBy: string, meetings: unknown[] = []) => ({
-  data: { id: THEME, book_club_id: CLUB, submitted_by: submittedBy, meetings },
+  data: {
+    id: THEME,
+    book_club_id: CLUB,
+    submitted_by: submittedBy,
+    starter_key: null,
+    meetings,
+  },
 });
 const member = { data: { is_admin: false } };
 const admin = { data: { is_admin: true } };
@@ -58,6 +64,7 @@ describe("suggestTheme", () => {
       member,
       { data: [] },
       { data: { id: THEME } },
+      {},
     ]);
     expect(
       await executeOperation(themes.suggestTheme, viewer, {
@@ -89,6 +96,86 @@ describe("toggleThemeUpvote", () => {
     expect(calls.some((c) => c[0].startsWith('from("theme_votes")'))).toBe(
       false
     );
+  });
+});
+
+describe("setThemeVote", () => {
+  const answer = (viewer: Viewer, input: object) =>
+    executeOperation(themes.setThemeVote, viewer, {
+      bookClubId: CLUB,
+      theme: { themeId: THEME },
+      vote: "not_interested",
+      ...input,
+    });
+
+  it("rejects non-members before reading or creating a theme", async () => {
+    const { viewer, calls } = viewerWith([notMember]);
+    const { result } = await answer(viewer, {
+      theme: { starterKey: "gothic" },
+    });
+    expect(result).toEqual({
+      success: false,
+      error: "You must be a member to vote on themes",
+      code: "refused",
+    });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("rejects a theme from a club other than the one named", async () => {
+    const other = theme("x");
+    other.data.book_club_id = "22222222-0000-4000-8000-000000000002";
+    const { viewer, calls } = viewerWith([member, other]);
+    expect((await answer(viewer, {})).result).toMatchObject({
+      success: false,
+      error: "Theme not found",
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it("records a no and invalidates the club's themes", async () => {
+    const { viewer, calls } = viewerWith([member, theme("x"), {}]);
+    expect(await answer(viewer, {})).toEqual({
+      result: { success: true, data: { vote: "not_interested" } },
+      invalidated: [["club", CLUB, "themes"]],
+    });
+    expect(calls[2].join(" ")).toMatch(
+      /upsert\(.*"user_id":"me","interested":false/
+    );
+  });
+
+  it("rejects an answer it doesn't know", async () => {
+    const { viewer, calls } = viewerWith([]);
+    expect((await answer(viewer, { vote: "maybe" })).result).toMatchObject({
+      success: false,
+      code: "invalid_input",
+    });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("getThemeDeck", () => {
+  it("rejects non-members", async () => {
+    const { viewer, calls } = viewerWith([notMember]);
+    const { result } = await executeOperation(themes.getThemeDeck, viewer, {
+      bookClubId: CLUB,
+    });
+    expect(result).toMatchObject({ success: false, code: "refused" });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("offers the starters to a club with no themes", async () => {
+    const { viewer } = viewerWith([member, { data: [] }]);
+    const { result } = await executeOperation(themes.getThemeDeck, viewer, {
+      bookClubId: CLUB,
+    });
+    if (!result.success) throw new Error(result.error);
+    expect(result.data.cards.length).toBeGreaterThan(30);
+    expect(result.data.cards[0]).toEqual({
+      theme: { starterKey: "page-to-screen" },
+      name: "Page to screen",
+      pitch: expect.any(String),
+      submittedBy: null,
+    });
   });
 });
 
@@ -192,7 +279,12 @@ describe("listThemes", () => {
     users: submitter
       ? { id: submitter, name: submitter, avatar_url: null }
       : null,
-    theme_votes: [{ user_id: "me" }, { user_id: "x" }],
+    starter_key: null as string | null,
+    theme_votes: [
+      { user_id: "me", interested: true },
+      { user_id: "x", interested: true },
+      { user_id: "y", interested: false },
+    ],
     meetings,
   });
   const used = [
@@ -249,7 +341,10 @@ describe("listThemes", () => {
       pitch: "Read it!",
       createdAt: "2026-01-01T00:00:00Z",
       submittedBy: { id: "me", name: "me", image: null },
+      isStarter: false,
       upvoteCount: 2,
+      voteCount: 3,
+      userVote: "interested",
       userHasUpvoted: true,
       timesUsed: 0,
       meetings: [],
@@ -267,6 +362,27 @@ describe("listThemes", () => {
           coverUrl: null,
         },
       },
+    ]);
+  });
+
+  it("leaves out starters nobody is interested in", async () => {
+    const { viewer } = viewerWith([
+      member,
+      {
+        data: [
+          { ...row("liked", null), starter_key: "gothic" },
+          {
+            ...row("unwanted", null),
+            starter_key: "cults",
+            theme_votes: [{ user_id: "me", interested: false }],
+          },
+        ],
+      },
+    ]);
+    const { result } = await list(viewer);
+    if (!result.success) throw new Error(result.error);
+    expect(result.data.themes.map((t) => [t.id, t.isStarter])).toEqual([
+      ["liked", true],
     ]);
   });
 

@@ -116,6 +116,9 @@ src/theme/         @readers-choice/tokens adapted for React Native: fonts, spaci
   its background and padding.
 - **Icons come from `@/components/icon`** (Ionicons, imported from its own
   entry point so only its font is bundled). Label the control, not the icon.
+- **Swipes use Gesture Handler and Reanimated**, as in
+  `src/features/themes/swipe-card.tsx`. Always offer a button that does the
+  same, and set `failOffsetY` so the page still scrolls.
 - **Confirm destructive actions with `confirm()`** (`@/lib/confirm`): a native
   dialog on iOS, the browser's on the web build (React Native Web's `Alert`
   does nothing).

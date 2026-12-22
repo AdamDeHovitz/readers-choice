@@ -1,8 +1,15 @@
 import "server-only";
 import type { ClubTheme } from "@readers-choice/contract/themes";
 import { findFuzzyMatch } from "@readers-choice/core/fuzzy-match";
+import type { ThemeRef } from "@readers-choice/core/theme-deck";
+import {
+  isClubTheme,
+  themeScore,
+  type ThemeVote,
+} from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db } from "./db";
+import { findStarterTheme } from "./starter-themes";
 import type { Viewer } from "./viewer";
 
 const UNIQUE_VIOLATION = "23505";
@@ -61,8 +68,8 @@ export async function findOrCreateTheme(
 }
 
 /**
- * Create a suggested theme unless the club has one with a similar name.
- * A blank pitch is stored as none.
+ * Create a suggested theme unless the club has one with a similar name, and
+ * count its suggester as interested. A blank pitch is stored as none.
  */
 export async function suggestTheme(
   db: Db,
@@ -75,68 +82,101 @@ export async function suggestTheme(
 
   const { data: themes, error } = await db
     .from("themes")
-    .select("id, name")
+    .select("id, name, starter_key, theme_votes (interested), meetings (id)")
     .eq("book_club_id", bookClubId);
   if (error) throw error;
 
   const similar = findFuzzyMatch(trimmed, themes);
-  if (similar) {
+  const existing = themes.find((theme) => theme.id === similar?.id);
+  const hiddenStarter =
+    existing &&
+    !isClubTheme({
+      starterKey: existing.starter_key,
+      upvoteCount: existing.theme_votes.filter((v) => v.interested).length,
+      timesUsed: existing.meetings.length,
+    });
+  if (existing && !hiddenStarter) {
     throw new UserError(
-      `Theme "${similar.name}" already exists (similar to "${trimmed}")`
+      `Theme "${existing.name}" already exists (similar to "${trimmed}")`
     );
   }
 
-  const { data, error: insertError } = await db
-    .from("themes")
-    .insert({
-      book_club_id: bookClubId,
-      name: trimmed,
-      description: pitch?.trim() || null,
-      submitted_by: submittedBy,
-    })
+  const suggestion = {
+    name: trimmed,
+    description: pitch?.trim() || null,
+    submitted_by: submittedBy,
+  };
+  // A starter others turned down isn't on the club's list, so "already
+  // exists" would make no sense: it becomes this member's suggestion.
+  const { data, error: writeError } = await (
+    existing
+      ? db
+          .from("themes")
+          .update({ ...suggestion, starter_key: null })
+          .eq("id", existing.id)
+      : db.from("themes").insert({ ...suggestion, book_club_id: bookClubId })
+  )
     .select("id")
     .single();
-  if (insertError) throw insertError;
+  if (writeError) throw writeError;
+
+  try {
+    await setThemeVote(db, data.id, submittedBy, "interested");
+  } catch (cause) {
+    // The theme is in; its suggester will just be asked about it themselves.
+    console.error("Failed to record the suggester's vote", cause);
+  }
   return data.id;
 }
 
-/** Theme names for autocomplete: unused themes first, then by upvotes. */
+/** Theme names for autocomplete: unused themes first, then by score. */
 export async function getThemeSuggestions(
   db: Db,
   bookClubId: string
 ): Promise<string[]> {
   const { data, error } = await db
     .from("themes")
-    .select("name, theme_votes (id), meetings (id)")
+    .select("name, starter_key, theme_votes (interested), meetings (id)")
     .eq("book_club_id", bookClubId);
   if (error) throw error;
 
   return data
     .map((theme) => ({
       name: theme.name,
+      starterKey: theme.starter_key,
+      upvoteCount: theme.theme_votes.filter((v) => v.interested).length,
       voteCount: theme.theme_votes.length,
-      isUsed: theme.meetings.length > 0,
+      timesUsed: theme.meetings.length,
     }))
-    .sort((a, b) =>
-      a.isUsed !== b.isUsed ? (a.isUsed ? 1 : -1) : b.voteCount - a.voteCount
+    .filter(isClubTheme)
+    .sort(
+      (a, b) =>
+        Number(a.timesUsed > 0) - Number(b.timesUsed > 0) ||
+        themeScore(b) - themeScore(a)
     )
     .map((theme) => theme.name);
 }
 
+/** A theme row for the operations: `canDelete` depends on the member. */
+export type ThemeRecord = Omit<ClubTheme, "canDelete"> & {
+  starterKey: string | null;
+};
+
 /**
- * All of a club's themes with upvotes and usage, newest first. Doesn't
- * check membership or work out `canDelete`; the themes.list operation does.
+ * Every theme row a club has, with votes and usage, newest first. That
+ * includes starters nobody wants (see `isClubTheme`). Doesn't check
+ * membership; the operations do.
  */
 export async function getBookClubThemes(
   { db, userId }: Viewer,
   bookClubId: string
-): Promise<Omit<ClubTheme, "canDelete">[]> {
+): Promise<ThemeRecord[]> {
   const { data, error } = await db
     .from("themes")
     .select(
-      `id, name, description, created_at,
+      `id, name, description, created_at, starter_key,
        users (id, name, avatar_url),
-       theme_votes (user_id),
+       theme_votes (user_id, interested),
        meetings (
          id, meeting_date, is_finalized,
          selected_book:books!meetings_selected_book_id_fkey (
@@ -148,41 +188,54 @@ export async function getBookClubThemes(
     .order("created_at", { ascending: false });
   if (error) throw error;
 
-  return data.map((theme) => ({
-    id: theme.id,
-    name: theme.name,
-    pitch: theme.description,
-    createdAt: theme.created_at,
-    submittedBy: theme.users
-      ? {
-          id: theme.users.id,
-          name: theme.users.name,
-          image: theme.users.avatar_url,
-        }
-      : null,
-    upvoteCount: theme.theme_votes.length,
-    userHasUpvoted: theme.theme_votes.some((vote) => vote.user_id === userId),
-    timesUsed: theme.meetings.length,
-    meetings: theme.meetings.map((meeting) => ({
-      id: meeting.id,
-      meetingDate: meeting.meeting_date,
-      isFinalized: meeting.is_finalized === true,
-      book: meeting.selected_book
+  return data.map((theme) => {
+    const own = theme.theme_votes.find((vote) => vote.user_id === userId);
+    const userVote: ThemeVote | null = own
+      ? own.interested
+        ? "interested"
+        : "not_interested"
+      : null;
+    return {
+      id: theme.id,
+      name: theme.name,
+      pitch: theme.description,
+      createdAt: theme.created_at,
+      submittedBy: theme.users
         ? {
-            id: meeting.selected_book.id,
-            title: meeting.selected_book.title,
-            author: meeting.selected_book.author,
-            coverUrl: meeting.selected_book.cover_url,
+            id: theme.users.id,
+            name: theme.users.name,
+            image: theme.users.avatar_url,
           }
         : null,
-    })),
-  }));
+      isStarter: theme.starter_key !== null,
+      starterKey: theme.starter_key,
+      upvoteCount: theme.theme_votes.filter((vote) => vote.interested).length,
+      voteCount: theme.theme_votes.length,
+      userVote,
+      userHasUpvoted: userVote === "interested",
+      timesUsed: theme.meetings.length,
+      meetings: theme.meetings.map((meeting) => ({
+        id: meeting.id,
+        meetingDate: meeting.meeting_date,
+        isFinalized: meeting.is_finalized === true,
+        book: meeting.selected_book
+          ? {
+              id: meeting.selected_book.id,
+              title: meeting.selected_book.title,
+              author: meeting.selected_book.author,
+              coverUrl: meeting.selected_book.cover_url,
+            }
+          : null,
+      })),
+    };
+  });
 }
 
 export interface ThemeContext {
   id: string;
   bookClubId: string;
   submittedBy: string | null;
+  starterKey: string | null;
   timesUsed: number;
 }
 
@@ -193,7 +246,7 @@ export async function getThemeContext(
 ): Promise<ThemeContext> {
   const { data, error } = await db
     .from("themes")
-    .select("id, book_club_id, submitted_by, meetings (id)")
+    .select("id, book_club_id, submitted_by, starter_key, meetings (id)")
     .eq("id", themeId)
     .maybeSingle();
   if (error) throw error;
@@ -202,8 +255,31 @@ export async function getThemeContext(
     id: data.id,
     bookClubId: data.book_club_id,
     submittedBy: data.submitted_by,
+    starterKey: data.starter_key,
     timesUsed: data.meetings.length,
   };
+}
+
+/** Record a member's answer to a theme, replacing any earlier one. */
+export async function setThemeVote(
+  db: Db,
+  themeId: string,
+  userId: string,
+  vote: ThemeVote | null
+): Promise<void> {
+  const votes = db.from("theme_votes");
+  const { error } =
+    vote === null
+      ? await votes.delete().eq("theme_id", themeId).eq("user_id", userId)
+      : await votes.upsert(
+          {
+            theme_id: themeId,
+            user_id: userId,
+            interested: vote === "interested",
+          },
+          { onConflict: "theme_id,user_id" }
+        );
+  if (error) throw error;
 }
 
 /** Add or remove a user's upvote; returns whether it's now upvoted. */
@@ -214,19 +290,68 @@ export async function toggleThemeUpvote(
 ): Promise<boolean> {
   const { data: existing, error } = await db
     .from("theme_votes")
-    .select("id")
+    .select("interested")
     .eq("theme_id", themeId)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;
 
-  const { error: writeError } = existing
-    ? await db.from("theme_votes").delete().eq("id", existing.id)
-    : await db
-        .from("theme_votes")
-        .insert({ theme_id: themeId, user_id: userId });
-  if (writeError) throw writeError;
-  return !existing;
+  const upvoted = !existing?.interested;
+  await setThemeVote(db, themeId, userId, upvoted ? "interested" : null);
+  return upvoted;
+}
+
+/**
+ * The theme a member is answering, as an id in this club. A starter gets its
+ * row the first time anyone answers it. Null when there's no row and
+ * `create` is false.
+ */
+export async function resolveTheme(
+  db: Db,
+  bookClubId: string,
+  ref: ThemeRef,
+  { create }: { create: boolean }
+): Promise<string | null> {
+  if ("themeId" in ref) {
+    const theme = await getThemeContext(db, ref.themeId);
+    if (theme.bookClubId !== bookClubId) throw new UserError("Theme not found");
+    return theme.id;
+  }
+
+  const starter = findStarterTheme(ref.starterKey);
+  if (!starter) throw new UserError("Theme not found");
+
+  const findRow = async () => {
+    const { data, error } = await db
+      .from("themes")
+      .select("id")
+      .eq("book_club_id", bookClubId)
+      .eq("starter_key", starter.key)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.id ?? null;
+  };
+  const existing = await findRow();
+  if (existing || !create) return existing;
+
+  const { data, error } = await db
+    .from("themes")
+    .insert({
+      book_club_id: bookClubId,
+      name: starter.name,
+      description: starter.pitch,
+      starter_key: starter.key,
+    })
+    .select("id")
+    .single();
+  if (error?.code === UNIQUE_VIOLATION) {
+    // Another member just answered it too, or suggested a theme by its name.
+    const raced =
+      (await findRow()) ?? (await findThemeId(db, bookClubId, starter.name));
+    if (raced) return raced;
+  }
+  if (error) throw error;
+  return data.id;
 }
 
 /** Delete a theme no meeting uses; its votes cascade. */

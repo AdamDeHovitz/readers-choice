@@ -76,8 +76,8 @@ export function SuggestThemeDialog({ bookClubId }: SuggestThemeDialogProps) {
         <DialogHeader>
           <DialogTitle>Suggest a theme</DialogTitle>
           <DialogDescription>
-            Members upvote the themes they&apos;d like to read next. A good
-            pitch helps yours win.
+            Every member gets asked if they&apos;re interested. A good pitch
+            helps yours win.
           </DialogDescription>
         </DialogHeader>
 

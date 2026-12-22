@@ -39,6 +39,7 @@
   --animate-pop-in: pop-in 160ms ease-out;
   --animate-fade-in: fade-in 160ms ease-out;
   --animate-rise-in: rise-in 220ms ease-out;
+  --animate-card-out: card-out 220ms ease-in forwards;
 }
 
 /* Semantic tokens: `inline` so utilities resolve to these variables. */
@@ -134,6 +135,16 @@
 }
 @keyframes fade-in {
   from {
+    opacity: 0;
+  }
+}
+/* A theme card leaving the deck, from wherever the drag let go of it. */
+@keyframes card-out {
+  from {
+    transform: var(--from);
+  }
+  to {
+    transform: var(--to);
     opacity: 0;
   }
 }

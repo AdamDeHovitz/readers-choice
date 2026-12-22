@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
 import {
   inFirstSeenOrder,
+  isClubTheme,
   leadingThemeId,
   themeBallot,
   themeDeletionBlocker,
   themeShelf,
-  withUpvoteToggled,
+  themeVoteSummary,
+  withVote,
 } from "./themes";
 
 const me = { userId: "me", isAdmin: false };
 const admin = { userId: "me", isAdmin: true };
-const unused = (submittedBy: string | null) => ({ submittedBy, timesUsed: 0 });
+const unused = (submittedBy: string | null) => ({
+  submittedBy,
+  starterKey: null,
+  timesUsed: 0,
+});
 
 describe("themeDeletionBlocker", () => {
   it("lets the submitter or an admin delete an unused theme", () => {
@@ -27,10 +33,27 @@ describe("themeDeletionBlocker", () => {
   });
 
   it("blocks everyone once a meeting uses the theme", () => {
-    const used = { submittedBy: "me", timesUsed: 1 };
+    const used = { ...unused("me"), timesUsed: 1 };
     expect(themeDeletionBlocker(used, admin)).toBe(
       "Cannot delete theme that has been used in meetings"
     );
+  });
+});
+
+describe("starters", () => {
+  const starter = { starterKey: "gothic", upvoteCount: 0, timesUsed: 0 };
+
+  it("join the club's themes once someone is interested or a meeting uses them", () => {
+    expect(isClubTheme(starter)).toBe(false);
+    expect(isClubTheme({ ...starter, upvoteCount: 1 })).toBe(true);
+    expect(isClubTheme({ ...starter, timesUsed: 1 })).toBe(true);
+    expect(isClubTheme({ ...starter, starterKey: null })).toBe(true);
+  });
+
+  it("can't be deleted, even by an admin", () => {
+    expect(
+      themeDeletionBlocker({ ...unused(null), starterKey: "gothic" }, admin)
+    ).toMatch(/came with Readers' Choice/);
   });
 });
 
@@ -39,10 +62,12 @@ describe("themeBallot", () => {
     id: string,
     upvoteCount: number,
     timesUsed: number,
-    createdAt: string | null
+    createdAt: string | null,
+    voteCount = upvoteCount
   ) => ({
     id,
     upvoteCount,
+    voteCount,
     timesUsed,
     createdAt,
   });
@@ -64,6 +89,21 @@ describe("themeBallot", () => {
     ]);
   });
 
+  it("ranks by yes minus no, and prefers more interest when tied", () => {
+    const list = [
+      theme("4 of 8", 4, 0, "2026-01-01", 8),
+      theme("0 of 0", 0, 0, "2026-02-01", 0),
+      theme("3 of 4", 3, 0, "2026-01-01", 4),
+      theme("0 of 1", 0, 0, "2026-03-01", 1),
+    ];
+    expect(ids(themeBallot(list))).toEqual([
+      "3 of 4",
+      "4 of 8",
+      "0 of 0",
+      "0 of 1",
+    ]);
+  });
+
   it("doesn't reorder the input", () => {
     const before = ids(themes);
     themeBallot(themes);
@@ -71,21 +111,41 @@ describe("themeBallot", () => {
   });
 });
 
-describe("withUpvoteToggled", () => {
-  const themes = [
-    { id: "a", upvoteCount: 2, userHasUpvoted: true },
-    { id: "b", upvoteCount: 0, userHasUpvoted: false },
-  ];
+describe("withVote", () => {
+  const theme = {
+    id: "a",
+    upvoteCount: 2,
+    voteCount: 3,
+    userVote: null,
+    userHasUpvoted: false,
+  };
+  const other = { ...theme, id: "b" };
 
-  it("adds or removes the viewer's upvote on that theme only", () => {
-    expect(withUpvoteToggled(themes, "a")).toEqual([
-      { id: "a", upvoteCount: 1, userHasUpvoted: false },
-      themes[1],
-    ]);
-    expect(withUpvoteToggled(themes, "b")).toEqual([
-      themes[0],
-      { id: "b", upvoteCount: 1, userHasUpvoted: true },
-    ]);
+  it("moves the counts from the viewer's old answer to the new one", () => {
+    const [yes, untouched] = withVote([theme, other], "a", "interested");
+    expect(yes).toEqual({
+      ...theme,
+      upvoteCount: 3,
+      voteCount: 4,
+      userVote: "interested",
+      userHasUpvoted: true,
+    });
+    expect(untouched).toBe(other);
+
+    const [no] = withVote([yes], "a", "not_interested");
+    expect(no).toMatchObject({ upvoteCount: 2, voteCount: 4 });
+    expect(withVote([no], "a", null)).toEqual([theme]);
+  });
+});
+
+describe("themeVoteSummary", () => {
+  it("says how many of those who answered are interested", () => {
+    expect(themeVoteSummary({ upvoteCount: 6, voteCount: 8 })).toBe(
+      "6 of 8 interested"
+    );
+    expect(themeVoteSummary({ upvoteCount: 0, voteCount: 0 })).toBe(
+      "No answers yet"
+    );
   });
 });
 
@@ -127,9 +187,14 @@ describe("themeShelf", () => {
 });
 
 describe("leadingThemeId", () => {
-  const theme = (id: string, upvoteCount: number) => ({ id, upvoteCount });
+  const theme = (id: string, upvoteCount: number, voteCount = upvoteCount) => ({
+    id,
+    upvoteCount,
+    voteCount,
+  });
 
-  it("picks the theme with the most upvotes", () => {
+  it("picks the best score, not the most upvotes", () => {
+    expect(leadingThemeId([theme("a", 5, 9), theme("b", 3)])).toBe("b");
     expect(leadingThemeId([theme("a", 1), theme("b", 3), theme("c", 2)])).toBe(
       "b"
     );
@@ -138,6 +203,7 @@ describe("leadingThemeId", () => {
   it("has no leader without votes, or with a tie at the top", () => {
     expect(leadingThemeId([])).toBeNull();
     expect(leadingThemeId([theme("a", 0)])).toBeNull();
+    expect(leadingThemeId([theme("a", 1, 2)])).toBeNull();
     expect(leadingThemeId([theme("a", 2), theme("b", 2)])).toBeNull();
   });
 });

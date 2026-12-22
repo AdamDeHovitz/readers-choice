@@ -4,15 +4,68 @@ export const THEME_PITCH_MAX_LENGTH = 280;
 /** Show how many characters a pitch has left once it gets this close to the limit. */
 export const THEME_PITCH_COUNTER_AT = 60;
 
+/** A member's answer to a theme. */
+export type ThemeVote = "interested" | "not_interested";
+
+/** The words for each answer, on buttons and cards in both apps. */
+export const THEME_VOTE_LABELS: Record<ThemeVote, string> = {
+  interested: "Interested",
+  not_interested: "Not for me",
+};
+
+/** How many top themes to list before "Show all". */
+export const TOP_THEMES_SHOWN = 10;
+
+interface Votes {
+  /** Members interested in it. */
+  upvoteCount: number;
+  /** Members who answered, either way. */
+  voteCount: number;
+}
+
+/** How a club's themes rank: members interested, minus members who aren't. */
+export function themeScore({ upvoteCount, voteCount }: Votes): number {
+  return upvoteCount - (voteCount - upvoteCount);
+}
+
+/** A theme's result in words: "6 of 8 interested". */
+export function themeVoteSummary({ upvoteCount, voteCount }: Votes): string {
+  if (voteCount === 0) return "No answers yet";
+  return `${upvoteCount} of ${voteCount} interested`;
+}
+
+/**
+ * Whether a theme is one of the club's. A starter only joins the list once
+ * somebody is interested or a meeting uses it; until then the row just
+ * records who turned it down.
+ */
+export function isClubTheme(theme: {
+  starterKey: string | null;
+  upvoteCount: number;
+  timesUsed: number;
+}): boolean {
+  return (
+    theme.starterKey === null || theme.upvoteCount > 0 || theme.timesUsed > 0
+  );
+}
+
 /**
  * Why a member can't delete a theme, or null if they can. The delete
  * operation enforces it, and the themes list uses it to show the button
  * only where deleting would succeed.
  */
 export function themeDeletionBlocker(
-  theme: { submittedBy: string | null; timesUsed: number },
+  theme: {
+    submittedBy: string | null;
+    starterKey: string | null;
+    timesUsed: number;
+  },
   member: { userId: string; isAdmin: boolean }
 ): string | null {
+  // Deleting the row would only deal the card to everyone again.
+  if (theme.starterKey !== null) {
+    return "This theme came with Readers' Choice. It leaves the list when nobody is interested";
+  }
   if (theme.submittedBy !== member.userId && !member.isAdmin) {
     return "You can only delete themes you submitted or be an admin";
   }
@@ -22,33 +75,38 @@ export function themeDeletionBlocker(
   return null;
 }
 
-/** The themes still up for a vote (no meeting used them), most upvoted first, then newest. */
+/** The themes still up for a vote (no meeting used them), best score first, then most interest, then newest. */
 export function themeBallot<
-  T extends {
-    upvoteCount: number;
-    timesUsed: number;
-    createdAt: string | null;
-  },
+  T extends Votes & { timesUsed: number; createdAt: string | null },
 >(themes: readonly T[]): T[] {
   return themes
     .filter((theme) => theme.timesUsed === 0)
     .sort(
       (a, b) =>
+        themeScore(b) - themeScore(a) ||
         b.upvoteCount - a.upvoteCount ||
         Date.parse(b.createdAt ?? "0") - Date.parse(a.createdAt ?? "0")
     );
 }
 
-/** Flip the viewer's upvote on one theme, to show it before the server confirms. */
-export function withUpvoteToggled<
-  T extends { id: string; upvoteCount: number; userHasUpvoted: boolean },
->(themes: readonly T[], themeId: string): T[] {
+/** Set the viewer's answer to one theme, to show it before the server confirms. */
+export function withVote<
+  T extends Votes & {
+    id: string;
+    userVote: ThemeVote | null;
+    userHasUpvoted: boolean;
+  },
+>(themes: readonly T[], themeId: string, vote: ThemeVote | null): T[] {
+  const yes = (v: ThemeVote | null) => (v === "interested" ? 1 : 0);
+  const any = (v: ThemeVote | null) => (v === null ? 0 : 1);
   return themes.map((theme) =>
     theme.id === themeId
       ? {
           ...theme,
-          userHasUpvoted: !theme.userHasUpvoted,
-          upvoteCount: theme.upvoteCount + (theme.userHasUpvoted ? -1 : 1),
+          userVote: vote,
+          userHasUpvoted: vote === "interested",
+          upvoteCount: theme.upvoteCount + yes(vote) - yes(theme.userVote),
+          voteCount: theme.voteCount + any(vote) - any(theme.userVote),
         }
       : theme
   );
@@ -56,7 +114,7 @@ export function withUpvoteToggled<
 
 /**
  * Keep rows where the reader first saw them (`firstSeen`, theme ids in
- * order), so a theme doesn't jump away from under their finger when an upvote
+ * order), so a theme doesn't jump away from under their finger when their answer
  * reorders the list. Themes suggested since go on top, where the suggester
  * sees theirs land.
  */
@@ -103,16 +161,17 @@ export function themeShelf<M extends { meetingDate: string }>(
 }
 
 /**
- * The theme members most want to read next: the one with strictly more
- * upvotes than any other. Null while nobody has voted or the top is tied.
+ * The theme members most want to read next: the one with a strictly better
+ * score than any other. Null while no theme has more yeses than noes, or the
+ * top is tied.
  */
 export function leadingThemeId(
-  themes: readonly { id: string; upvoteCount: number }[]
+  themes: readonly (Votes & { id: string })[]
 ): string | null {
   const [first, second] = [...themes].sort(
-    (a, b) => b.upvoteCount - a.upvoteCount
+    (a, b) => themeScore(b) - themeScore(a)
   );
-  if (!first || first.upvoteCount === 0) return null;
-  if (second && second.upvoteCount === first.upvoteCount) return null;
+  if (!first || themeScore(first) <= 0) return null;
+  if (second && themeScore(second) === themeScore(first)) return null;
   return first.id;
 }
