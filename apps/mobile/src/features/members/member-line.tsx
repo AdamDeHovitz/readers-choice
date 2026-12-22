@@ -22,7 +22,12 @@ export function MemberLine({
             {member.name}
             {isSelf && <Text muted> (You)</Text>}
           </Text>
-          {member.isAdmin && <Badge label="Admin" />}
+          {/* A View, or the badge sits at the top of the row. */}
+          {member.isAdmin && (
+            <View>
+              <Badge label="Admin" />
+            </View>
+          )}
         </View>
         <Text variant="caption" muted numberOfLines={1}>
           {member.email}

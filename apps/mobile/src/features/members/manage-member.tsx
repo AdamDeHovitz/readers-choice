@@ -34,8 +34,7 @@ export function ManageMember({
   // As they were when the sheet opened: a change refreshes the list before the
   // sheet closes, and shouldn't rewrite it on the way out.
   const [member] = useState(current);
-  const [resetInvites, setResetInvites] = useState(inviteActive);
-  const [offerReset] = useState(inviteActive);
+  const [resetInvites, setResetInvites] = useState(true);
   const session = useSession();
   const setAdmin = useOperationMutation(setMemberAdmin);
   const remove = useOperationMutation(removeMember);
@@ -44,6 +43,9 @@ export function ManageMember({
     remove.isPending ||
     setAdmin.isSuccess ||
     remove.isSuccess;
+  // Still shown while the removal that turns the link off finishes.
+  const offerReset =
+    inviteActive || (busy && remove.variables?.resetInvites === true);
   const error = setAdmin.error ?? remove.error;
 
   if (!member) return <Alert message="They're not in this club any more." />;
@@ -74,7 +76,10 @@ export function ManageMember({
     });
     if (!sure) return;
     setAdmin.reset();
-    remove.mutate({ bookClubId, userId, resetInvites }, { onSuccess: onDone });
+    remove.mutate(
+      { bookClubId, userId, resetInvites: inviteActive && resetInvites },
+      { onSuccess: onDone }
+    );
   }
 
   return (

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { keys } from "./keys";
 import { defineContract } from "./operation";
 import { rowId } from "./schemas";
 
@@ -14,6 +15,7 @@ export const getInvite = defineContract({
     bookClubDescription: z.string().nullable(),
     isMember: z.boolean(),
   }),
+  cacheKey: ({ code }) => keys.invite(code),
 });
 
 export const createInviteLink = defineContract({

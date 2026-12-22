@@ -4,6 +4,12 @@
       "me",
       "clubs"
     ],
+    "invite": [
+      "me",
+      "clubs",
+      "invite",
+      "<arg1>"
+    ],
     "connectedApps": [
       "me",
       "connectedApps"
@@ -858,6 +864,12 @@
       "name": "invites.get",
       "kind": "query",
       "description": "Look up the club an invite code admits to, and whether the user is already a member, before joining with invites.join.",
+      "cacheKey": [
+        "me",
+        "clubs",
+        "invite",
+        "<code>"
+      ],
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

@@ -62,13 +62,19 @@ final class Members: AppTestCase {
     // Opened again while signed in, the link offers the club itself.
     app.open(URL(string: "readerschoice://join/\(code)")!)
     expect("YOU'RE A MEMBER")
+    app.open(URL(string: "readerschoice://join/\(code)")!) // and once more
+    sleep(2)
     tap("Open club")
     tap("Members")
+    sleep(1)
+    XCTAssertFalse(element("YOU'RE A MEMBER").exists, "The invite came back")
     tap("Leave club")
     app.alerts.buttons["Leave"].tap()
     expect("Seed Club")
     XCTAssertFalse(element("Simulator Members").exists)
     shot("left")
+    app.open(URL(string: "readerschoice://join/\(code)")!)
+    expect("YOU'RE INVITED")
 
     // Carol lets dave in, makes him an admin and back, then removes him.
     signIn("carol@example.test")
@@ -85,6 +91,22 @@ final class Members: AppTestCase {
     tap("Make admin")
     expect("Dave Outsider, Admin")
     shot("two-admins")
+
+    // Stepping down closes the sheet, and takes the admin parts away.
+    tap("Carol Member, Admin")
+    tap("Remove as admin")
+    app.alerts.buttons["Stop being an admin"].tap()
+    XCTAssertTrue(app.buttons["Invite people"].waitForNonExistence(timeout: 10))
+    expect("Leave club")
+    XCTAssertFalse(element("Only admins").exists)
+    shot("stepped-down")
+    signIn("dave@example.test")
+    openMembers()
+    tap("Carol Member")
+    tap("Make admin")
+    expect("Carol Member, Admin")
+    signIn("carol@example.test")
+    openMembers()
     tap("Dave")
     tap("Remove from club")
     app.alerts.buttons["Remove"].tap()

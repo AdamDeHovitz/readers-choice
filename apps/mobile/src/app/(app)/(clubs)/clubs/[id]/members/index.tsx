@@ -78,6 +78,7 @@ export default function ClubMembers() {
                       key={request.userId}
                       bookClubId={id}
                       request={request}
+                      onFailed={() => void query.refetch()}
                     />
                   ))}
                 </RowGroup>

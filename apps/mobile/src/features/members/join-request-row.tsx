@@ -18,9 +18,12 @@ import { space } from "@/theme";
 export function JoinRequestRow({
   bookClubId,
   request,
+  onFailed,
 }: {
   bookClubId: string;
   request: PendingJoinRequest;
+  /** Another admin may have answered first: a chance to refresh. */
+  onFailed: () => void;
 }) {
   const approve = useOperationMutation(approveJoinRequest);
   const decline = useOperationMutation(declineJoinRequest);
@@ -36,7 +39,7 @@ export function JoinRequestRow({
     });
     if (!sure) return;
     approve.reset();
-    decline.mutate(input);
+    decline.mutate(input, { onError: onFailed });
   }
 
   return (
@@ -70,7 +73,7 @@ export function JoinRequestRow({
           disabled={busy}
           onPress={() => {
             decline.reset();
-            approve.mutate(input);
+            approve.mutate(input, { onError: onFailed });
           }}
         />
       </View>

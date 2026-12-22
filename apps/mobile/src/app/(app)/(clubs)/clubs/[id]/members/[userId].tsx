@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { Alert } from "@/components/alert";
 import { FormScreen } from "@/components/form-screen";
 import { QueryStatus } from "@/components/query-status";
@@ -13,15 +14,22 @@ export default function ManageMemberSheet() {
   const { members, admin } = query.data ?? {};
   const member = members?.find((m) => m.id === userId);
 
+  // Stepping down refreshes the club before the sheet closes. Keep the sheet's
+  // content mounted through that: its close callback goes when it does.
+  const [opened, setOpened] = useState(false);
+  if (admin && !opened) setOpened(true);
+
   return (
     <FormScreen>
       <QueryStatus query={query} loading="Loading…" />
-      {query.data && !admin && <Alert message="Only admins can do this." />}
-      {admin && (
+      {query.data && !admin && !opened && (
+        <Alert message="Only admins can do this." />
+      )}
+      {opened && (
         <ManageMember
           bookClubId={id}
           member={member}
-          inviteActive={admin.inviteActive}
+          inviteActive={admin?.inviteActive ?? false}
           onDone={() => router.back()}
         />
       )}

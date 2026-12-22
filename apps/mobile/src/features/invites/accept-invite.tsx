@@ -13,13 +13,18 @@ export function AcceptInvite({
   code,
   invite,
   onOpen,
+  onFailed,
 }: {
   code: string;
   invite: OutputOf<typeof getInvite>;
   onOpen: () => void;
+  /** The join may have worked and only its reply got lost: check again. */
+  onFailed: () => void;
 }) {
   const join = useOperationMutation(joinViaInvite);
-  const { bookClubId, bookClubName, bookClubDescription, isMember } = invite;
+  const { bookClubId, bookClubName, bookClubDescription } = invite;
+  // Joining refreshes the invite just before the sheet closes; don't flash it.
+  const isMember = invite.isMember && !join.isPending && !join.isSuccess;
 
   return (
     <View style={styles.page}>
@@ -41,14 +46,16 @@ export function AcceptInvite({
           their favorites.
         </Text>
       )}
-      {join.isError && <Alert message={join.error.message} />}
+      {join.isError && !isMember && <Alert message={join.error.message} />}
       {isMember ? (
         <Button title="Open club" onPress={onOpen} />
       ) : (
         <Button
           title="Join club"
           pending={join.isPending}
-          onPress={() => join.mutate({ code }, { onSuccess: onOpen })}
+          onPress={() =>
+            join.mutate({ code }, { onSuccess: onOpen, onError: onFailed })
+          }
         />
       )}
     </View>

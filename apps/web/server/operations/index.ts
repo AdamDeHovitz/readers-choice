@@ -31,10 +31,13 @@ export const operations = {
  * - clubs.delete, meetings.delete and meetings.finalize: irreversible, and
  *   the AI driving them reads text any club member wrote (theme names,
  *   descriptions), which could tell it to.
+ * - clubs.members: it has every member's email address, which they shared
+ *   with their club, not with whichever AI apps its members connect.
  */
 const NOT_FOR_MCP = new Set<keyof typeof operations>(["connectedApps"]);
 const OPERATIONS_NOT_FOR_MCP = new Set([
   "clubs.delete",
+  "clubs.members",
   "meetings.delete",
   "meetings.finalize",
 ]);

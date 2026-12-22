@@ -1,10 +1,14 @@
 import * as Device from "expo-device";
+import * as Linking from "expo-linking";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
+import { inviteUrl } from "@readers-choice/core/invite-code";
+import { API_URL } from "@/api/config";
 import { sessions } from "@/auth";
 import { getGoogleIdToken, googleSignInAvailable } from "@/auth/google";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
+import { ActionRow, RowGroup } from "@/components/row-group";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
@@ -20,7 +24,7 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"password" | "google" | null>(null);
   const signingIn = useRef(false);
-  const invited = usePendingInvite() !== null;
+  const invite = usePendingInvite();
 
   async function submit(method: "password" | "google") {
     if (
@@ -73,7 +77,7 @@ export default function SignIn() {
             Readers&apos; Choice
           </Text>
           <Text variant="lead" muted style={styles.lead}>
-            {invited
+            {invite
               ? "Sign in to join the club you're invited to."
               : "Sign in to see your book clubs."}
           </Text>
@@ -116,6 +120,17 @@ export default function SignIn() {
               disabled={pending === "password"}
             />
           )}
+          <RowGroup>
+            <ActionRow
+              label="New here? Create an account"
+              external
+              onPress={() =>
+                void Linking.openURL(
+                  invite ? inviteUrl(API_URL, invite) : `${API_URL}/login`
+                )
+              }
+            />
+          </RowGroup>
         </View>
       </KeyboardAvoidingView>
     </Screen>
