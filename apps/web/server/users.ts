@@ -36,6 +36,22 @@ export async function findAccountByEmail(
 }
 
 /**
+ * Our id for the user NextAuth just signed in, or null if they have no
+ * account. Password and demo sign-ins already looked the account up, so its
+ * id is on `user`. For Google, `user.id` is a random id NextAuth made up, so
+ * find the account by email.
+ */
+export async function signedInUserId(
+  db: Db,
+  user: { id?: string; email?: string | null },
+  signIn: { type: string } | null | undefined
+): Promise<string | null> {
+  if (signIn?.type === "credentials" && user.id) return user.id;
+  if (!user.email) return null;
+  return (await findAccountByEmail(db, user.email))?.id ?? null;
+}
+
+/**
  * Create or update the account for a Google sign-in.
  *
  * On the first Google sign-in for an account created with a password, Google

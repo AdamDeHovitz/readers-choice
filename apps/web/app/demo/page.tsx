@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { enterDemo } from "@/app/actions/demo";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { demoCatalog } from "@/server/demo/catalog";
 import { isDemoVisitor } from "@/server/demo/guard";
 import { DEMO_CLUB_ID } from "@/server/demo/ids";
@@ -65,9 +66,9 @@ export default async function DemoPage({
           </p>
         )}
         <form action={enterDemo}>
-          <Button type="submit" size="lg" className="w-full">
+          <SubmitButton size="lg" className="w-full" pendingText="Opening…">
             Open the demo club
-          </Button>
+          </SubmitButton>
         </form>
         <Button asChild size="lg" variant="ghost" className="w-full">
           <Link href={viewer ? "/dashboard" : "/login"}>

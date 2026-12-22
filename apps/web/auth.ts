@@ -4,7 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import { createAdminClient } from "@/server/db";
 import { checkPasswordSignIn } from "@/server/password-sign-in";
 import { consumeRateLimit, getClientIp } from "@/server/rate-limit";
-import { findAccountByEmail, upsertGoogleAccount } from "@/server/users";
+import { signedInUserId, upsertGoogleAccount } from "@/server/users";
 import { DEMO_VISITOR_ID } from "@/server/demo/ids";
 import { findDemoVisitor } from "@/server/demo/refresh";
 
@@ -113,14 +113,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         return false;
       }
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       // On first sign-in, store our user id in the token.
-      if (user?.email) {
-        const account = await findAccountByEmail(
-          createAdminClient(),
-          user.email
-        );
-        if (account) token.userId = account.id;
+      if (user) {
+        const userId = await signedInUserId(createAdminClient(), user, account);
+        if (userId) token.userId = userId;
       }
       return token;
     },

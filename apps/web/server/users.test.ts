@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "@/test/fake-db";
-import { upsertGoogleAccount } from "./users";
+import { signedInUserId, upsertGoogleAccount } from "./users";
 
 const profile = {
   email: "bob@example.test",
@@ -50,5 +50,26 @@ describe("upsertGoogleAccount", () => {
       "already linked"
     );
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe("signedInUserId", () => {
+  it("uses the id a password or demo sign-in already found", async () => {
+    const { db, calls } = fakeDb([]);
+    const user = { id: "u1", email: profile.email };
+    expect(await signedInUserId(db, user, { type: "credentials" })).toBe("u1");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("looks a Google user up by email, not by NextAuth's random id", async () => {
+    const { db } = fakeDb([account("g-1")]);
+    const user = { id: "random", email: profile.email };
+    expect(await signedInUserId(db, user, { type: "oidc" })).toBe("u1");
+  });
+
+  it("is null when a Google user has no account", async () => {
+    const { db } = fakeDb([{ data: null }]);
+    const user = { id: "random", email: profile.email };
+    expect(await signedInUserId(db, user, { type: "oidc" })).toBeNull();
   });
 });
