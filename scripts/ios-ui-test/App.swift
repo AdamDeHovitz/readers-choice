@@ -16,7 +16,25 @@ class AppTestCase: XCTestCase {
   /// Wait for an element, then tap it.
   func tap(_ label: String) {
     expect(label)
+    // A closing sheet or keyboard can still cover it, and swallow the tap.
+    wait(element(label), "hittable == true", "\"\(label)\" is covered")
     element(label).tap()
+  }
+
+  /// Type into a field once it has focus; earlier keystrokes get lost.
+  func type(_ text: String, into field: XCUIElement) {
+    wait(field, "hittable == true", "\(field) is covered")
+    field.tap()
+    wait(field, "hasKeyboardFocus == true", "\(field) has no focus")
+    field.typeText(text)
+    let typed = (field.value as? String)?.count
+    XCTAssertEqual(typed, text.count, "Keystrokes lost in \(field)")
+  }
+
+  private func wait(_ element: XCUIElement, _ condition: String, _ failure: String) {
+    let ready = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: condition), object: element)
+    XCTAssertEqual(XCTWaiter().wait(for: [ready], timeout: 10), .completed, failure)
   }
 
   func expect(_ label: String) {
@@ -29,11 +47,10 @@ class AppTestCase: XCTestCase {
     if element("Sign out").waitForExistence(timeout: 3) { tap("Sign out") }
     let field = app.textFields["Email"]
     XCTAssertTrue(field.waitForExistence(timeout: 10))
-    field.tap()
-    field.typeText(email)
+    type(email, into: field)
     let password = app.secureTextFields["Password"]
-    password.tap()
-    password.typeText("password123\n")
+    type("password123", into: password)
+    password.typeText("\n")
     // iOS offers to save the password, over the app.
     for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
       let decline = owner.buttons["Not Now"]
