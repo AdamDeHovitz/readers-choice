@@ -76,7 +76,8 @@ export async function upsertGoogleAccount(
     );
   }
   if (!existing.googleId) {
-    // Password first, so it can't start a session behind the revocation.
+    // Password first, so no sign-in that begins after this can use it. (One
+    // already being checked still could; see #102.)
     // Linking comes last: if a step fails, the next sign-in does them all.
     const { error } = await db
       .from("users")

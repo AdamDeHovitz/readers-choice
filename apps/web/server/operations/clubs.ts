@@ -53,8 +53,10 @@ export const removeMember = implement(
         "Only admins can remove other members"
       );
     }
-    await clubs.removeMember(ctx.db, bookClubId, userId);
+    // Invites first: they can't rejoin in between, and if this fails, they're
+    // still a member and the admin can try again.
     if (resetInvites) await deactivateAllInvites(ctx.db, bookClubId);
+    await clubs.removeMember(ctx.db, bookClubId, userId);
     ctx.invalidate(keys.club(bookClubId), keys.clubDirectory());
     if (userId === ctx.userId) ctx.invalidate(keys.myClubs());
   }

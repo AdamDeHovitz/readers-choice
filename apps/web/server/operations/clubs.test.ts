@@ -322,15 +322,16 @@ describe("removeMember", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("turns off the club's invites when an admin asks", async () => {
-    const { viewer, calls } = viewerWith([admin, { data: true }, {}]);
+  it("turns off the club's invites first when an admin asks", async () => {
+    const { viewer, calls } = viewerWith([admin, {}, { data: true }]);
     const { result } = await executeOperation(clubs.removeMember, viewer, {
       bookClubId: CLUB,
       userId: OTHER,
       resetInvites: true,
     });
     expect(result.success).toBe(true);
-    expect(calls[2]).toEqual([
+    expect(calls[2]![0]).toContain('rpc("remove_club_member"');
+    expect(calls[1]).toEqual([
       'from("invite_links")',
       'update({"is_active":false})',
       `eq("book_club_id", "${CLUB}")`,
