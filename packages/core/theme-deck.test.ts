@@ -146,6 +146,8 @@ describe("a sitting with the deck", () => {
     const returned = returnCard(state, card("a"));
     expect(names(returned.queue)).toEqual(["a", "c"]);
     expect(names(returned.history.map((h) => h.card))).toEqual(["b"]);
+    // It was refused because the theme is gone, so it doesn't come back again.
+    expect(names(syncDeck(returned, [card("c")]).queue)).toEqual(["c"]);
   });
 
   it("adds new suggestions before starters, never on top or twice", () => {

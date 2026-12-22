@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import { CheckIcon, HeartIcon, XIcon } from "lucide-react";
 import {
   actOnTopCard,
@@ -47,6 +48,7 @@ export function ThemeDeck({
   onVote: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const [deck, setDeck] = useState(() => startDeck(cards));
   const [announcement, setAnnouncement] = useState("");
   const [leaving, setLeaving] = useState<LeavingCard[]>([]);
@@ -71,14 +73,14 @@ export function ThemeDeck({
     onVote();
     const result = await run({ bookClubId, theme: card.theme, vote });
     // A failed undo leaves the card on top, where it can be answered again.
-    // Neither does a refusal (say, the theme was deleted) bring one back.
     if (
       !result.success &&
-      result.code !== "refused" &&
       vote &&
       latestWrite.current.get(cardKey(card)) === write
     ) {
       setDeck((now) => returnCard(now, card));
+      // Perhaps the theme was deleted: fresh cards settle whether it stays.
+      if (result.code === "refused") router.refresh();
     }
   }
 
@@ -102,7 +104,12 @@ export function ThemeDeck({
   function undo() {
     const last = deck.history.at(-1);
     if (!last) return;
-    setDeck(undoLastAction(deck));
+    const before = undoLastAction(deck);
+    setDeck(before);
+    // Undo is about to hide; keep keyboard focus in the deck.
+    if (before.history.length === 0) {
+      root.current?.focus({ preventScroll: true });
+    }
     setLeaving([]);
     setAnnouncement(`Undone. Back to ${last.card.name}`);
     if (last.action !== "skip") void save(last.card, null);

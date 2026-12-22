@@ -6,8 +6,13 @@ import {
   View,
   type PressableProps,
 } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import type { OutputOf } from "@readers-choice/contract/operation";
-import { listThemes, setThemeVote } from "@readers-choice/contract/themes";
+import {
+  getThemeDeck,
+  listThemes,
+  setThemeVote,
+} from "@readers-choice/contract/themes";
 import {
   actOnTopCard,
   cardKey,
@@ -24,7 +29,7 @@ import {
   type ThemeVote,
 } from "@readers-choice/core/themes";
 import { OperationError } from "@/api/operation-error";
-import { useOperationMutation } from "@/api/queries";
+import { queryKeyFor, useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { EmptyState } from "@/components/empty-state";
 import { Icon } from "@/components/icon";
@@ -47,6 +52,8 @@ export function ThemeDeck({
   /** An answer was given or taken back, so the club's ranking may change. */
   onVote: () => void;
 }) {
+  const queryClient = useQueryClient();
+  const deckKey = queryKeyFor(getThemeDeck, { bookClubId });
   const [deck, setDeck] = useState(() => startDeck(cards));
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<
@@ -90,12 +97,15 @@ export function ThemeDeck({
         await mutateAsync({ bookClubId, theme: card.theme, vote });
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause));
-        // A failed undo leaves the card on top, to be answered again. A
-        // refusal (say, the theme was deleted) doesn't bring one back.
-        const refused =
-          cause instanceof OperationError && cause.code === "refused";
-        if (vote && !refused && latestWrite.current.get(key) === id) {
-          setDeck((now) => returnCard(now, card));
+        // A failed undo leaves the card on top, to be answered again.
+        if (!vote || latestWrite.current.get(key) !== id) return;
+        setDeck((now) => returnCard(now, card));
+        if (cause instanceof OperationError && cause.code === "refused") {
+          // Perhaps the theme was deleted: fresh cards settle whether it stays.
+          await queryClient.invalidateQueries({ queryKey: deckKey });
+          const fresh =
+            queryClient.getQueryData<OutputOf<typeof getThemeDeck>>(deckKey);
+          if (fresh) setDeck((now) => syncDeck(now, fresh.cards));
         }
       }
     };

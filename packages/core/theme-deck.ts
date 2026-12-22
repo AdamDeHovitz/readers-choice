@@ -168,14 +168,17 @@ export function undoLastAction(state: DeckState): DeckState {
   };
 }
 
-/** Put a card back on top because its answer wasn't saved. */
+/**
+ * Put a card back on top because its answer wasn't saved. The next
+ * `syncDeck` drops it if the server doesn't offer it, e.g. a deleted theme.
+ */
 export function returnCard(state: DeckState, card: ThemeCard): DeckState {
   return {
+    ...state,
     queue: [card, ...without(state.queue, card)],
     history: state.history.filter(
       (entry) => cardKey(entry.card) !== cardKey(card)
     ),
-    returned: [...state.returned, cardKey(card)],
   };
 }
 
