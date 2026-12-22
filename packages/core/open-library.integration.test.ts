@@ -4,7 +4,7 @@
  * in open-library.test.ts.
  */
 import { describe, it, expect } from "vitest";
-import { searchBooks, type BookSearchResult } from "./open-library";
+import { getWork, searchBooks, type BookSearchResult } from "./open-library";
 
 /** [query, title substring, author substring] — the book that should rank first. */
 const FIRST_RESULT: [string, string, string][] = [
@@ -37,9 +37,9 @@ const FIRST_RESULT: [string, string, string][] = [
   ["the bee sting", "bee sting", "paul murray"],
   ["prophet song", "prophet song", "paul lynch"],
   ["north woods", "north woods", "daniel mason"],
-  // Orwell's work is titled "Nineteen Eighty-Four"; Open Library matches it
-  // on titles it doesn't return to us.
-  ["1984", "nineteen eighty-four", "george orwell"],
+  // Open Library has titled Orwell's work both "Nineteen Eighty-Four" and
+  // "1984", so only the author is checked.
+  ["1984", "", "george orwell"],
   ["marlon james", "", "marlon james"], // author only
 ];
 
@@ -68,5 +68,27 @@ describe("searchBooks (live Open Library)", { timeout: 20000 }, () => {
 
   it("returns [] for an empty query", async () => {
     expect(await searchBooks("")).toEqual([]);
+  });
+});
+
+describe("getWork (live Open Library)", { timeout: 20000 }, () => {
+  it.each([
+    "one hundred years of solitude", // an edition's title, not the work's
+    "a man called ove", // likewise, with an oddly titled edition first
+    "my brilliant friend",
+    "tomorrow and tomorrow and tomorrow",
+    "1984",
+    "piranesi",
+  ])("finds the same book search showed for %j", async (query) => {
+    const [found] = await searchBooks(query);
+    expect(await getWork(found.externalId, found.title)).toEqual({
+      ...found,
+      isbn: expect.anything(),
+    });
+  });
+
+  it("ignores a made-up title", async () => {
+    const work = await getWork("OL27448W", "Totally Fake Title");
+    expect(work?.title).toBe("The Lord of the Rings");
   });
 });

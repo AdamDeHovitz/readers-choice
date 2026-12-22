@@ -4,7 +4,7 @@
  * in open-library.integration.test.ts.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getWorkDescription, searchBooks } from "./open-library";
+import { getWork, getWorkDescription, searchBooks } from "./open-library";
 import artOfFieldingExact from "./__fixtures__/open-library/search-art-of-fielding-title-suggest.json";
 import artOfFieldingQ from "./__fixtures__/open-library/search-art-of-fielding-q.json";
 import brilliantFriendExact from "./__fixtures__/open-library/search-my-brilliant-friend-title-suggest.json";
@@ -207,6 +207,65 @@ describe("searchBooks", () => {
   it("returns [] when both searches fail", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ error: "down" }, 503));
     expect(await searchBooks("the art of fielding")).toEqual([]);
+  });
+});
+
+describe("getWork", () => {
+  const work = {
+    key: "/works/OL274505W",
+    title: "Cien años de soledad",
+    author_name: ["Gabriel García Márquez"],
+    cover_i: 1,
+  };
+  const EDITIONS = /\/works\/OL274505W\/editions\.json$/;
+  function serve(editions: Response) {
+    fetchMock.mockImplementation(async (input) =>
+      EDITIONS.test(new URL(String(input)).pathname)
+        ? editions.clone()
+        : jsonResponse({ docs: [work] })
+    );
+  }
+  const editions = jsonResponse({
+    entries: [
+      { title: "[( One Hundred Years of Solitude )] Hardcover" },
+      { title: "One hundred years of solitude" },
+      {},
+      { title: "One Hundred Years of Solitude" },
+    ],
+  });
+
+  it("keeps the edition title the reader picked", async () => {
+    serve(editions);
+    expect(
+      await getWork("OL274505W", "One Hundred Years of Solitude")
+    ).toMatchObject({
+      title: "One Hundred Years of Solitude",
+      author: "Gabriel García Márquez",
+      externalId: "OL274505W",
+    });
+  });
+
+  it("uses the work's own title when the given one isn't real", async () => {
+    serve(editions);
+    for (const title of ["Buy pills", "One Hundred", '" OR key:*', ""]) {
+      expect((await getWork("OL274505W", title))?.title).toBe(work.title);
+    }
+  });
+
+  it("gives up rather than guess when it can't check the title", async () => {
+    serve(jsonResponse({}, 503));
+    expect(await getWork("OL274505W", "One Hundred Years")).toBeNull();
+    // The work's own title needs no checking.
+    expect((await getWork("OL274505W", work.title))?.title).toBe(work.title);
+  });
+
+  it("returns null for an unknown work, another work, or an outage", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ docs: [] }));
+    expect(await getWork("OL274505W", "T")).toBeNull();
+    fetchMock.mockImplementation(async () => jsonResponse({ docs: [work] }));
+    expect(await getWork("OL9W", "T")).toBeNull();
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    expect(await getWork("OL274505W", "T")).toBeNull();
   });
 });
 

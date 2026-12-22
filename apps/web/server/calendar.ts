@@ -6,6 +6,7 @@ import {
 } from "@readers-choice/core/club-calendar";
 import { isMember } from "./authz";
 import type { Db } from "./db";
+import { isUniqueViolation } from "./errors";
 
 /**
  * Per-member calendar feed tokens. Calendar apps fetch feeds without a
@@ -24,8 +25,6 @@ function generateFeedToken(): string {
 export function isWellFormedFeedToken(token: unknown): token is string {
   return typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token);
 }
-
-const UNIQUE_VIOLATION = "23505";
 
 async function findToken(
   db: Db,
@@ -57,7 +56,7 @@ export async function getOrCreateFeedToken(
     .insert({ token, book_club_id: bookClubId, user_id: userId });
   if (!error) return token;
   // A concurrent request (e.g. a double-opened dialog) created it first.
-  if (error.code === UNIQUE_VIOLATION) {
+  if (isUniqueViolation(error)) {
     const raced = await findToken(db, bookClubId, userId);
     if (raced) return raced;
   }

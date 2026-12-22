@@ -185,6 +185,48 @@ export async function searchBooks(query: string): Promise<BookSearchResult[]> {
     .map(({ doc, title }) => formatOpenLibraryWork(doc, title));
 }
 
+/** The titles of a work's editions, or null if they can't be fetched. */
+async function fetchEditionTitles(workId: string): Promise<string[] | null> {
+  try {
+    const response = await fetch(
+      `${OPEN_LIBRARY_API}/works/${workId}/editions.json?limit=1000`,
+      { signal: AbortSignal.timeout(5000) }
+    );
+    if (!response.ok) return null;
+    const data: { entries?: { title?: string }[] } = await response.json();
+    return (data.entries ?? []).flatMap(({ title }) => title ?? []);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Look up one work by its ID, for callers that can't trust the book details
+ * they were given. `title` is the title the reader saw in search, which may
+ * be an edition's ("One Hundred Years of Solitude" for "Cien años de
+ * soledad"). It's used only to pick among the work's real titles, so a made-up
+ * one falls back to the work's own. Null if there's no such work, or Open
+ * Library can't be reached.
+ */
+export async function getWork(
+  workId: string,
+  title: string
+): Promise<BookSearchResult | null> {
+  const [doc] = await fetchSearch(`key:"/works/${workId}"`, 1);
+  if (doc?.key !== `/works/${workId}`) return null;
+
+  const wanted = normalize(title);
+  if (normalize(doc.title) === wanted) {
+    return formatOpenLibraryWork(doc, doc.title);
+  }
+  const editions = await fetchEditionTitles(workId);
+  if (!editions) return null;
+  const real =
+    editions.find((edition) => edition === title) ??
+    editions.find((edition) => normalize(edition) === wanted);
+  return formatOpenLibraryWork(doc, real ?? doc.title);
+}
+
 /**
  * Get detailed work information including description
  */
