@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   actOnTopCard,
   cardKey,
-  deckProgress,
   returnCard,
   startDeck,
   swipeVote,
@@ -185,11 +184,7 @@ describe("a sitting with the deck", () => {
     expect(names(syncDeck(caughtUp, [card("b")]).queue)).toEqual(["b"]);
   });
 
-  it("counts the club's suggestions down, then the ideas", () => {
-    expect(deckProgress(startDeck([card("a"), card("s:1")]))).toBe(
-      "1 from your club"
-    );
-    expect(deckProgress(startDeck([card("s:1")]))).toBe("1 more idea");
+  it("counts only the club's suggestions as waiting", () => {
     expect(themesWaiting([card("a"), card("s:1")])).toBe("1 theme to answer");
     expect(themesWaiting([card("s:1")])).toBeNull();
   });

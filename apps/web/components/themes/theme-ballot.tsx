@@ -96,17 +96,11 @@ export function ThemeBallot({
                     {theme.pitch}
                   </p>
                 )}
-                {theme.isStarter ? (
-                  <p className="text-dark-500 text-xs">
-                    From Readers&apos; Choice
-                  </p>
-                ) : (
-                  theme.submittedBy && (
-                    <Suggester
-                      person={theme.submittedBy}
-                      className="text-dark-500 text-xs"
-                    />
-                  )
+                {theme.submittedBy && (
+                  <Suggester
+                    person={theme.submittedBy}
+                    className="text-dark-500 text-xs"
+                  />
                 )}
               </div>
               {theme.canDelete && (
@@ -135,11 +129,11 @@ export function ThemeBallot({
                 vote="interested"
                 onPress={handleVote}
               />
-              <p className="text-muted-foreground min-w-0 text-sm tabular-nums">
-                {theme.userVote
-                  ? themeVoteSummary(theme)
-                  : "Answer to see the count"}
-              </p>
+              {theme.userVote && (
+                <p className="text-muted-foreground min-w-0 text-sm tabular-nums">
+                  {themeVoteSummary(theme)}
+                </p>
+              )}
             </div>
           </li>
         ))}
@@ -186,7 +180,10 @@ function VoteToggle({
             : "border-dark-600 bg-dark-600 text-cream-50 hover:bg-dark-700")
       )}
     >
-      <Icon aria-hidden />
+      <Icon
+        aria-hidden
+        className={cn(pressed && vote === "interested" && "fill-current")}
+      />
     </button>
   );
 }

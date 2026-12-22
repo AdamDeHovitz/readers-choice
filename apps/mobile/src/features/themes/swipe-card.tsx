@@ -14,9 +14,8 @@ import {
   swipeVote,
   type ThemeCard as Card,
 } from "@readers-choice/core/theme-deck";
-import { THEME_VOTE_LABELS, type ThemeVote } from "@readers-choice/core/themes";
+import type { ThemeVote } from "@readers-choice/core/themes";
 import { Icon } from "@/components/icon";
-import { Text } from "@/components/text";
 import { colors, palette, space } from "@/theme";
 import { ThemeCard } from "./theme-card";
 
@@ -143,10 +142,9 @@ function Stamp({ vote, x }: { vote: ThemeVote; x: SharedValue<number> }) {
     >
       <Icon
         name={yes ? "heart" : "close"}
-        size={16}
+        size={24}
         color={yes ? colors.primary : colors.foreground}
       />
-      <Text variant="bodyBold">{THEME_VOTE_LABELS[vote]}</Text>
     </Animated.View>
   );
 }
@@ -156,12 +154,11 @@ const styles = StyleSheet.create({
   stamp: {
     position: "absolute",
     bottom: space[4],
-    flexDirection: "row",
+    width: 48,
+    height: 48,
     alignItems: "center",
-    gap: space[2],
-    paddingHorizontal: space[4],
-    paddingVertical: space[2],
-    borderRadius: 999,
+    justifyContent: "center",
+    borderRadius: 24,
     backgroundColor: palette.cream[50],
   },
   stampYes: { left: space[8] },

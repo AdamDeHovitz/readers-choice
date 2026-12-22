@@ -43,10 +43,7 @@ export default function ClubThemes() {
       <QueryStatus query={query} loading="Loading themes…" />
       {query.data && (
         <>
-          <Section
-            title="Interested?"
-            description="The club sees totals, not who picked what."
-          >
+          <Section title="Interested?">
             <QueryStatus query={deck} loading="Dealing the cards…" />
             {deck.data && (
               <ThemeDeck
@@ -57,10 +54,7 @@ export default function ClubThemes() {
             )}
           </Section>
           <SuggestTheme bookClubId={id} />
-          <Section
-            title="Top themes"
-            description="Ranked by members interested, minus members who aren't."
-          >
+          <Section title="Top themes">
             {actionError && <Alert message={actionError} />}
             {ballot.length > 0 ? (
               <ThemeBallot
@@ -71,17 +65,11 @@ export default function ClubThemes() {
                 onError={setActionError}
               />
             ) : (
-              <EmptyState
-                title="No top themes yet"
-                description="Themes land here when a member suggests one or is interested in an idea above."
-              />
+              <EmptyState title="No top themes yet" />
             )}
           </Section>
           {shelf.length > 0 && (
-            <Section
-              title="The shelf"
-              description="Every theme the club has used, and the book it read."
-            >
+            <Section title="The shelf">
               <ThemeShelf entries={shelf} />
             </Section>
           )}

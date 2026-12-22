@@ -18,12 +18,7 @@ export function ThemesWaitingLink({
       className="border-border bg-card hover:bg-muted flex items-center gap-3 rounded-2xl border p-4 shadow-xs transition-colors"
     >
       <SparklesIcon aria-hidden className="text-primary size-5 shrink-0" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-bold">{waiting}</span>
-        <span className="text-muted-foreground block text-sm">
-          Say which ones interest you
-        </span>
-      </span>
+      <span className="min-w-0 flex-1 font-bold">{waiting}</span>
       <ChevronRightIcon
         aria-hidden
         className="text-muted-foreground size-5 shrink-0"

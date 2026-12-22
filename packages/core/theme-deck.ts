@@ -231,14 +231,6 @@ export function syncDeck(
   };
 }
 
-/** Where the member is in the deck, shown under the card. */
-export function deckProgress({ queue }: DeckState): string {
-  const starters = queue.filter(isStarterCard).length;
-  const suggestions = queue.length - starters;
-  if (suggestions > 0) return `${suggestions} from your club`;
-  return `${starters} more ${starters === 1 ? "idea" : "ideas"}`;
-}
-
 function without(cards: readonly ThemeCard[], card: ThemeCard): ThemeCard[] {
   return cards.filter((other) => cardKey(other) !== cardKey(card));
 }

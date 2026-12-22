@@ -43,12 +43,8 @@ export function ThemeCard({
           </p>
         )}
       </div>
-      {starter ? (
-        <p className="text-sm">An idea from Readers&apos; Choice</p>
-      ) : (
-        card.submittedBy && (
-          <Suggester person={card.submittedBy} className="text-sm" />
-        )
+      {card.submittedBy && (
+        <Suggester person={card.submittedBy} className="text-sm" />
       )}
     </div>
   );

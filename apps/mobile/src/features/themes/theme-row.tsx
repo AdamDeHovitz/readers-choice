@@ -92,11 +92,9 @@ export function ThemeRow({
           )}
           <Text variant="bodyBold">{theme.name}</Text>
           {theme.pitch && <Text variant="caption">{theme.pitch}</Text>}
-          {(theme.isStarter || theme.submittedBy) && (
+          {theme.submittedBy && (
             <Text variant="caption" style={styles.suggester}>
-              {theme.isStarter
-                ? "From Readers' Choice"
-                : `Suggested by ${theme.submittedBy?.name}`}
+              Suggested by {theme.submittedBy.name}
             </Text>
           )}
         </View>
@@ -147,9 +145,11 @@ export function ThemeRow({
             </Pressable>
           );
         })}
-        <Text variant="caption" muted style={styles.count}>
-          {theme.userVote ? themeVoteSummary(theme) : "Answer to see the count"}
-        </Text>
+        {theme.userVote && (
+          <Text variant="caption" muted style={styles.count}>
+            {themeVoteSummary(theme)}
+          </Text>
+        )}
       </View>
     </View>
   );

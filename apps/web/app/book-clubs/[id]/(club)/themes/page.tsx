@@ -28,7 +28,6 @@ export default async function ThemesPage({
     <>
       <PageHeader
         title="Themes"
-        description="Say which themes interest you, pitch your own, and look back at what the club has read."
         actions={<SuggestThemeDialog bookClubId={bookClubId} />}
       />
 
@@ -40,10 +39,7 @@ export default async function ThemesPage({
         />
 
         {shelf.length > 0 && (
-          <Section
-            title="The shelf"
-            description="Every theme the club has used, and the book it read."
-          >
+          <Section title="The shelf">
             <ThemeShelf entries={shelf} />
           </Section>
         )}

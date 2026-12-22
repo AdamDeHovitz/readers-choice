@@ -26,10 +26,7 @@ export function ThemeBoard({
 
   return (
     <>
-      <Section
-        title="Interested?"
-        description="The club sees totals, not who picked what."
-      >
+      <Section title="Interested?">
         <ThemeDeck
           bookClubId={bookClubId}
           cards={cards}
@@ -37,10 +34,7 @@ export function ThemeBoard({
         />
       </Section>
 
-      <Section
-        title="Top themes"
-        description="Ranked by members interested, minus members who aren't."
-      >
+      <Section title="Top themes">
         {ballot.length > 0 ? (
           <ThemeBallot
             bookClubId={bookClubId}
@@ -49,11 +43,7 @@ export function ThemeBoard({
             onHoldOrder={setHeldOrder}
           />
         ) : (
-          <EmptyState
-            icon={<SparklesIcon />}
-            title="No top themes yet"
-            description="Themes land here when a member suggests one or is interested in an idea above."
-          />
+          <EmptyState icon={<SparklesIcon />} title="No top themes yet" />
         )}
       </Section>
     </>

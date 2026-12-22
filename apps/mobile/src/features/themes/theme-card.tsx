@@ -13,9 +13,6 @@ import { palette, radius, space } from "@/theme";
 export function ThemeCard({ card, testID }: { card: Card; testID?: string }) {
   const starter = isStarterCard(card);
   const tone = starter ? sage : rust;
-  const source = starter
-    ? "An idea from Readers' Choice"
-    : card.submittedBy && `Suggested by ${card.submittedBy.name}`;
   return (
     // One stop for VoiceOver, which reads the text in it.
     <View
@@ -30,9 +27,9 @@ export function ThemeCard({ card, testID }: { card: Card; testID?: string }) {
         </Text>
         {card.pitch && <Text style={{ color: tone.ink }}>{card.pitch}</Text>}
       </View>
-      {source && (
+      {card.submittedBy && (
         <Text variant="caption" style={{ color: tone.ink }}>
-          {source}
+          Suggested by {card.submittedBy.name}
         </Text>
       )}
     </View>

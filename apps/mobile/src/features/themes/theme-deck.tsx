@@ -11,7 +11,6 @@ import { listThemes, setThemeVote } from "@readers-choice/contract/themes";
 import {
   actOnTopCard,
   cardKey,
-  deckProgress,
   returnCard,
   startDeck,
   syncDeck,
@@ -28,9 +27,9 @@ import { OperationError } from "@/api/operation-error";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { EmptyState } from "@/components/empty-state";
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
-import { colors, radius, space } from "@/theme";
+import { colors, space } from "@/theme";
 import { LeavingCard, SwipeCard } from "./swipe-card";
 import { ThemeCard } from "./theme-card";
 
@@ -146,10 +145,7 @@ export function ThemeDeck({
         {top ? (
           <SwipeCard key={cardKey(top)} card={top} onSwipe={act} />
         ) : (
-          <EmptyState
-            title="You're all caught up"
-            description="New themes will show up here as members suggest them."
-          />
+          <EmptyState title="You're all caught up" />
         )}
         {leaving.map(({ id, card, vote, from }) => (
           <LeavingCard
@@ -164,31 +160,20 @@ export function ThemeDeck({
         ))}
       </View>
 
-      {top && (
-        <View style={styles.answers}>
-          <AnswerButton
-            vote="not_interested"
-            icon="close"
-            onPress={() => act("not_interested")}
-          />
-          <AnswerButton
-            vote="interested"
-            icon="heart"
-            onPress={() => act("interested")}
-          />
-        </View>
-      )}
-
-      <View style={styles.status}>
+      <View style={styles.controls}>
         <View style={styles.side}>
           {deck.history.length > 0 && (
-            <QuietButton icon="arrow-undo" label="Undo" onPress={undo} />
+            <QuietButton label="Undo" onPress={undo} />
           )}
         </View>
         {top && (
-          <Text variant="caption" muted>
-            {deckProgress(deck)}
-          </Text>
+          <>
+            <AnswerButton
+              vote="not_interested"
+              onPress={() => act("not_interested")}
+            />
+            <AnswerButton vote="interested" onPress={() => act("interested")} />
+          </>
         )}
         <View style={[styles.side, styles.right]}>
           {next && <QuietButton label="Skip" onPress={() => act("skip")} />}
@@ -200,35 +185,30 @@ export function ThemeDeck({
 
 function AnswerButton({
   vote,
-  icon,
   ...props
-}: PressableProps & { vote: ThemeVote; icon: IconName }) {
-  const primary = vote === "interested";
-  const color = primary ? colors.primaryForeground : colors.foreground;
+}: PressableProps & { vote: ThemeVote }) {
+  const yes = vote === "interested";
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={THEME_VOTE_LABELS[vote]}
       style={({ pressed }) => [
         styles.answer,
-        primary ? styles.yes : styles.no,
+        yes ? styles.yes : styles.no,
         pressed && styles.pressed,
       ]}
       {...props}
     >
-      <Icon name={icon} size={18} color={color} />
-      <Text variant="bodyBold" style={{ color }}>
-        {THEME_VOTE_LABELS[vote]}
-      </Text>
+      <Icon
+        name={yes ? "heart" : "close"}
+        size={26}
+        color={yes ? colors.primaryForeground : colors.foreground}
+      />
     </Pressable>
   );
 }
 
-function QuietButton({
-  icon,
-  label,
-  ...props
-}: PressableProps & { icon?: IconName; label: string }) {
+function QuietButton({ label, ...props }: PressableProps & { label: string }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -236,7 +216,6 @@ function QuietButton({
       style={({ pressed }) => [styles.quiet, pressed && styles.pressed]}
       {...props}
     >
-      {icon && <Icon name={icon} size={16} color={colors.mutedForeground} />}
       <Text variant="bodyBold" muted>
         {label}
       </Text>
@@ -246,11 +225,12 @@ function QuietButton({
 
 const styles = StyleSheet.create({
   deck: { gap: space[3] },
-  status: {
-    minHeight: 44,
+  controls: {
+    minHeight: 56,
+    marginTop: space[3],
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: space[4],
   },
   pile: { zIndex: 1 },
   behind: {
@@ -258,15 +238,12 @@ const styles = StyleSheet.create({
     opacity: 0.6,
     transform: [{ translateY: 12 }, { scale: 0.95 }],
   },
-  answers: { flexDirection: "row", gap: space[3], marginTop: space[3] },
   answer: {
-    flex: 1,
-    minHeight: 48,
-    flexDirection: "row",
+    width: 56,
+    height: 56,
     alignItems: "center",
     justifyContent: "center",
-    gap: space[2],
-    borderRadius: radius.md,
+    borderRadius: 28,
   },
   yes: { backgroundColor: colors.primary },
   no: {
@@ -278,9 +255,7 @@ const styles = StyleSheet.create({
   right: { alignItems: "flex-end" },
   quiet: {
     minHeight: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[2],
+    justifyContent: "center",
     paddingHorizontal: space[3],
   },
   pressed: { opacity: 0.6 },

@@ -1,11 +1,10 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CheckIcon, HeartIcon, Undo2Icon, XIcon } from "lucide-react";
+import { useRef, useState, type CSSProperties } from "react";
+import { CheckIcon, HeartIcon, XIcon } from "lucide-react";
 import {
   actOnTopCard,
   cardKey,
-  deckProgress,
   returnCard,
   startDeck,
   syncDeck,
@@ -120,7 +119,7 @@ export function ThemeDeck({
         role="group"
         aria-label="Themes to answer"
         tabIndex={-1}
-        className="group/deck mx-auto max-w-md space-y-4 rounded-3xl outline-none focus-visible:ring-0"
+        className="mx-auto max-w-md space-y-4 rounded-3xl outline-none focus-visible:ring-0"
       >
         <p aria-live="polite" className="sr-only">
           {announcement}
@@ -159,11 +158,7 @@ export function ThemeDeck({
                 )
             )
           ) : (
-            <EmptyState
-              icon={<CheckIcon />}
-              title="You're all caught up"
-              description="New themes will show up here as members suggest them."
-            />
+            <EmptyState icon={<CheckIcon />} title="You're all caught up" />
           )}
 
           {leaving.map(({ id, card, vote, dx: from }) => (
@@ -187,58 +182,35 @@ export function ThemeDeck({
           ))}
         </div>
 
-        {top && (
-          <div className="grid grid-cols-2 gap-3 pt-2">
-            <Button
-              variant="outline"
-              size="lg"
-              className="px-3"
-              onClick={() => act("not_interested")}
-            >
-              <XIcon aria-hidden />
-              {THEME_VOTE_LABELS.not_interested}
-              <Key label="Left arrow">←</Key>
-            </Button>
-            <Button
-              size="lg"
-              className="px-3"
-              onClick={() => act("interested")}
-            >
-              <HeartIcon aria-hidden />
-              {THEME_VOTE_LABELS.interested}
-              <Key label="Right arrow">→</Key>
-            </Button>
-          </div>
-        )}
-
-        <div className="flex min-h-11 items-center justify-between gap-1">
+        <div className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center pt-2">
           <Button
             variant="ghost"
-            className={cn("px-2", deck.history.length === 0 && "invisible")}
+            className={cn(
+              "col-start-1 justify-self-start",
+              deck.history.length === 0 && "invisible"
+            )}
+            title="Undo (⌘Z or Ctrl+Z)"
+            aria-keyshortcuts="Meta+Z Control+Z"
             onClick={undo}
           >
-            <Undo2Icon aria-hidden />
             Undo
-            <Key label="Control or Command Z">⌘/Ctrl Z</Key>
           </Button>
           {top && (
             <>
-              <p className="text-muted-foreground text-center text-sm">
-                {deckProgress(deck)}
-              </p>
+              <div className="flex items-center gap-3">
+                <Key>←</Key>
+                <AnswerButton vote="not_interested" onAnswer={act} />
+                <AnswerButton vote="interested" onAnswer={act} />
+                <Key>→</Key>
+              </div>
               <Button
                 variant="ghost"
-                className={cn("px-2", !next && "invisible")}
+                className={cn("justify-self-end", !next && "invisible")}
+                title="Skip (↓)"
+                aria-keyshortcuts="ArrowDown"
                 onClick={() => act("skip")}
               >
                 Skip
-                {/* ↓ only skips with focus in the deck; elsewhere it scrolls. */}
-                <Key
-                  label="Down arrow"
-                  className="opacity-0 group-focus-within/deck:opacity-100"
-                >
-                  ↓
-                </Key>
               </Button>
             </>
           )}
@@ -255,48 +227,59 @@ function dragTransform(dx: number): string {
 /** The answer a drag is heading for, fading in clear of the theme's name. */
 function Stamp({ dx }: { dx: number }) {
   if (dx === 0) return null;
-  const vote: ThemeVote = dx > 0 ? "interested" : "not_interested";
   return (
     <span
       aria-hidden
       style={{ opacity: Math.min(Math.abs(dx) / 90, 1) }}
       className={cn(
-        "bg-cream-50 text-dark-900 absolute bottom-4 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-md [&_svg]:size-4",
+        "bg-cream-50 text-dark-900 absolute bottom-4 flex size-12 items-center justify-center rounded-full shadow-md [&_svg]:size-6",
         dx > 0 ? "left-8" : "right-5"
       )}
     >
-      {dx > 0 ? <HeartIcon className="text-rust-600" /> : <XIcon />}
-      {THEME_VOTE_LABELS[vote]}
+      {dx > 0 ? (
+        <HeartIcon className="text-rust-600 fill-current" />
+      ) : (
+        <XIcon />
+      )}
     </span>
   );
 }
 
-/** A keyboard hint, only where there's likely a keyboard. */
-function Key({
-  children,
-  label,
-  className,
+function AnswerButton({
+  vote,
+  onAnswer,
 }: {
-  children: ReactNode;
-  /** What a screen reader says, for symbols. */
-  label?: string;
-  className?: string;
+  vote: ThemeVote;
+  onAnswer: (vote: ThemeVote) => void;
 }) {
+  const yes = vote === "interested";
+  const label = THEME_VOTE_LABELS[vote];
+  return (
+    <Button
+      variant={yes ? "default" : "outline"}
+      className="size-14 rounded-full sm:size-14 [&_svg:not([class*='size-'])]:size-6"
+      aria-label={label}
+      aria-keyshortcuts={yes ? "ArrowRight" : "ArrowLeft"}
+      title={label}
+      onClick={() => onAnswer(vote)}
+    >
+      {yes ? (
+        <HeartIcon aria-hidden className="fill-current" />
+      ) : (
+        <XIcon aria-hidden />
+      )}
+    </Button>
+  );
+}
+
+/** A keyboard hint, only where there's likely a keyboard. */
+function Key({ children }: { children: string }) {
   return (
     <kbd
-      className={cn(
-        "font-inria hidden rounded-md border border-current/30 px-1.5 text-xs leading-5 font-normal pointer-fine:inline-block",
-        className
-      )}
+      aria-hidden
+      className="font-inria text-muted-foreground hidden text-sm pointer-fine:block"
     >
-      {label ? (
-        <>
-          <span aria-hidden>{children}</span>
-          <span className="sr-only">{label}</span>
-        </>
-      ) : (
-        children
-      )}
+      {children}
     </kbd>
   );
 }
