@@ -1,13 +1,13 @@
 import "server-only";
 import { cache } from "react";
-import type { ClubMeeting } from "@readers-choice/contract/meetings";
+import type { ClubMeeting, Meeting } from "@readers-choice/contract/meetings";
 import {
   getMeetingPhase,
   type MeetingSchedule,
 } from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
 import { getMembership } from "./authz";
-import { toBook, type Book } from "./books";
+import { toBook } from "./books";
 import type { Db } from "./db";
 import type { Viewer } from "./viewer";
 
@@ -112,46 +112,8 @@ export async function getBookClubMeetings(
   }));
 }
 
-/** A book nominated as an option for a meeting. */
-export interface MeetingBookOption {
-  id: string;
-  /** The book, with any per-nomination description/page count applied. */
-  book: Book;
-  /** Whether the viewer nominated it. */
-  isViewerNomination: boolean;
-  /**
-   * Who nominated it, for club admins only. Nominations are anonymous to
-   * other members, so this is null unless the viewer is an admin.
-   */
-  nominatorName: string | null;
-  /** Plain-text note the nominator attached (never HTML). */
-  nominationNote: string | null;
-}
-
-/** A book option with approval-vote tallies for the viewer. */
-export interface MeetingBookOptionWithVotes extends MeetingBookOption {
-  /**
-   * Approval votes, or null until voting closes. Options are sent to every
-   * voter's browser; admins watch the live tally via calculateMeetingResults.
-   */
-  voteCount: number | null;
-  userHasVoted: boolean;
-  createdAt: string | null;
-}
-
-export interface MeetingDetails extends MeetingSchedule {
-  id: string;
-  isFinalized: boolean;
-  meetingDate: string;
-  finalizedAt: string | null;
-  selectedBookId: string | null;
-  selectedBook: Book | null;
-  details: string | null;
-  bookClub: { id: string; name: string };
-  theme: { id: string; name: string } | null;
-  bookOptions: MeetingBookOptionWithVotes[];
-  currentUserIsAdmin: boolean;
-}
+/** A meeting as `meetings.get` returns it, before the viewer's ballot. */
+export type MeetingDetails = Omit<Meeting, "ballot">;
 
 /**
  * A meeting with its options and votes; null unless the viewer is a member.
@@ -165,7 +127,7 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
     .from("meetings")
     .select(
       `id, meeting_date, nomination_deadline, voting_deadline, is_finalized,
-       finalized_at, selected_book_id, details,
+       details,
        book_clubs!inner (id, name),
        themes (id, name),
        selected_book:books!meetings_selected_book_id_fkey (
@@ -182,13 +144,16 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
     db
       .from("book_options")
       .select(
-        `id, created_at, added_by, description_override, page_count_override,
+        `id, added_by, description_override, page_count_override,
          nomination_note,
          nominator:users!book_options_added_by_fkey (name),
          books!inner (id, title, author, cover_url, published_year),
          votes (user_id)`
       )
-      .eq("meeting_id", meetingId),
+      .eq("meeting_id", meetingId)
+      // A steady order, so books don't move around between visits.
+      .order("created_at")
+      .order("id"),
   ]);
   if (!membership) return null;
   if (optionsResult.error) throw optionsResult.error;
@@ -205,30 +170,29 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
   return {
     ...schedule,
     id: meeting.id,
+    club: meeting.book_clubs,
     meetingDate: meeting.meeting_date,
-    finalizedAt: meeting.finalized_at,
-    selectedBookId: meeting.selected_book_id,
     selectedBook: meeting.selected_book ? toBook(meeting.selected_book) : null,
     details: meeting.details,
-    bookClub: meeting.book_clubs,
     theme: meeting.themes,
-    bookOptions: optionsResult.data.map((option) => ({
+    nominations: optionsResult.data.map((option) => ({
       id: option.id,
       book: toBook({
         ...option.books,
         description: option.description_override,
         page_count: option.page_count_override,
       }),
+      // Sent to every voter's device, so withheld until voting closes. Admins
+      // watch the live tally through calculateMeetingResults.
       voteCount: votesVisible ? option.votes.length : null,
       userHasVoted: option.votes.some((vote) => vote.user_id === userId),
-      createdAt: option.created_at,
       isViewerNomination: option.added_by === userId,
       nominatorName: membership.isAdmin
         ? (option.nominator?.name ?? null)
         : null,
       nominationNote: option.nomination_note,
     })),
-    currentUserIsAdmin: membership.isAdmin,
+    canManage: membership.isAdmin,
   };
 });
 

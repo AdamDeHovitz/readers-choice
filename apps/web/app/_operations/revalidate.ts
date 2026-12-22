@@ -20,6 +20,8 @@ export function pathsFor(key: InvalidationKey): string[] {
       return key[1] === "connectedApps" ? ["/settings"] : ["/dashboard"];
     case "clubs":
       return ["/browse"];
+    case "meeting":
+      return [`/meetings/${key[1]}`];
     case "club":
       if (key.length === 2) {
         // Membership decides who sees and votes on the club's meetings.

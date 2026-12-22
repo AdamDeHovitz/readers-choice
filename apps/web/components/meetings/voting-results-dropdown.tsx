@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
-import { getMeetingResults } from "@/app/actions/meeting-voting";
-import type { VotingResults } from "@/server/voting";
+import { getMeetingResults } from "@/app/actions/meetings";
+import type { VotingResults } from "@readers-choice/contract/meetings";
 import { VotingResultsDisplay } from "./voting-results";
 
 interface VotingResultsDropdownProps {
@@ -34,10 +34,10 @@ export function VotingResultsDropdown({
     setResults(null);
     setIsLoading(true);
     setError(null);
-    const result = await getMeetingResults(meetingId);
+    const result = await getMeetingResults({ meetingId });
     setIsLoading(false);
-    if (result.success && result.data) {
-      setResults(result.data);
+    if (result.success && result.data.results) {
+      setResults(result.data.results);
     } else {
       setError("Couldn't load voting results.");
     }

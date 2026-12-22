@@ -2,13 +2,13 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { BookSearch } from "@/components/books/book-search";
-import type { BookSearchResult } from "@readers-choice/core/open-library";
+import type { FoundBook } from "@readers-choice/contract/schemas";
 
 interface EditMeetingBookStepProps {
   meetingDate: string;
   themeName: string;
-  selectedBook: BookSearchResult | null;
-  onSelectBook: (book: BookSearchResult | null) => void;
+  selectedBook: FoundBook | null;
+  onSelectBook: (book: FoundBook | null) => void;
   error: string | null;
   isSubmitting: boolean;
   onBack: () => void;

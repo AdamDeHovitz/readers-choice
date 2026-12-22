@@ -6,17 +6,17 @@ import { BookSearch } from "@/components/books/book-search";
 import { BookCard } from "@/components/books/book-card";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { nominateBook } from "@/app/actions/nominations";
+import { nominateBook } from "@/app/actions/meetings";
 import { useAction } from "@/hooks/use-action";
-import type { BookSearchResult } from "@readers-choice/core/open-library";
-import type { MeetingBookOption } from "@/server/meetings";
+import type { FoundBook } from "@readers-choice/contract/schemas";
+import type { Nomination } from "@readers-choice/contract/meetings";
 import { NominationNote } from "./nomination-note";
 import { NominationNoteField } from "./nomination-note-field";
 import { EditableNominationNote } from "./editable-nomination-note";
 
 interface NominationFormProps {
   meetingId: string;
-  existingNominations: MeetingBookOption[];
+  existingNominations: Nomination[];
 }
 
 /**
@@ -28,9 +28,7 @@ export function NominationForm({
   meetingId,
   existingNominations,
 }: NominationFormProps) {
-  const [selectedBook, setSelectedBook] = useState<BookSearchResult | null>(
-    null
-  );
+  const [selectedBook, setSelectedBook] = useState<FoundBook | null>(null);
   const [note, setNote] = useState("");
   const [justNominated, setJustNominated] = useState<string | null>(null);
   // Bumped after each nomination to remount the search with an empty box.
@@ -42,8 +40,8 @@ export function NominationForm({
     reset,
   } = useAction(nominateBook);
 
-  async function submit(book: BookSearchResult) {
-    const result = await nominate(meetingId, book, note);
+  async function submit(book: FoundBook) {
+    const result = await nominate({ meetingId, book, note });
     if (!result.success) return;
     setJustNominated(book.title);
     setSelectedBook(null);
@@ -52,7 +50,7 @@ export function NominationForm({
   }
 
   // Another work with the same title and author counts as the same book.
-  function alreadyNominated(book: BookSearchResult) {
+  function alreadyNominated(book: FoundBook) {
     return existingNominations.some(
       (nom) =>
         nom.book.title.toLowerCase() === book.title.toLowerCase() &&
@@ -62,7 +60,7 @@ export function NominationForm({
       : null;
   }
 
-  function selectBook(book: BookSearchResult | null) {
+  function selectBook(book: FoundBook | null) {
     setSelectedBook(book);
     setJustNominated(null);
     reset();

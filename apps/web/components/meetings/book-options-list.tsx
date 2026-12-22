@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { finalizeMeeting } from "@/app/actions/meetings";
-import { voteForBook } from "@/app/actions/meeting-voting";
+import { finalizeMeeting, setVote } from "@/app/actions/meetings";
 import { useAction } from "@/hooks/use-action";
-import type { VotingResults } from "@/server/voting";
+import type { VotingResults } from "@readers-choice/contract/meetings";
 import { EmptyState } from "@/components/ui/empty-state";
 import { VotingMethodToggle } from "./voting-method-toggle";
 import { MeetingRankedVoting } from "./meeting-ranked-voting";
@@ -12,17 +11,18 @@ import { VotingResultsDisplay } from "./voting-results";
 import { AdminFinalizeSection } from "./admin-finalize-section";
 import { BookOptionCard } from "./book-option-card";
 import { VotingResultsDropdown } from "./voting-results-dropdown";
-import type { MeetingBookOptionWithVotes } from "@/server/meetings";
+import type { Nomination } from "@readers-choice/contract/meetings";
 
 interface BookOptionsListProps {
-  bookOptions: MeetingBookOptionWithVotes[];
+  bookOptions: Nomination[];
   isFinalized: boolean;
   selectedBookId: string | null;
   currentUserIsAdmin: boolean;
   meetingId: string;
   isVotingOpen: boolean;
   userVotingMethod: "approval" | "ranked" | null;
-  userRankedVotes: { bookOptionId: string; rank: number }[];
+  /** The viewer's ranked ballot: nomination ids, best first. */
+  userRanking: string[];
   /** Hybrid IRV results once voting has closed (before finalization). */
   votingResults: VotingResults | null;
   /** Server-rendered library availability, keyed by book option id. */
@@ -37,11 +37,11 @@ export function BookOptionsList({
   meetingId,
   isVotingOpen,
   userVotingMethod,
-  userRankedVotes,
+  userRanking,
   votingResults,
   availability,
 }: BookOptionsListProps) {
-  const vote = useAction(voteForBook);
+  const vote = useAction(setVote);
   const finalize = useAction(finalizeMeeting);
   // Which option/book the in-flight request is for, to show its spinner.
   const [voteTarget, setVoteTarget] = useState<string | null>(null);
@@ -76,9 +76,9 @@ export function BookOptionsList({
     );
   }
 
-  async function handleVote(bookOptionId: string) {
+  async function handleVote(bookOptionId: string, voted: boolean) {
     setVoteTarget(bookOptionId);
-    const result = await vote.run(bookOptionId);
+    const result = await vote.run({ bookOptionId, voted });
     if (!result.success) alert(result.error);
   }
 
@@ -137,7 +137,7 @@ export function BookOptionsList({
         <MeetingRankedVoting
           meetingId={meetingId}
           bookOptions={bookOptions}
-          initialRankings={userRankedVotes}
+          initialRanking={userRanking}
           currentUserIsAdmin={currentUserIsAdmin}
         />
 

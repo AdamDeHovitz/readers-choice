@@ -11,7 +11,7 @@ import { sanitizeDescription } from "@readers-choice/core/sanitize-description";
 import { NominationNote } from "@/components/nominations/nomination-note";
 import { EditBookOptionMetadataDialog } from "./edit-book-option-metadata-dialog";
 import type { Book } from "@/server/books";
-import type { MeetingBookOption } from "@/server/meetings";
+import type { Nomination } from "@readers-choice/contract/meetings";
 
 export const RANKED_ZONE_ID = "ranked-zone";
 
@@ -33,7 +33,7 @@ function BookDetails({
   bookOption,
   muted = false,
 }: {
-  bookOption: MeetingBookOption;
+  bookOption: Nomination;
   muted?: boolean;
 }) {
   const { book } = bookOption;
@@ -78,7 +78,7 @@ function BookOptionActions({
   actionLabel,
   onAction,
 }: {
-  bookOption: MeetingBookOption;
+  bookOption: Nomination;
   currentUserIsAdmin: boolean;
   actionLabel: string;
   onAction: (id: string) => void;
@@ -111,7 +111,7 @@ export function SortableRankedBookItem({
   onRemove,
   currentUserIsAdmin,
 }: {
-  bookOption: MeetingBookOption;
+  bookOption: Nomination;
   rank: number;
   onRemove: (id: string) => void;
   currentUserIsAdmin: boolean;
@@ -163,7 +163,7 @@ export function SortableUnrankedBookItem({
   onAdd,
   currentUserIsAdmin,
 }: {
-  bookOption: MeetingBookOption;
+  bookOption: Nomination;
   onAdd: (id: string) => void;
   currentUserIsAdmin: boolean;
 }) {
@@ -210,11 +210,7 @@ export function SortableUnrankedBookItem({
   );
 }
 
-export function BookDragOverlay({
-  bookOption,
-}: {
-  bookOption: MeetingBookOption;
-}) {
+export function BookDragOverlay({ bookOption }: { bookOption: Nomination }) {
   return (
     <div className="border-border bg-card flex items-center gap-3 rounded-lg border p-3 shadow-lg">
       <GripVertical className="text-dark-500 h-5 w-5" />

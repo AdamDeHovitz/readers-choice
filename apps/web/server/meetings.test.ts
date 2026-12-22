@@ -90,7 +90,7 @@ describe("getMeetingDetails nominator visibility", () => {
     ]);
     const viewer = { db, userId: "viewer" } as unknown as Viewer;
     const details = await getMeetingDetails(viewer, "m1");
-    return details!.bookOptions[0];
+    return details!.nominations[0];
   }
 
   it("names the nominator for admins", async () => {
@@ -157,7 +157,7 @@ describe("getMeetingDetails vote counts", () => {
   it("withholds counts while voting is open, but not the viewer's own vote", async () => {
     for (const isAdmin of [false, true]) {
       const meeting = await details({ isAdmin });
-      expect(meeting?.bookOptions[0]).toMatchObject({
+      expect(meeting?.nominations[0]).toMatchObject({
         voteCount: null,
         userHasVoted: true,
       });
@@ -166,13 +166,13 @@ describe("getMeetingDetails vote counts", () => {
 
   it("withholds counts while nominations are open", async () => {
     const meeting = await details({ nominationDeadline: future });
-    expect(meeting?.bookOptions[0].voteCount).toBeNull();
+    expect(meeting?.nominations[0].voteCount).toBeNull();
   });
 
   it("shows counts once voting closes or the meeting is finalized", async () => {
     const closed = await details({ votingDeadline: past });
-    expect(closed?.bookOptions[0].voteCount).toBe(2);
+    expect(closed?.nominations[0].voteCount).toBe(2);
     const finalized = await details({ isFinalized: true });
-    expect(finalized?.bookOptions[0].voteCount).toBe(2);
+    expect(finalized?.nominations[0].voteCount).toBe(2);
   });
 });

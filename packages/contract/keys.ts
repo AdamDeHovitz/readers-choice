@@ -18,6 +18,11 @@ export const keys = {
   club: (clubId: string) => ["club", clubId] as const,
   /** A club's meetings: its home and schedule. */
   clubMeetings: (clubId: string) => ["club", clubId, "meetings"] as const,
+  /** One meeting: its nominations, the viewer's ballot and its results. */
+  meeting: (meetingId: string) => ["meeting", meetingId] as const,
+  /** The tally, which goes stale with every vote. */
+  meetingResults: (meetingId: string) =>
+    ["meeting", meetingId, "results"] as const,
   /** A club's themes. */
   clubThemes: (clubId: string) => ["club", clubId, "themes"] as const,
   /** The themes a member hasn't answered; stale whenever `clubThemes` is. */

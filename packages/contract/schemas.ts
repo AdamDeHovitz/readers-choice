@@ -16,6 +16,17 @@ export const book = z.object({
 });
 export type Book = z.output<typeof book>;
 
+/** A book found by books.search. `externalId` and `title` make a `pickedBook`. */
+export const foundBook = z.object({
+  externalId: z.string(),
+  externalSource: z.literal("open_library"),
+  title: z.string(),
+  author: z.string(),
+  coverUrl: z.string().nullable(),
+  publishedYear: z.number().int().nullable(),
+});
+export type FoundBook = z.output<typeof foundBook>;
+
 /**
  * A book picked from search results (searchBooks in packages/core), to save
  * for the club. The server looks up everything else from the id.

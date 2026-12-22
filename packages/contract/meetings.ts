@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NOMINATION_NOTE_MAX_LENGTH } from "@readers-choice/core/nomination-note";
 import { keys } from "./keys";
 import { defineContract } from "./operation";
 import { book, pickedBook, rowId } from "./schemas";
@@ -144,5 +145,185 @@ export const finalizeMeeting = defineContract({
   description:
     "Pick the meeting's book from its nominations, which closes voting. Club admins only.",
   input: z.object({ meetingId: rowId, selectedBookId: rowId }),
+  output: z.void(),
+});
+
+/** A book nominated for a meeting. */
+const nomination = z.object({
+  id: z.string(),
+  /** With any description and page count an admin set for this meeting. */
+  book,
+  /** Whether the viewer nominated it. */
+  isViewerNomination: z.boolean(),
+  /** For club admins only: nominations are anonymous to other members. */
+  nominatorName: z.string().nullable(),
+  /** Plain text from the nominator (never HTML). */
+  nominationNote: z.string().nullable(),
+  /** Approval votes, or null until voting closes. */
+  voteCount: z.number().int().nullable(),
+  /** Whether the viewer's approval ballot includes it. */
+  userHasVoted: z.boolean(),
+});
+export type Nomination = z.output<typeof nomination>;
+
+const votingMethod = z.enum(["approval", "ranked"]);
+
+export const getMeeting = defineContract({
+  name: "meetings.get",
+  kind: "query",
+  description:
+    "Show one meeting: its dates, theme, host's note, nominated books and the user's own ballot. Vote counts stay null until voting closes. Club members only.",
+  input: z.object({ meetingId: rowId }),
+  output: z.object({
+    id: z.string(),
+    club: z.object({ id: z.string(), name: z.string() }),
+    meetingDate: z.string(),
+    nominationDeadline: z.string().nullable(),
+    votingDeadline: z.string().nullable(),
+    isFinalized: z.boolean(),
+    /** Plain text from the host (never HTML). */
+    details: z.string().nullable(),
+    theme: z.object({ id: z.string(), name: z.string() }).nullable(),
+    selectedBook: book.nullable(),
+    nominations: z.array(nomination),
+    /** The viewer's ballot. `method` is null until they choose one. */
+    ballot: z.object({
+      method: votingMethod.nullable(),
+      /** Nomination ids, best first. */
+      ranking: z.array(z.string()),
+    }),
+    /** Whether the viewer may edit, delete and pick the book. */
+    canManage: z.boolean(),
+  }),
+  cacheKey: ({ meetingId }) => keys.meeting(meetingId),
+});
+export type Meeting = z.output<typeof getMeeting.output>;
+
+const count = z.number().int();
+const eliminationReason = z.enum([
+  "lowest_support",
+  "tiebreaker_head_to_head",
+  "tiebreaker_ballot_mentions",
+  "tiebreaker_approval",
+  "tiebreaker_random",
+]);
+const votingResults = z.object({
+  winner: z
+    .object({
+      bookOptionId: z.string(),
+      bookTitle: z.string(),
+      finalSupport: count,
+      wonInRound: count,
+    })
+    .nullable(),
+  rounds: z.array(
+    z.object({
+      round: count,
+      bookSupport: z.array(
+        z.object({ bookOptionId: z.string(), support: count })
+      ),
+      eliminated: z
+        .object({ bookOptionId: z.string(), reason: eliminationReason })
+        .nullable(),
+      transfers: z.array(
+        z.object({
+          fromBookOptionId: z.string(),
+          toBookOptionId: z.string(),
+          count,
+        })
+      ),
+      exhaustedVoters: count,
+      activeVoters: count,
+      majorityThreshold: count,
+      winner: z.string().nullable(),
+      winnerTiebreak: eliminationReason.exclude(["lowest_support"]).nullable(),
+    })
+  ),
+  voterBreakdown: z.object({
+    approvalVoters: count,
+    rankedVoters: count,
+    totalVoters: count,
+  }),
+  bookDetails: z.array(
+    z.object({
+      bookOptionId: z.string(),
+      bookId: z.string(),
+      title: z.string(),
+      author: z.string(),
+      coverUrl: z.string().nullable(),
+    })
+  ),
+  /** The tie-breaking rules this meeting is counted with. */
+  tallyRules: z.union([z.literal(1), z.literal(2)]),
+});
+export type VotingResults = z.output<typeof votingResults>;
+
+export const getMeetingResults = defineContract({
+  name: "meetings.results",
+  kind: "query",
+  description:
+    "Show a meeting's vote count, round by round. Null when there's nothing to show: no nominations, or voting is still open and the user isn't a club admin. Club members only.",
+  input: z.object({ meetingId: rowId }),
+  output: z.object({ results: votingResults.nullable() }),
+  cacheKey: ({ meetingId }) => keys.meetingResults(meetingId),
+});
+
+export const setVote = defineContract({
+  name: "meetings.setVote",
+  kind: "mutation",
+  description:
+    "Vote for a nominated book, or take the vote back, on the user's approval ballot. They can vote for as many books as they like. Only while voting is open.",
+  input: z.object({ bookOptionId: rowId, voted: z.boolean() }),
+  output: z.void(),
+});
+
+export const setVotingMethod = defineContract({
+  name: "meetings.setVotingMethod",
+  kind: "mutation",
+  description:
+    "Choose how the user votes in a meeting: approval (vote for any number of books) or ranked (put them in order). Switching clears the votes they cast the other way.",
+  input: z.object({ meetingId: rowId, method: votingMethod }),
+  output: z.void(),
+});
+
+export const saveRanking = defineContract({
+  name: "meetings.saveRanking",
+  kind: "mutation",
+  description:
+    "Replace the user's ranked ballot for a meeting: nomination ids, best first. Leave out books they don't want. Only while voting is open.",
+  input: z.object({ meetingId: rowId, ranking: z.array(rowId).max(500) }),
+  output: z.void(),
+});
+
+/** Blank or null means no note. */
+const nominationNote = z
+  .string()
+  .trim()
+  .max(
+    NOMINATION_NOTE_MAX_LENGTH,
+    `Nomination note must be ${NOMINATION_NOTE_MAX_LENGTH} characters or fewer`
+  )
+  .nullable()
+  .transform((note) => note || null);
+
+export const nominateBook = defineContract({
+  name: "meetings.nominate",
+  kind: "mutation",
+  description:
+    "Nominate a book from books.search for a meeting, with an optional note saying why. Only while nominations are open.",
+  input: z.object({
+    meetingId: rowId,
+    book: pickedBook,
+    note: nominationNote.optional(),
+  }),
+  output: z.void(),
+});
+
+export const updateNominationNote = defineContract({
+  name: "meetings.updateNominationNote",
+  kind: "mutation",
+  description:
+    "Change the note on the user's own nomination; null clears it. Only while nominations are open.",
+  input: z.object({ bookOptionId: rowId, note: nominationNote }),
   output: z.void(),
 });

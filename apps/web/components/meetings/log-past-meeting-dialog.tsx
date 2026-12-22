@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeCombobox } from "@/components/themes/theme-combobox";
 import { BookSearch } from "@/components/books/book-search";
-import type { BookSearchResult } from "@readers-choice/core/open-library";
+import type { FoundBook } from "@readers-choice/contract/schemas";
 import { Alert } from "@/components/ui/alert";
 import { fromDateTimeInput } from "@readers-choice/core/datetime-input";
 import { DEFAULT_MEETING_TIME } from "@readers-choice/core/meeting-defaults";
@@ -36,9 +36,7 @@ export function LogPastMeetingDialog({
   const [meetingDate, setMeetingDate] = useState("");
   const [themeName, setThemeName] = useState("");
   const [details, setDetails] = useState("");
-  const [selectedBook, setSelectedBook] = useState<BookSearchResult | null>(
-    null
-  );
+  const [selectedBook, setSelectedBook] = useState<FoundBook | null>(null);
   const {
     run: logMeeting,
     pending: isSubmitting,

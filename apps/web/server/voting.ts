@@ -1,4 +1,5 @@
 import "server-only";
+import type { VotingResults } from "@readers-choice/contract/meetings";
 import { validateRankedBallot } from "@readers-choice/core/ballot-validation";
 import {
   buildMeetingBallots,
@@ -9,17 +10,13 @@ import { isVotingClosed } from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
 import {
   runHybridIRV,
-  type EliminationReason,
   type TallyRules,
-  type TiebreakReason,
 } from "@readers-choice/core/voting-algorithm";
 import { requireMember } from "./authz";
 import type { Db } from "./db";
 import { throwIfDbError } from "./errors";
 import { getMeetingContext, type MeetingContext } from "./meetings";
 import type { Viewer } from "./viewer";
-
-export type { VotingMethod };
 
 export function isVotingMethod(value: unknown): value is VotingMethod {
   return value === "approval" || value === "ranked";
@@ -53,67 +50,19 @@ export async function getUserVotingPreference(
   return isVotingMethod(data?.voting_method) ? data.voting_method : null;
 }
 
-export interface RankedVote {
-  bookOptionId: string;
-  rank: number;
-}
-
-/** The viewer's ranked ballot for a meeting, best first. */
-export async function getUserRankedVotes(
+/** The viewer's ranked ballot for a meeting: option ids, best first. */
+export async function getUserRanking(
   { db, userId }: Viewer,
   meetingId: string
-): Promise<RankedVote[]> {
+): Promise<string[]> {
   const { data, error } = await db
     .from("meeting_ranked_votes")
-    .select("book_option_id, rank")
+    .select("book_option_id")
     .eq("meeting_id", meetingId)
     .eq("user_id", userId)
     .order("rank", { ascending: true });
   if (error) throw error;
-  return data.map((v) => ({ bookOptionId: v.book_option_id, rank: v.rank }));
-}
-
-export interface EliminationRound {
-  round: number;
-  bookSupport: {
-    bookOptionId: string;
-    support: number;
-  }[];
-  eliminated: { bookOptionId: string; reason: EliminationReason } | null;
-  transfers: {
-    fromBookOptionId: string;
-    toBookOptionId: string;
-    count: number;
-  }[];
-  exhaustedVoters: number;
-  activeVoters: number;
-  majorityThreshold: number;
-  winner: string | null;
-  winnerTiebreak: TiebreakReason | null;
-}
-
-export interface VotingResults {
-  winner: {
-    bookOptionId: string;
-    bookTitle: string;
-    finalSupport: number;
-    wonInRound: number;
-  } | null;
-  rounds: EliminationRound[];
-  voterBreakdown: {
-    approvalVoters: number;
-    rankedVoters: number;
-    totalVoters: number;
-  };
-  bookDetails: {
-    bookOptionId: string;
-    bookId: string;
-    title: string;
-    author: string;
-    coverUrl: string | null;
-  }[];
-  /** Tie-breaking rules this meeting is counted with */
-  tallyRules: TallyRules;
+  return data.map((v) => v.book_option_id);
 }
 
 export function toTallyRules(value: number): TallyRules {
@@ -126,9 +75,9 @@ export function toTallyRules(value: number): TallyRules {
  *
  * Only current members' ballots count, each in the pool matching the voter's
  * voting preference. Random tie-breaks are seeded from the meeting ID so the
- * outcome is stable across requests. Returns null when the meeting has no
- * options, the user isn't a member, or voting is still open and the user
- * isn't an admin (only admins may watch the tally live).
+ * outcome is stable across requests. Refuses non-members. Returns null when
+ * the meeting has no options, or voting is still open and the user isn't an
+ * admin (only admins may watch the tally live).
  */
 export async function calculateMeetingResults(
   db: Db,
@@ -137,15 +86,14 @@ export async function calculateMeetingResults(
 ): Promise<VotingResults | null> {
   const meeting = await getMeetingContext(db, meetingId);
 
+  const viewer = await requireMember(db, meeting.bookClubId, userId);
+  if (!isVotingClosed(meeting) && !viewer.isAdmin) return null;
+
   const { data: members, error: membersError } = await db
     .from("members")
-    .select("user_id, is_admin")
+    .select("user_id")
     .eq("book_club_id", meeting.bookClubId);
   if (membersError) throw membersError;
-
-  const viewer = members.find((m) => m.user_id === userId);
-  if (!viewer) return null;
-  if (!isVotingClosed(meeting) && viewer.is_admin !== true) return null;
 
   const memberIds = new Set(
     members.flatMap((m) => (m.user_id ? [m.user_id] : []))
@@ -219,7 +167,7 @@ export async function calculateMeetingResults(
     tallyRules
   );
 
-  const rounds: EliminationRound[] = result.rounds.map((r) => ({
+  const rounds: VotingResults["rounds"] = result.rounds.map((r) => ({
     round: r.round,
     bookSupport: r.bookSupport.map((s) => ({
       bookOptionId: s.bookId,
@@ -263,12 +211,26 @@ export async function calculateMeetingResults(
   };
 }
 
-/** Toggle a user's approval vote. Atomic; re-checks the voting window. */
-export async function toggleApprovalVote(
+/**
+ * Cast or take back a user's approval vote. The database toggles, atomically
+ * and re-checking the voting window, so skip it when there's nothing to do:
+ * then repeating a request (a retry on a bad connection) can't undo it.
+ */
+export async function setApprovalVote(
   db: Db,
   bookOptionId: string,
-  userId: string
+  userId: string,
+  voted: boolean
 ): Promise<void> {
+  const { data, error: readError } = await db
+    .from("votes")
+    .select("user_id")
+    .eq("book_option_id", bookOptionId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (readError) throw readError;
+  if ((data !== null) === voted) return;
+
   const { error } = await db.rpc("toggle_book_vote", {
     p_book_option_id: bookOptionId,
     p_user_id: userId,
@@ -283,7 +245,6 @@ export async function setVotingMethod(
   userId: string,
   method: VotingMethod
 ): Promise<void> {
-  if (!isVotingMethod(method)) throw new UserError("Invalid voting method");
   const { error } = await db.rpc("set_meeting_voting_method", {
     p_meeting_id: meetingId,
     p_user_id: userId,
@@ -293,23 +254,25 @@ export async function setVotingMethod(
 }
 
 /**
- * Replace a user's ranked ballot. Every option must belong to the meeting
- * and ranks must be 1..N; the database re-checks the structure atomically.
+ * Replace a user's ranked ballot: option ids, best first. Every option must
+ * belong to the meeting; the database re-checks the structure atomically.
  */
 export async function saveRankedBallot(
   db: Db,
   meetingId: string,
   userId: string,
-  rankings: readonly RankedVote[]
+  ranking: readonly string[]
 ): Promise<void> {
-  if (!Array.isArray(rankings)) throw new UserError("Invalid ballot");
-
   const { data: options, error: optionsError } = await db
     .from("book_options")
     .select("id")
     .eq("meeting_id", meetingId);
   if (optionsError) throw optionsError;
 
+  const rankings = ranking.map((bookOptionId, index) => ({
+    bookOptionId,
+    rank: index + 1,
+  }));
   const validation = validateRankedBallot(
     rankings,
     new Set(options.map((o) => o.id))

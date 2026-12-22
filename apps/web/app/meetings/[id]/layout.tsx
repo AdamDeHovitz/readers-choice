@@ -18,13 +18,13 @@ export default async function MeetingLayout({
   // The page redirects visitors who can't see this meeting.
   if (!viewer || !meeting) return children;
 
-  const clubId = meeting.bookClub.id;
-  const pendingJoinRequests = meeting.currentUserIsAdmin
+  const clubId = meeting.club.id;
+  const pendingJoinRequests = meeting.canManage
     ? await countPendingJoinRequests(viewer.db, clubId)
     : 0;
   return (
     <AppShell
-      title={meeting.bookClub.name}
+      title={meeting.club.name}
       back={{ href: `/book-clubs/${clubId}/schedule`, label: "Schedule" }}
       userName={viewer.name}
       isDemo={isDemoVisitor(viewer.userId)}

@@ -13,14 +13,11 @@ import {
   BookAvailabilityFallback,
 } from "@/components/libraries/book-availability";
 import { getMeetingPhase } from "@readers-choice/core/meeting-schedule";
+import { loadPageData } from "@/app/_operations/page-data";
 import { getMyLibraries } from "@/server/libraries";
-import { getMeetingDetails } from "@/server/meetings";
 import { getViewer } from "@/server/viewer";
-import {
-  calculateMeetingResults,
-  getUserRankedVotes,
-  getUserVotingPreference,
-} from "@/server/voting";
+import { getMeeting } from "@/server/operations/meetings";
+import { calculateMeetingResults } from "@/server/voting";
 
 export default async function MeetingPage({
   params,
@@ -32,11 +29,11 @@ export default async function MeetingPage({
     redirect("/login");
   }
 
-  const meeting = await getMeetingDetails(viewer, id);
-
-  if (!meeting) {
-    redirect("/dashboard");
-  }
+  const meeting = await loadPageData(
+    getMeeting,
+    { meetingId: id },
+    { onRefused: () => redirect("/dashboard") }
+  );
 
   const { nominationDeadline, votingDeadline } = meeting;
 
@@ -45,23 +42,20 @@ export default async function MeetingPage({
   const nominationsOpen = phase === "nominating";
   const votingOpen = phase === "voting";
 
-  // Fetch the user's ballot, libraries and (once closed) results in parallel
-  const [userVotingMethod, userRankedVotes, libraries, votingResults] =
-    await Promise.all([
-      getUserVotingPreference(viewer, id),
-      getUserRankedVotes(viewer, id),
-      votingOpen ? getMyLibraries(viewer) : [],
-      // Once voting closes, show results until an admin finalizes.
-      phase === "awaiting_finalization"
-        ? calculateMeetingResults(viewer.db, id, viewer.userId)
-        : null,
-    ]);
+  // Fetch the user's libraries and (once closed) results in parallel
+  const [libraries, votingResults] = await Promise.all([
+    votingOpen ? getMyLibraries(viewer) : [],
+    // Once voting closes, show results until an admin finalizes.
+    phase === "awaiting_finalization"
+      ? calculateMeetingResults(viewer.db, id, viewer.userId)
+      : null,
+  ]);
 
   // Library availability streams in per book, so slow lookups never hold up
   // the ballot. With no libraries chosen, each book offers to set them up.
   const availability: Record<string, ReactNode> | undefined = votingOpen
     ? Object.fromEntries(
-        meeting.bookOptions.map((option) => [
+        meeting.nominations.map((option) => [
           option.id,
           <Suspense key={option.id} fallback={<BookAvailabilityFallback />}>
             <BookAvailability
@@ -112,11 +106,11 @@ export default async function MeetingPage({
             </>
           }
           actions={
-            meeting.currentUserIsAdmin && (
+            meeting.canManage && (
               <div className="flex gap-2">
                 <EditMeetingDialog
                   meetingId={meeting.id}
-                  bookClubId={meeting.bookClub.id}
+                  bookClubId={meeting.club.id}
                   currentDate={meeting.meetingDate}
                   currentNominationDeadline={meeting.nominationDeadline || null}
                   currentVotingDeadline={meeting.votingDeadline || null}
@@ -126,7 +120,7 @@ export default async function MeetingPage({
                 />
                 <DeleteMeetingButton
                   meetingId={meeting.id}
-                  bookClubId={meeting.bookClub.id}
+                  bookClubId={meeting.club.id}
                   meetingName={meeting.theme?.name}
                 />
               </div>
@@ -151,14 +145,14 @@ export default async function MeetingPage({
         >
           <NominationForm
             meetingId={meeting.id}
-            existingNominations={meeting.bookOptions}
+            existingNominations={meeting.nominations}
           />
         </Section>
       )}
 
       {/* Book Options - Show during voting, after voting closes, or after finalized */}
       {(votingOpen || !nominationsOpen || meeting.isFinalized) &&
-        meeting.bookOptions.length > 0 && (
+        meeting.nominations.length > 0 && (
           <Section
             title={
               votingOpen
@@ -167,17 +161,17 @@ export default async function MeetingPage({
                   ? "Book options"
                   : "Voting results"
             }
-            description={`${meeting.bookOptions.length} ${meeting.bookOptions.length === 1 ? "book" : "books"}`}
+            description={`${meeting.nominations.length} ${meeting.nominations.length === 1 ? "book" : "books"}`}
           >
             <BookOptionsList
-              bookOptions={meeting.bookOptions}
+              bookOptions={meeting.nominations}
               isFinalized={meeting.isFinalized}
-              selectedBookId={meeting.selectedBookId}
-              currentUserIsAdmin={meeting.currentUserIsAdmin}
+              selectedBookId={meeting.selectedBook?.id ?? null}
+              currentUserIsAdmin={meeting.canManage}
               meetingId={meeting.id}
               isVotingOpen={votingOpen}
-              userVotingMethod={userVotingMethod}
-              userRankedVotes={userRankedVotes}
+              userVotingMethod={meeting.ballot.method}
+              userRanking={meeting.ballot.ranking}
               votingResults={votingResults}
               availability={availability}
             />

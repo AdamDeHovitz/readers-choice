@@ -5,7 +5,7 @@ import type {
   EliminationReason,
   TiebreakReason,
 } from "@readers-choice/core/voting-algorithm";
-import type { VotingResults } from "@/server/voting";
+import type { VotingResults } from "@readers-choice/contract/meetings";
 
 interface VotingResultsDisplayProps {
   results: VotingResults;
