@@ -29,6 +29,22 @@ export default function ClubsStack() {
       />
       <Stack.Screen name="clubs/[id]/members/[userId]" options={sheetOptions} />
       <Stack.Screen name="clubs/[id]/invite" options={sheetOptions} />
+      <Stack.Screen
+        name="clubs/[id]/rankings/index"
+        options={{ title: "Rankings" }}
+      />
+      <Stack.Screen
+        name="clubs/[id]/rankings/[bookId]"
+        options={sheetOptions}
+      />
+      <Stack.Screen
+        name="clubs/[id]/year-review/index"
+        options={{ title: "Year in review" }}
+      />
+      <Stack.Screen
+        name="clubs/[id]/year-review/[awardKey]"
+        options={sheetOptions}
+      />
       <Stack.Screen name="clubs/[id]/themes" options={{ title: "Themes" }} />
       <Stack.Screen name="join/[code]" options={sheetOptions} />
       <Stack.Screen name="meetings/[id]/index" options={{ title: "" }} />

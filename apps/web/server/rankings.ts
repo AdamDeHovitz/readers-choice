@@ -1,9 +1,12 @@
 import "server-only";
+import type {
+  BookReader,
+  ClubRanking,
+  ClubRankingBook,
+  YearBook,
+} from "@readers-choice/contract/rankings";
 import { validateYearRankings } from "@readers-choice/core/ballot-validation";
-import {
-  computeClubRanking,
-  type ClubRankingBook,
-} from "@readers-choice/core/club-ranking";
+import { computeClubRanking } from "@readers-choice/core/club-ranking";
 import { UserError } from "@readers-choice/core/user-error";
 import { getUtcYear, getUtcYearRange } from "@readers-choice/core/utc-year";
 import { isMember } from "./authz";
@@ -22,7 +25,7 @@ function finalizedPicks(db: Db, bookClubId: string, year?: number) {
     .from("meetings")
     .select(
       `meeting_date, selected_book_id,
-       books:books!meetings_selected_book_id_fkey (id, title, author, cover_url, description)`
+       books:books!meetings_selected_book_id_fkey (id, title, author, cover_url)`
     )
     .eq("book_club_id", bookClubId)
     .eq("is_finalized", true)
@@ -57,17 +60,6 @@ export async function getYearBookIds(
   const { data, error } = await finalizedPicks(db, bookClubId, year);
   if (error) throw error;
   return new Set(data.flatMap((m) => m.selected_book_id ?? []));
-}
-
-export interface YearBook {
-  id: string;
-  title: string;
-  author: string;
-  coverUrl: string | null;
-  description: string | null;
-  meetingDate: string;
-  /** null means the member marked it "not read" (or hasn't ranked it). */
-  rank: number | null;
 }
 
 /** The club's picks for a year with the viewer's ranks; ranked books first. */
@@ -106,7 +98,6 @@ export async function getYearBooks(
       title: book.title,
       author: book.author,
       coverUrl: book.cover_url,
-      description: book.description,
       meetingDate,
       rank: rankByBook.get(book.id) ?? null,
     }))
@@ -123,22 +114,7 @@ function byRankNullsLast(
   return a.rank - b.rank;
 }
 
-export interface GlobalRankingBook extends ClubRankingBook {
-  title: string;
-  author: string;
-  coverUrl: string | null;
-}
-
-export interface GlobalRankings {
-  /** Best first. */
-  placed: GlobalRankingBook[];
-  /** Books read by too few members to place. */
-  tooFewReaders: GlobalRankingBook[];
-  /** Members who ranked at least one book. */
-  members: number;
-  /** Readers a book needs to be placed. */
-  minReaders: number;
-}
+export type GlobalRankings = Omit<ClubRanking, "year" | "years">;
 
 /**
  * The club's ranking for a year (see `computeClubRanking`): each member's
@@ -170,7 +146,9 @@ export async function getGlobalRankings(
   const booksById = new Map(scored.map((r) => [r.bookId, r.book]));
   const ranking = computeClubRanking(scored);
 
-  const withBook = (result: ClubRankingBook): GlobalRankingBook => {
+  const withBook = (
+    result: (typeof ranking.placed)[number]
+  ): ClubRankingBook => {
     const book = booksById.get(result.bookId);
     return {
       ...result,
@@ -205,20 +183,13 @@ export async function getYearsWithRankings(
   return [...new Set(data.map((r) => r.year))].sort((a, b) => b - a);
 }
 
-export interface IndividualRanking {
-  userId: string;
-  userName: string;
-  userImage: string | null;
-  rank: number | null;
-}
-
 /** How each member ranked one book in a year, best rank first. */
 export async function getIndividualBookRankings(
   { db, userId }: Viewer,
   bookClubId: string,
   bookId: string,
   year: number
-): Promise<IndividualRanking[]> {
+): Promise<BookReader[]> {
   if (!(await isMember(db, bookClubId, userId))) return [];
 
   const { data, error } = await db
@@ -232,12 +203,12 @@ export async function getIndividualBookRankings(
 
   return data
     .flatMap(({ user_id, rank, users }) =>
-      user_id
+      user_id && rank !== null
         ? [
             {
               userId: user_id,
-              userName: users?.name || "Unknown User",
-              userImage: users?.avatar_url || null,
+              name: users?.name || "Unknown User",
+              avatarUrl: users?.avatar_url || null,
               rank,
             },
           ]
@@ -247,29 +218,23 @@ export async function getIndividualBookRankings(
 }
 
 /**
- * Replace a user's rankings for a year in one transaction. Ranks must be
- * exactly 1..N, a book can't be both ranked and unread, and every book must
- * be one of the club's finalized picks that (UTC) year.
+ * Replace a user's rankings for a year in one transaction. A book can't be
+ * both ranked and unread, and every book must be one of the club's finalized
+ * picks that (UTC) year.
  */
 export async function saveYearRankings(
   db: Db,
   userId: string,
   bookClubId: string,
   year: number,
-  rankedBooks: readonly { bookId: string; rank: number }[],
-  unreadBooks: readonly string[]
+  /** Book ids, favorite first. */
+  ranking: readonly string[],
+  notRead: readonly string[]
 ): Promise<void> {
-  if (
-    !Number.isInteger(year) ||
-    !Array.isArray(rankedBooks) ||
-    !Array.isArray(unreadBooks)
-  ) {
-    throw new UserError("Invalid rankings");
-  }
-
+  const ranked = ranking.map((bookId, index) => ({ bookId, rank: index + 1 }));
   const validation = validateYearRankings(
-    rankedBooks,
-    unreadBooks,
+    ranked,
+    notRead,
     await getYearBookIds(db, bookClubId, year)
   );
   if (!validation.ok) throw new UserError(validation.error);
@@ -278,8 +243,8 @@ export async function saveYearRankings(
     p_user_id: userId,
     p_book_club_id: bookClubId,
     p_year: year,
-    p_ranked: rankedBooks.map((rb) => ({ book_id: rb.bookId, rank: rb.rank })),
-    p_unread: [...unreadBooks],
+    p_ranked: ranked.map((r) => ({ book_id: r.bookId, rank: r.rank })),
+    p_unread: [...notRead],
   });
   throwIfDbError(error);
 }

@@ -32,6 +32,11 @@ export const keys = {
   /** The themes a member hasn't answered; stale whenever `clubThemes` is. */
   clubThemeDeck: (clubId: string) =>
     ["club", clubId, "themes", "deck"] as const,
+  /** A club's yearly book rankings: each member's own, and everyone's combined. */
+  clubRankings: (clubId: string) => ["club", clubId, "rankings"] as const,
+  /** One view of them, for one year ("latest" when the client didn't say). */
+  clubRankingsView: (clubId: string, view: string, year?: number) =>
+    ["club", clubId, "rankings", view, String(year ?? "latest")] as const,
   /** A club's year in review for one year. */
   clubYearReview: (clubId: string, year: number) =>
     ["club", clubId, "yearReview", String(year)] as const,

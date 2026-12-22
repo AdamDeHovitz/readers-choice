@@ -13,6 +13,7 @@ import {
   UP_NEXT_ACTIONS,
 } from "@readers-choice/core/meeting-schedule";
 import { themesWaiting } from "@readers-choice/core/theme-deck";
+import { defaultYearReviewYear } from "@readers-choice/core/year-review/season";
 import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { LinkRow } from "@/components/link-row";
@@ -102,6 +103,18 @@ export default function ClubHome() {
                 icon="sparkles-outline"
                 label="Themes"
                 detail={waiting ?? "Suggest themes and see the top ones"}
+              />
+              <LinkRow
+                href={{ pathname: "/clubs/[id]/rankings", params: { id } }}
+                icon="trophy-outline"
+                label="Rankings"
+                detail="Rank the year's books, and see the club's favorites"
+              />
+              <LinkRow
+                href={{ pathname: "/clubs/[id]/year-review", params: { id } }}
+                icon="gift-outline"
+                label="Year in review"
+                detail={`The club's ${defaultYearReviewYear()} awards`}
               />
               <LinkRow
                 href={{ pathname: "/clubs/[id]/members", params: { id } }}

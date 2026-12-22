@@ -6,6 +6,8 @@ import {
   defaultYearReviewYear,
   yearReviewBlocker,
 } from "@readers-choice/core/year-review/season";
+import { arrangeAwards } from "@readers-choice/core/year-review/display";
+import { parseYear } from "@/lib/parse-year";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getYearReview } from "@/server/operations/year-review";
 import { RankingsHeader } from "@/components/rankings/rankings-header";
@@ -30,11 +32,7 @@ export default async function YearReviewPage({
     params,
     searchParams,
   ]);
-  const requested = Number(yearParam);
-  const year =
-    Number.isInteger(requested) && requested >= 2000 && requested <= 2200
-      ? requested
-      : defaultYearReviewYear();
+  const year = parseYear(yearParam) ?? defaultYearReviewYear();
 
   // This year opens in November; future years never. Fall back to the
   // default year, which is always open.
@@ -48,23 +46,7 @@ export default async function YearReviewPage({
     { onRefused: () => redirect(`/book-clubs/${bookClubId}`) }
   );
 
-  // The Year in Numbers leads, in the hero; then members, then books.
-  const numbers = review.awards.find((a) => a.kind === "club");
-  const rest = review.awards.filter((a) => a.kind !== "club");
-  const ready = rest.filter((a) => a.outcome.status === "ready");
-  const waiting = rest.filter((a) => a.outcome.status !== "ready");
-  const sections = [
-    {
-      title: "Members",
-      description: "Who nominated, voted and showed up.",
-      awards: ready.filter((a) => a.kind === "member"),
-    },
-    {
-      title: "Books",
-      description: "What we read, and how the votes went.",
-      awards: ready.filter((a) => a.kind === "book"),
-    },
-  ].filter((section) => section.awards.length > 0);
+  const { numbers, sections } = arrangeAwards(review.awards);
   const card = (award: (typeof review.awards)[number]) => (
     <AwardCard
       key={award.key}
@@ -143,16 +125,6 @@ export default async function YearReviewPage({
             ))}
           </div>
         </>
-      )}
-
-      {waiting.length > 0 && (
-        <Section
-          className="mt-10"
-          title="Waiting for more data"
-          description="Members won't see these until there's enough data."
-        >
-          <div className="space-y-4">{waiting.map(card)}</div>
-        </Section>
       )}
     </>
   );

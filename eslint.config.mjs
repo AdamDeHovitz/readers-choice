@@ -157,7 +157,6 @@ export default defineConfig([
       "**/*.test.ts",
       "apps/web/app/actions/calendar.ts",
       "apps/web/app/actions/libraries.ts",
-      "apps/web/app/actions/rankings.ts",
     ],
     rules: {
       "@typescript-eslint/no-restricted-imports": [

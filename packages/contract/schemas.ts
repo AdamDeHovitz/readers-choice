@@ -3,6 +3,9 @@ import { z } from "zod";
 /** A row id (Postgres uuid). Malformed ids fail here, not in the database. */
 export const rowId = z.guid("Invalid id");
 
+/** A calendar year (UTC). */
+export const year = z.number().int().min(2000).max(2200);
+
 /** A book as both apps show it. */
 export const book = z.object({
   id: z.string(),

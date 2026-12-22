@@ -1,6 +1,6 @@
 import { RankingInterface } from "./ranking-interface";
 import { EmptyState } from "@/components/ui/empty-state";
-import type { YearBook } from "@/server/rankings";
+import type { YearBook } from "@readers-choice/contract/rankings";
 
 interface RankingsContainerProps {
   bookClubId: string;

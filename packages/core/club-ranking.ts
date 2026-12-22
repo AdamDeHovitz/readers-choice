@@ -17,6 +17,16 @@
 
 export const MIN_READERS = 2;
 
+/** How the ranking works, for people. */
+export function explainClubRanking(minReaders: number): string {
+  return `Each member's ranking gives their favorite book a score near 100 and their least favorite a score near 0. A book a member didn't read counts as a neutral 50 from them. A book's score is the average across all members who ranked, so a book isn't helped or hurt by how many people read it, and each member counts the same however many books they ranked. Books need at least ${minReaders} ${minReaders === 1 ? "reader" : "readers"} to get a place.`;
+}
+
+/** A book's score out of 100, as shown. */
+export function clubScore({ score }: { score: number }): number {
+  return Math.round(score * 100);
+}
+
 export interface PersonalRankingRow {
   userId: string;
   bookId: string;
