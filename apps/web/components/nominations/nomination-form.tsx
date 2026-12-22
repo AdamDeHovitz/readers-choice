@@ -7,6 +7,7 @@ import { BookCard } from "@/components/books/book-card";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { nominateBook } from "@/app/actions/meetings";
+import { isSameBook } from "@readers-choice/core/book-meta";
 import { useAction } from "@/hooks/use-action";
 import type { FoundBook } from "@readers-choice/contract/schemas";
 import type { Nomination } from "@readers-choice/contract/meetings";
@@ -51,11 +52,7 @@ export function NominationForm({
 
   // Another work with the same title and author counts as the same book.
   function alreadyNominated(book: FoundBook) {
-    return existingNominations.some(
-      (nom) =>
-        nom.book.title.toLowerCase() === book.title.toLowerCase() &&
-        nom.book.author.toLowerCase() === book.author.toLowerCase()
-    )
+    return existingNominations.some((nom) => isSameBook(nom.book, book))
       ? "Already nominated"
       : null;
   }

@@ -1,5 +1,6 @@
 import {
   hashKey,
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -50,7 +51,13 @@ async function run<C extends OperationContract>(
  */
 export function useOperationQuery<C extends OperationContract>(
   contract: C,
-  input: InputOf<C>
+  input: InputOf<C>,
+  options: {
+    /** False waits, e.g. for something to search for. */
+    enabled?: boolean;
+    /** Show the last input's answer while a new one loads. */
+    keepPrevious?: boolean;
+  } = {}
 ) {
   const queryClient = useQueryClient();
   const queryKey = queryKeyFor(contract, input);
@@ -66,6 +73,8 @@ export function useOperationQuery<C extends OperationContract>(
   return useQuery<OutputOf<C>, OperationError>({
     queryKey,
     queryFn: async () => (await run(contract, input)).data,
+    enabled: options.enabled,
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
   });
 }
 
@@ -94,6 +103,7 @@ export function useOperationMutation<
         queryKey: queryKeyFor(optimistic.query, optimistic.queryInput),
         update: optimistic.update,
         undo: optimistic.undo,
+        serial: optimistic.serial,
       }
     )
   );

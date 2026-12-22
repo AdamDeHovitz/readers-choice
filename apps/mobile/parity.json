@@ -1,18 +1,5 @@
 {
   "missing": {
-    "meetings.logPast": "Needs book search in the app",
-    "meetings.update": "Needs the meeting screen (#75)",
-    "meetings.delete": "Needs the meeting screen (#75)",
-    "meetings.updateBookOption": "Needs the meeting screen (#75)",
-    "meetings.finalize": "Needs the meeting screen (#75)",
-    "action meeting-voting.voteForBook": "Needs the meeting screen (#75)",
-    "action meeting-voting.setVotingMethod": "Needs the meeting screen (#75)",
-    "action meeting-voting.saveRankedVotes": "Needs the meeting screen (#75)",
-    "action meeting-voting.getMeetingResults": "Needs the meeting screen (#75)",
-    "action nominations.nominateBook": "Needs the meeting screen and book search (#75)",
-    "action nominations.updateNominationNote": "Needs the meeting screen (#75)",
-    "action books.searchBooks": "Not an operation yet; nominating and logging past meetings need it",
-    "page /meetings/[id]": "The meeting screen: nominate, vote, results (#75)",
     "invites.join": "Needs invite links that open the app",
     "page /join/[code]": "Needs invite links that open the app",
     "clubs.setMemberAdmin": "Needs a members screen",
@@ -66,6 +53,7 @@
     "page /book-clubs/[id]/schedule": "(app)/(clubs)/clubs/[id]/schedule.tsx",
     "page /book-clubs/[id]/themes": "(app)/(clubs)/clubs/[id]/themes.tsx",
     "page /browse": "(app)/browse/index.tsx",
-    "page /settings": "(app)/settings/index.tsx"
+    "page /settings": "(app)/settings/index.tsx",
+    "page /meetings/[id]": "(app)/(clubs)/meetings/[id]/index.tsx"
   }
 }

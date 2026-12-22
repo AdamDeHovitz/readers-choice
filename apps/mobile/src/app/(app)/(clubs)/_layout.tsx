@@ -19,7 +19,29 @@ export default function ClubsStack() {
         name="clubs/[id]/schedule-meeting"
         options={{ title: "Schedule a meeting", presentation: "modal" }}
       />
+      <Stack.Screen
+        name="clubs/[id]/log-past-meeting"
+        options={{ title: "Log a past meeting", presentation: "modal" }}
+      />
       <Stack.Screen name="clubs/[id]/themes" options={{ title: "Themes" }} />
+      <Stack.Screen name="meetings/[id]/index" options={{ title: "" }} />
+      <Stack.Screen
+        name="meetings/[id]/nominate"
+        options={{ title: "Nominate a book", presentation: "modal" }}
+      />
+      <Stack.Screen
+        name="meetings/[id]/edit"
+        options={{ title: "Edit meeting", presentation: "modal" }}
+      />
+      <Stack.Screen
+        name="meetings/[id]/results"
+        options={{ title: "Voting results" }}
+      />
+      <Stack.Screen name="meetings/[id]/pick" options={sheetOptions} />
+      <Stack.Screen
+        name="meetings/[id]/books/[bookOptionId]"
+        options={sheetOptions}
+      />
     </Stack>
   );
 }

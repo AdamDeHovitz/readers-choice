@@ -22,6 +22,11 @@ export interface OptimisticUpdate<Data, Input> {
   update: (data: Data, input: Input) => Data;
   /** Reverses `update` alone, leaving other writes still under way in place. */
   undo: (data: Data, input: Input) => Data;
+  /**
+   * Send these writes one at a time. For writes that replace everything (a
+   * whole ranking), so an earlier one can't land last and win.
+   */
+  serial?: boolean;
 }
 
 /**
@@ -51,6 +56,10 @@ export function operationMutationOptions<C extends OperationContract, Data>(
 
   return {
     mutationKey,
+    scope:
+      optimistic?.serial && mutationKey
+        ? { id: JSON.stringify(mutationKey) }
+        : undefined,
     mutationFn: async (input) => {
       const { data, invalidate } = await run(contract, input);
       if (isLast()) {
