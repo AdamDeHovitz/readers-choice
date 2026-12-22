@@ -74,14 +74,17 @@ class AppTestCase: XCTestCase {
     type("password123", into: password)
     password.typeText("\n")
     expect("My clubs")
-    declineSavingPassword()
+    declineSavingPassword(timeout: 4) // it shows up a moment after sign-in
   }
 
   /// iOS offers to save the password, over the app.
-  private func declineSavingPassword() {
+  private func declineSavingPassword(timeout: TimeInterval = 1) {
     for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
       let decline = owner.buttons["Not Now"]
-      if decline.waitForExistence(timeout: 1) { decline.tap() }
+      if decline.waitForExistence(timeout: timeout) {
+        decline.tap()
+        break
+      }
     }
   }
 

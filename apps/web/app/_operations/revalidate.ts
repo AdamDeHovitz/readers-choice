@@ -30,7 +30,8 @@ export function pathsFor(key: InvalidationKey): string[] {
           // The club home and schedule, and the meeting pages.
           return [`/book-clubs/${key[1]}`, "/meetings"];
         case "themes":
-          return [`/book-clubs/${key[1]}/themes`];
+          // The club home says how many themes are waiting for an answer.
+          return [`/book-clubs/${key[1]}`];
         case "yearReview":
           return [`/book-clubs/${key[1]}/year-review`];
       }

@@ -9,10 +9,12 @@ import { loadPageData } from "@/app/_operations/page-data";
 import { getBookClubDetails, type BookClubDetails } from "@/server/clubs";
 import { getViewerJoinRequest } from "@/server/join-requests";
 import { listClubMeetings } from "@/server/operations/meetings";
+import { getThemeDeck } from "@/server/operations/themes";
 import { getViewer, type Viewer } from "@/server/viewer";
 import { BookDisplay } from "@/components/book-clubs/book-display";
 import { JoinClubPanel } from "@/components/book-clubs/join-club-panel";
 import { UpNextCard } from "@/components/book-clubs/up-next-card";
+import { ThemesWaitingLink } from "@/components/themes/themes-waiting-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -50,12 +52,12 @@ export default async function BookClubPage({
     );
   }
 
-  const { meetings } = await loadPageData(
-    listClubMeetings,
-    { bookClubId: id },
-    // Only if membership ended between the two reads: show the join prompt.
-    { onRefused: () => redirect(`/book-clubs/${id}`) }
-  );
+  // Only if membership ended between the two reads: show the join prompt.
+  const onRefused = () => redirect(`/book-clubs/${id}`);
+  const [{ meetings }, { cards }] = await Promise.all([
+    loadPageData(listClubMeetings, { bookClubId: id }, { onRefused }),
+    loadPageData(getThemeDeck, { bookClubId: id }, { onRefused }),
+  ]);
   const now = new Date();
   const upcomingMeeting = pickUpcomingMeeting(meetings, now);
   const featured = pickFeaturedMeeting(
@@ -67,6 +69,7 @@ export default async function BookClubPage({
     <div className="space-y-8">
       <h1 className="sr-only">{bookClub.name}</h1>
       <UpNextCard bookClubId={id} meeting={upcomingMeeting} />
+      <ThemesWaitingLink bookClubId={id} cards={cards} />
       {featured && (
         <BookDisplay meeting={featured.meeting} label={featured.label} />
       )}

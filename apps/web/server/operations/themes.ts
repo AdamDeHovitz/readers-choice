@@ -1,10 +1,12 @@
 import "server-only";
 import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/themes";
-import { themeDeletionBlocker } from "@readers-choice/core/themes";
+import { themeDeck } from "@readers-choice/core/theme-deck";
+import { isClubTheme, themeDeletionBlocker } from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
 import { requireMember } from "../authz";
 import { implement } from "../operation";
+import { starterThemes } from "../starter-themes";
 import * as themes from "../themes";
 
 export const suggestTheme = implement(
@@ -45,6 +47,37 @@ export const toggleThemeUpvote = implement(
   }
 );
 
+export const setThemeVote = implement(
+  contract.setThemeVote,
+  "Failed to save your answer",
+  async (ctx, { bookClubId, theme, vote }) => {
+    await requireMember(
+      ctx.db,
+      bookClubId,
+      ctx.userId,
+      "You must be a member to vote on themes"
+    );
+    const themeId = await themes.resolveTheme(ctx.db, bookClubId, theme, {
+      create: vote !== null,
+    });
+    if (themeId) {
+      await themes.setThemeVote(ctx.db, themeId, ctx.userId, vote);
+    }
+    ctx.invalidate(keys.clubThemes(bookClubId));
+    return { vote };
+  }
+);
+
+export const getThemeDeck = implement(
+  contract.getThemeDeck,
+  "Failed to load themes",
+  async (ctx, { bookClubId }) => {
+    await requireMember(ctx.db, bookClubId, ctx.userId);
+    const list = await themes.getBookClubThemes(ctx, bookClubId);
+    return { cards: themeDeck(list, starterThemes) };
+  }
+);
+
 /** Delete an unused theme (its submitter or a club admin only). */
 export const deleteTheme = implement(
   contract.deleteTheme,
@@ -75,12 +108,13 @@ export const listThemes = implement(
     const member = { userId: ctx.userId, isAdmin: membership.isAdmin };
     const list = await themes.getBookClubThemes(ctx, bookClubId);
     return {
-      themes: list.map((theme) => ({
+      themes: list.filter(isClubTheme).map((theme) => ({
         ...theme,
         canDelete:
           themeDeletionBlocker(
             {
               submittedBy: theme.submittedBy?.id ?? null,
+              isStarter: theme.isStarter,
               timesUsed: theme.timesUsed,
             },
             member

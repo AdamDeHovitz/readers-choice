@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { queryClient } from "@/api/query-client";
 import { sessions, useSession } from "@/auth";
@@ -29,25 +30,27 @@ export default function RootLayout() {
   const signedIn = session.status === "signedIn";
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style="dark" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
-          {/* Signed-out and signed-in screens never mix: each group is only
+    <GestureHandlerRootView>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <StatusBar style="dark" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            {/* Signed-out and signed-in screens never mix: each group is only
             reachable while its guard holds. */}
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="(auth)/sign-in" />
-          </Stack.Protected>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen name="(app)" />
-          </Stack.Protected>
-        </Stack>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="(auth)/sign-in" />
+            </Stack.Protected>
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen name="(app)" />
+            </Stack.Protected>
+          </Stack>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

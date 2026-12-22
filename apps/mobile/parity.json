@@ -38,6 +38,7 @@
     "route /api/auth/register": "Needs a create-account form on the sign-in screen"
   },
   "webOnly": {
+    "themes.toggleUpvote": "Replaced by themes.setVote; kept for installed apps that still call it",
     "clubs.delete": "Site moderation, for super admins only",
     "connectedApps.list": "Managing AI apps' access belongs with their web sign-in",
     "connectedApps.revoke": "Managing AI apps' access belongs with their web sign-in",
