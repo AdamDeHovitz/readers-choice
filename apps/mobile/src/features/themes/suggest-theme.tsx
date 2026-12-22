@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { suggestTheme } from "@readers-choice/contract/themes";
-import { THEME_PITCH_MAX_LENGTH } from "@readers-choice/core/themes";
+import {
+  THEME_PITCH_COUNTER_AT,
+  THEME_PITCH_MAX_LENGTH,
+} from "@readers-choice/core/themes";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
@@ -14,6 +17,8 @@ export function SuggestTheme({ bookClubId }: { bookClubId: string }) {
   const [name, setName] = useState("");
   const [pitch, setPitch] = useState("");
   const suggest = useOperationMutation(suggestTheme);
+
+  const remaining = THEME_PITCH_MAX_LENGTH - pitch.length;
 
   function close() {
     setOpen(false);
@@ -37,7 +42,11 @@ export function SuggestTheme({ bookClubId }: { bookClubId: string }) {
       />
       <TextField
         label="Your pitch"
-        hint="(optional)"
+        hint={
+          remaining <= THEME_PITCH_COUNTER_AT
+            ? `${remaining} left`
+            : "(optional)"
+        }
         placeholder="Why should the club read this? Name a book or two that would fit."
         value={pitch}
         onChangeText={setPitch}

@@ -11,6 +11,10 @@ import type {
 } from "@readers-choice/contract/operation";
 import { sessions } from "@/auth";
 import { OperationError } from "./operation-error";
+import {
+  operationMutationOptions,
+  type OptimisticUpdate,
+} from "./operation-mutation";
 
 /**
  * The cache key for a query: its contract's `cacheKey`, the same key the
@@ -47,57 +51,32 @@ export function useOperationQuery<C extends OperationContract>(
   });
 }
 
-/** A change to one cached query, shown before the server confirms a write. */
-export interface OptimisticUpdate<Q extends OperationContract, Input> {
-  query: Q;
-  queryInput: InputOf<Q>;
-  update: (data: OutputOf<Q>, input: Input) => OutputOf<Q>;
-}
-
 /**
- * Call a mutation operation. On success, refetches every query whose key
- * starts with one the server reported stale. With `optimistic`, the cached
- * query changes at once, and goes back to the server's version on failure.
+ * Call a mutation operation; the screens it makes stale refetch on success.
+ * With `optimistic`, one cached query changes at once, and changes back if
+ * the write fails (see ./operation-mutation).
  */
 export function useOperationMutation<
   C extends OperationContract,
   Q extends OperationContract = OperationContract,
->(contract: C, optimistic?: OptimisticUpdate<Q, InputOf<C>>) {
+>(
+  contract: C,
+  optimistic?: Omit<OptimisticUpdate<OutputOf<Q>, InputOf<C>>, "queryKey"> & {
+    query: Q;
+    queryInput: InputOf<Q>;
+  }
+) {
   const queryClient = useQueryClient();
-  const optimisticKey =
-    optimistic && queryKeyFor(optimistic.query, optimistic.queryInput);
-  return useMutation<
-    OutputOf<C>,
-    OperationError,
-    InputOf<C>,
-    OutputOf<Q> | undefined
-  >({
-    onMutate: async (input) => {
-      if (!optimistic || !optimisticKey) return undefined;
-      // A refetch already under way would overwrite the change.
-      await queryClient.cancelQueries({ queryKey: optimisticKey });
-      const before = queryClient.getQueryData<OutputOf<Q>>(optimisticKey);
-      if (before !== undefined) {
-        queryClient.setQueryData(
-          optimisticKey,
-          optimistic.update(before, input)
-        );
+  return useMutation(
+    operationMutationOptions<C, OutputOf<Q>>(
+      queryClient,
+      run,
+      contract,
+      optimistic && {
+        queryKey: queryKeyFor(optimistic.query, optimistic.queryInput),
+        update: optimistic.update,
+        undo: optimistic.undo,
       }
-      return before;
-    },
-    onError: (_error, _input, before) => {
-      if (!optimisticKey || before === undefined) return;
-      queryClient.setQueryData(optimisticKey, before);
-      void queryClient.invalidateQueries({ queryKey: optimisticKey });
-    },
-    mutationFn: async (input) => {
-      const response = await run(contract, input);
-      await Promise.all(
-        response.invalidate.map((key) =>
-          queryClient.invalidateQueries({ queryKey: [...key] })
-        )
-      );
-      return response.data;
-    },
-  });
+    )
+  );
 }

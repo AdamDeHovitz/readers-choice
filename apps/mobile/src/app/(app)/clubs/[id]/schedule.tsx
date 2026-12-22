@@ -51,16 +51,17 @@ export default function ClubSchedule() {
       )}
       refreshControl={refreshControl}
       ListHeaderComponent={
-        query.data ? (
-          <Text muted style={styles.count}>
-            {meetings.length} {meetings.length === 1 ? "meeting" : "meetings"}
-          </Text>
-        ) : undefined
+        <>
+          <QueryStatus query={query} loading="Loading the schedule…" />
+          {query.data && (
+            <Text muted style={styles.count}>
+              {meetings.length} {meetings.length === 1 ? "meeting" : "meetings"}
+            </Text>
+          )}
+        </>
       }
       ListEmptyComponent={
-        !query.data ? (
-          <QueryStatus query={query} loading="Loading the schedule…" />
-        ) : (
+        query.data && (
           <EmptyState
             title="No meetings yet"
             description="Scheduled meetings will show up here."

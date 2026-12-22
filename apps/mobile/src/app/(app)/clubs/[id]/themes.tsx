@@ -35,9 +35,8 @@ export default function ClubThemes() {
       automaticallyAdjustKeyboardInsets
       refreshControl={refreshControl}
     >
-      {!query.data ? (
-        <QueryStatus query={query} loading="Loading themes…" />
-      ) : (
+      <QueryStatus query={query} loading="Loading themes…" />
+      {query.data && (
         <>
           <SuggestTheme bookClubId={id} />
           <Section

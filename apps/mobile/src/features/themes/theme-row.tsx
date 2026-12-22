@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from "react-native";
+import type { OutputOf } from "@readers-choice/contract/operation";
 import {
   deleteTheme,
   listThemes,
@@ -12,6 +13,11 @@ import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
 import { colors, palette, radius, space } from "@/theme";
+
+const toggle = (
+  data: OutputOf<typeof listThemes>,
+  { themeId }: { themeId: string }
+) => ({ themes: withUpvoteToggled(data.themes, themeId) });
 
 /**
  * One theme up for a vote: the upvote toggle, its pitch, and delete where
@@ -33,9 +39,8 @@ export function ThemeRow({
   const upvote = useOperationMutation(toggleThemeUpvote, {
     query: listThemes,
     queryInput: { bookClubId },
-    update: (data, { themeId }) => ({
-      themes: withUpvoteToggled(data.themes, themeId),
-    }),
+    update: toggle,
+    undo: toggle,
   });
   const remove = useOperationMutation(deleteTheme);
   const busy = upvote.isPending || remove.isPending;

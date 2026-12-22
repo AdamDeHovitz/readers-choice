@@ -11,7 +11,7 @@ export function TextField({
   ...props
 }: TextInputProps & {
   label: string;
-  /** Muted text beside the label, e.g. "optional". */
+  /** Muted text beside the label, e.g. "(optional)". */
   hint?: string;
 }) {
   const id = useId();
@@ -19,7 +19,12 @@ export function TextField({
     <View style={styles.field}>
       <Text variant="bodyBold" nativeID={id}>
         {label}
-        {hint && <Text muted> {hint}</Text>}
+        {hint && (
+          <Text muted accessibilityLiveRegion="polite">
+            {" "}
+            {hint}
+          </Text>
+        )}
       </Text>
       <TextInput
         accessibilityLabel={label}

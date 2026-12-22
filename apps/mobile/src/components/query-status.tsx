@@ -8,7 +8,11 @@ import { Text } from "./text";
 
 type Query = UseQueryResult<unknown, OperationError>;
 
-/** What a screen shows instead of its content until its query has data. */
+/**
+ * How a screen's query is doing: loading, or failed with a way to retry.
+ * Nothing once it has data, except when a refresh fails: the content stays,
+ * under the error.
+ */
 export function QueryStatus({
   query,
   loading,
@@ -17,11 +21,12 @@ export function QueryStatus({
   /** e.g. "Loading themes…" */
   loading: string;
 }) {
-  if (query.isError) {
+  if (query.isError && !query.isFetching) {
     return (
       <QueryError error={query.error} retry={() => void query.refetch()} />
     );
   }
+  if (query.data !== undefined) return null;
   return (
     <Text muted accessibilityLiveRegion="polite">
       {loading}

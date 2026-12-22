@@ -39,9 +39,8 @@ export default function ClubHome() {
         contentContainerStyle={styles.content}
         refreshControl={refreshControl}
       >
-        {!data ? (
-          <QueryStatus query={query} loading="Loading the club…" />
-        ) : (
+        <QueryStatus query={query} loading="Loading the club…" />
+        {data && (
           <>
             <UpNextCard
               meeting={upcoming}

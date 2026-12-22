@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { PlusIcon } from "lucide-react";
-import { THEME_PITCH_MAX_LENGTH } from "@readers-choice/core/themes";
+import {
+  THEME_PITCH_COUNTER_AT,
+  THEME_PITCH_MAX_LENGTH,
+} from "@readers-choice/core/themes";
 import { suggestTheme } from "@/app/actions/themes";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,9 +27,6 @@ import { cn } from "@/lib/utils";
 interface SuggestThemeDialogProps {
   bookClubId: string;
 }
-
-/** Show the pitch's character count once it gets this close to the limit. */
-const COUNTER_THRESHOLD = 60;
 
 export function SuggestThemeDialog({ bookClubId }: SuggestThemeDialogProps) {
   const [open, setOpen] = useState(false);
@@ -103,7 +103,7 @@ export function SuggestThemeDialog({ bookClubId }: SuggestThemeDialogProps) {
                   (optional)
                 </span>
               </Label>
-              {remaining <= COUNTER_THRESHOLD && (
+              {remaining <= THEME_PITCH_COUNTER_AT && (
                 <span
                   aria-live="polite"
                   className={cn(

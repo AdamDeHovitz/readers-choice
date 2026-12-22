@@ -32,12 +32,11 @@ export default function MyClubs() {
               My clubs
             </Text>
             <Text muted>Welcome back, {firstName}.</Text>
+            <QueryStatus query={clubs} loading="Loading your clubs…" />
           </View>
         }
         ListEmptyComponent={
-          !clubs.data ? (
-            <QueryStatus query={clubs} loading="Loading your clubs…" />
-          ) : (
+          clubs.data && (
             <EmptyState
               title="No book clubs yet"
               description="Ask a club admin for an invite link, or start a club on the website."

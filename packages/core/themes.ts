@@ -1,6 +1,9 @@
 /** The longest pitch a theme can carry: a sentence or two, not an essay. */
 export const THEME_PITCH_MAX_LENGTH = 280;
 
+/** Show how many characters a pitch has left once it gets this close to the limit. */
+export const THEME_PITCH_COUNTER_AT = 60;
+
 /**
  * Why a member can't delete a theme, or null if they can. The delete
  * operation enforces it, and the themes list uses it to show the button
