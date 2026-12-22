@@ -16,5 +16,5 @@
       "env": { "EXPO_PUBLIC_API_URL": "https://readers-choice.dehovitz.com" }
     }
   },
-  "submit": { "production": {} }
+  "submit": { "production": { "ios": { "ascAppId": "6848434359" } } }
 }
