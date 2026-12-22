@@ -16,12 +16,19 @@ export const listMyClubs = implement(
   async (ctx) => ({ clubs: await clubs.getMyBookClubs(ctx) })
 );
 
+/** Browse, for the app. The website's page reads the same list itself: it also works signed out, and shows super admins every club. */
+export const browseClubs = implement(
+  contract.browseClubs,
+  "Failed to load clubs",
+  async (ctx) => ({ clubs: await clubs.getBrowsableBookClubs(ctx) })
+);
+
 export const createClub = implement(
   contract.createClub,
   "Failed to create book club",
   async (ctx, input) => {
     const bookClubId = await clubs.createBookClub(ctx.db, input, ctx.userId);
-    ctx.invalidate(keys.myClubs());
+    ctx.invalidate(keys.myClubs(), keys.clubDirectory());
     return { bookClubId };
   }
 );

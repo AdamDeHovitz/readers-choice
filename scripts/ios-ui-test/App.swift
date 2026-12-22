@@ -16,7 +16,9 @@ class AppTestCase: XCTestCase {
   /// Wait for an element, then tap it.
   func tap(_ label: String) {
     expect(label)
-    // A closing sheet or keyboard can still cover it, and swallow the tap.
+    // A closing sheet or keyboard can still cover it, and swallow the tap. So
+    // can iOS's offer to save the password, which shows up late.
+    for _ in 0..<10 where !element(label).isHittable { declineSavingPassword() }
     wait(element(label), "hittable == true", "\"\(label)\" is covered")
     element(label).tap()
   }
@@ -26,8 +28,15 @@ class AppTestCase: XCTestCase {
     wait(field, "hittable == true", "\(field) is covered")
     field.tap()
     wait(field, "hasKeyboardFocus == true", "\(field) has no focus")
-    field.typeText(text)
-    let typed = (field.value as? String)?.count
+    var typed: Int?
+    for _ in 0..<3 {
+      field.typeText(text)
+      typed = (field.value as? String)?.count
+      if typed == text.count { break }
+      // Lost some: clear it and try again.
+      let delete = XCUIKeyboardKey.delete.rawValue
+      field.typeText(String(repeating: delete, count: text.count))
+    }
     XCTAssertEqual(typed, text.count, "Keystrokes lost in \(field)")
   }
 
@@ -41,10 +50,23 @@ class AppTestCase: XCTestCase {
     XCTAssertTrue(element(label).waitForExistence(timeout: 10), "No \"\(label)\" on screen")
   }
 
+  /// Switch to a tab: "My clubs", "Browse" or "Settings".
+  func openTab(_ name: String) {
+    let tab = app.tabBars.buttons[name]
+    XCTAssertTrue(tab.waitForExistence(timeout: 10), "No \"\(name)\" tab")
+    tab.tap()
+  }
+
+  func signOut() {
+    openTab("Settings")
+    tap("Sign out")
+    app.alerts.buttons["Sign out"].tap()
+  }
+
   /// Sign in as a seed user, from the sign-in screen or an existing session.
   func signIn(_ email: String) {
     app.launch()
-    if element("Sign out").waitForExistence(timeout: 3) { tap("Sign out") }
+    if app.tabBars.firstMatch.waitForExistence(timeout: 3) { signOut() }
     let field = app.textFields["Email"]
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     type(email, into: field)
@@ -52,10 +74,14 @@ class AppTestCase: XCTestCase {
     type("password123", into: password)
     password.typeText("\n")
     expect("My clubs")
-    // iOS offers to save the password, over the app, a moment after sign-in.
+    declineSavingPassword(timeout: 4) // it shows up a moment after sign-in
+  }
+
+  /// iOS offers to save the password, over the app.
+  private func declineSavingPassword(timeout: TimeInterval = 1) {
     for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
       let decline = owner.buttons["Not Now"]
-      if decline.waitForExistence(timeout: 4) {
+      if decline.waitForExistence(timeout: timeout) {
         decline.tap()
         break
       }

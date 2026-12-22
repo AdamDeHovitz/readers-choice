@@ -1,3 +1,4 @@
+import { keys } from "@readers-choice/contract/keys";
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { executeOperation } from "../operation";
@@ -74,6 +75,77 @@ function viewerWith(results: Parameters<typeof fakeDb>[0]) {
 const admin = { data: { is_admin: true } };
 const member = { data: { is_admin: false } };
 const allowed = { data: true };
+
+describe("browseClubs", () => {
+  it("lists findable clubs and the viewer's own, never others' invite-only ones", async () => {
+    const row = (id: string, join_policy: string) => ({
+      id,
+      name: id,
+      description: null,
+      created_at: null,
+      join_policy,
+      members: [{ count: 2 }],
+    });
+    const { db } = fakeDb([
+      {
+        data: [
+          row("open", "open"),
+          row("asked", "request"),
+          row("mine", "invite_only"),
+          row("hidden", "invite_only"),
+          row("declined", "request"),
+        ],
+      },
+      { data: [{ book_club_id: "mine" }] },
+      {
+        data: [
+          { book_club_id: "asked", status: "pending", decided_at: null },
+          {
+            book_club_id: "declined",
+            status: "declined",
+            decided_at: new Date().toISOString(),
+          },
+        ],
+      },
+    ]);
+    const { result } = await executeOperation(
+      clubs.browseClubs,
+      { userId: "me", name: "Me", db },
+      {}
+    );
+    if (!result.success) throw new Error(result.error);
+    expect(
+      result.data.clubs.map((c) => [
+        c.id,
+        c.isMember,
+        c.hasPendingRequest,
+        c.canRequestAgainAt !== null,
+      ])
+    ).toEqual([
+      ["open", false, false, false],
+      ["asked", false, true, false],
+      ["mine", true, false, false],
+      ["declined", false, false, true],
+    ]);
+  });
+});
+
+describe("createClub", () => {
+  it("refreshes My clubs and Browse, which both list it", async () => {
+    const id = "22222222-0000-4000-8000-000000000009";
+    const { db } = fakeDb([{ data: id }]);
+    expect(
+      await executeOperation(
+        clubs.createClub,
+        { userId: "me", name: "Me", db },
+        { name: "New" }
+      )
+    ).toEqual({
+      result: { success: true, data: { bookClubId: id } },
+      invalidated: [keys.myClubs(), keys.clubDirectory()],
+    });
+  });
+});
 
 describe("setJoinPolicy", () => {
   it("refuses non-admins without changing anything", async () => {

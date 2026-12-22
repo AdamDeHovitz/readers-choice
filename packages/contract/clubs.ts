@@ -26,6 +26,30 @@ export const listMyClubs = defineContract({
   cacheKey: () => keys.myClubs(),
 });
 
+const browsableClub = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  joinPolicy: z.enum(JOIN_POLICIES),
+  memberCount: z.number().int(),
+  isMember: z.boolean(),
+  /** The viewer has asked to join and is waiting on an admin. */
+  hasPendingRequest: z.boolean(),
+  /** An admin declined the viewer's request: when they may ask again. */
+  canRequestAgainAt: z.string().nullable(),
+});
+export type BrowsableClub = z.output<typeof browsableClub>;
+
+export const browseClubs = defineContract({
+  name: "clubs.browse",
+  kind: "query",
+  description:
+    "List the clubs anyone can find, newest first, plus the user's own: each club's id, who can join, its size, and whether the user is a member or has asked to join. Invite-only clubs the user isn't in are left out.",
+  input: z.object({}),
+  output: z.object({ clubs: z.array(browsableClub) }),
+  cacheKey: () => keys.clubDirectory(),
+});
+
 export const createClub = defineContract({
   name: "clubs.create",
   kind: "mutation",

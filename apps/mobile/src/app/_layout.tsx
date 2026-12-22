@@ -8,7 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { queryClient } from "@/api/query-client";
 import { sessions, useSession } from "@/auth";
-import { colors, fontFamily } from "@/theme";
+import { colors } from "@/theme";
 import { fontFiles } from "@/theme/fonts";
 
 // Keep the splash screen up until the fonts and the saved session are
@@ -36,44 +36,17 @@ export default function RootLayout() {
           <StatusBar style="dark" />
           <Stack
             screenOptions={{
-              headerStyle: { backgroundColor: colors.accent },
-              headerTintColor: colors.accentForeground,
-              headerTitleStyle: { fontFamily: fontFamily.displayBold },
+              headerShown: false,
               contentStyle: { backgroundColor: colors.background },
             }}
           >
             {/* Signed-out and signed-in screens never mix: each group is only
             reachable while its guard holds. */}
             <Stack.Protected guard={!signedIn}>
-              <Stack.Screen
-                name="(auth)/sign-in"
-                options={{ headerShown: false }}
-              />
+              <Stack.Screen name="(auth)/sign-in" />
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
-              <Stack.Screen
-                name="(app)/index"
-                options={{ headerShown: false }}
-              />
-              <Stack.Screen
-                name="(app)/clubs/[id]/index"
-                options={{ title: "", headerBackTitle: "Clubs" }}
-              />
-              <Stack.Screen
-                name="(app)/clubs/[id]/schedule"
-                options={{ title: "Schedule" }}
-              />
-              <Stack.Screen
-                name="(app)/clubs/[id]/schedule-meeting"
-                options={{
-                  title: "Schedule a meeting",
-                  presentation: "modal",
-                }}
-              />
-              <Stack.Screen
-                name="(app)/clubs/[id]/themes"
-                options={{ title: "Themes" }}
-              />
+              <Stack.Screen name="(app)" />
             </Stack.Protected>
           </Stack>
         </QueryClientProvider>

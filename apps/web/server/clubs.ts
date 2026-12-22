@@ -5,6 +5,7 @@ import { isListed, type JoinPolicy } from "@readers-choice/core/join-policy";
 import { UserError } from "@readers-choice/core/user-error";
 import { createAdminClient, type Db } from "./db";
 import { throwIfDbError } from "./errors";
+import { toViewerJoinRequest } from "./join-requests";
 import type { Viewer } from "./viewer";
 
 /** Clubs the viewer belongs to, most recently joined first. */
@@ -116,6 +117,8 @@ export interface BrowsableBookClub {
   isMember: boolean;
   /** The viewer has asked to join and is waiting on an admin. */
   hasPendingRequest: boolean;
+  /** An admin declined the viewer's request: when they may ask again. */
+  canRequestAgainAt: string | null;
 }
 
 /**
@@ -141,9 +144,8 @@ export async function getBrowsableBookClubs(
     viewer
       ? db
           .from("join_requests")
-          .select("book_club_id")
+          .select("book_club_id, status, message, decided_at")
           .eq("user_id", viewer.userId)
-          .eq("status", "pending")
       : none,
   ]);
   if (clubsResult.error) throw clubsResult.error;
@@ -153,8 +155,11 @@ export async function getBrowsableBookClubs(
   const memberOf = new Set(
     (membershipsResult.data ?? []).map((m) => m.book_club_id)
   );
-  const requested = new Set(
-    (requestsResult.data ?? []).map((r) => r.book_club_id)
+  const requests = new Map(
+    (requestsResult.data ?? []).map((r) => [
+      r.book_club_id,
+      toViewerJoinRequest(r),
+    ])
   );
 
   return clubsResult.data
@@ -162,7 +167,8 @@ export async function getBrowsableBookClubs(
       (club) =>
         includeUnlisted || isListed(club.join_policy) || memberOf.has(club.id)
     )
-    .map((club) => ({
+    .map((club) => ({ club, request: requests.get(club.id) }))
+    .map(({ club, request }) => ({
       id: club.id,
       name: club.name,
       description: club.description,
@@ -170,7 +176,9 @@ export async function getBrowsableBookClubs(
       joinPolicy: club.join_policy,
       memberCount: club.members[0]?.count ?? 0,
       isMember: memberOf.has(club.id),
-      hasPendingRequest: requested.has(club.id),
+      hasPendingRequest: request?.status === "pending",
+      canRequestAgainAt:
+        request?.status === "cooldown" ? request.canRequestAgainAt : null,
     }));
 }
 

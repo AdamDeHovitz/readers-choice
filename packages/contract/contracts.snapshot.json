@@ -68,6 +68,85 @@
       }
     },
     {
+      "name": "clubs.browse",
+      "kind": "query",
+      "description": "List the clubs anyone can find, newest first, plus the user's own: each club's id, who can join, its size, and whether the user is a member or has asked to join. Invite-only clubs the user isn't in are left out.",
+      "cacheKey": [
+        "clubs"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "clubs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "joinPolicy": {
+                  "type": "string",
+                  "enum": [
+                    "invite_only",
+                    "request",
+                    "open"
+                  ]
+                },
+                "memberCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "isMember": {
+                  "type": "boolean"
+                },
+                "hasPendingRequest": {
+                  "type": "boolean"
+                },
+                "canRequestAgainAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "description",
+                "joinPolicy",
+                "memberCount",
+                "isMember",
+                "hasPendingRequest",
+                "canRequestAgainAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "clubs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "clubs.cancelJoinRequest",
       "kind": "mutation",
       "description": "Withdraw the user's own pending request to join a club.",
