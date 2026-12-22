@@ -32,7 +32,7 @@ export default async function BookClubPage({
   }
 
   if (!viewer || !bookClub.currentUserIsMember) {
-    const count = bookClub.members.length;
+    const count = bookClub.memberCount;
     return (
       <>
         <PageHeader

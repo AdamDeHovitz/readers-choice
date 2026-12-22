@@ -923,42 +923,21 @@
           "book": {
             "type": "object",
             "properties": {
-              "title": {
-                "type": "string",
-                "minLength": 1
-              },
-              "author": {
-                "type": "string"
-              },
-              "coverUrl": {
-                "type": "string"
-              },
-              "publishedYear": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "pageCount": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              },
-              "isbn": {
-                "type": "string"
-              },
               "externalId": {
                 "type": "string"
               },
               "externalSource": {
                 "type": "string",
                 "const": "open_library"
+              },
+              "title": {
+                "type": "string"
               }
             },
             "required": [
-              "title",
-              "author",
               "externalId",
-              "externalSource"
+              "externalSource",
+              "title"
             ]
           }
         },
@@ -1053,42 +1032,21 @@
               {
                 "type": "object",
                 "properties": {
-                  "title": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "author": {
-                    "type": "string"
-                  },
-                  "coverUrl": {
-                    "type": "string"
-                  },
-                  "publishedYear": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "pageCount": {
-                    "type": "integer",
-                    "minimum": -9007199254740991,
-                    "maximum": 9007199254740991
-                  },
-                  "isbn": {
-                    "type": "string"
-                  },
                   "externalId": {
                     "type": "string"
                   },
                   "externalSource": {
                     "type": "string",
                     "const": "open_library"
+                  },
+                  "title": {
+                    "type": "string"
                   }
                 },
                 "required": [
-                  "title",
-                  "author",
                   "externalId",
-                  "externalSource"
+                  "externalSource",
+                  "title"
                 ]
               },
               {

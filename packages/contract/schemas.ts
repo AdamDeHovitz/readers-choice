@@ -18,17 +18,13 @@ export type Book = z.output<typeof book>;
 
 /**
  * A book picked from search results (searchBooks in packages/core), to save
- * to the club. The server checks the ids and fetches the description itself.
+ * for the club. The server looks up everything else from the id.
  */
 export const pickedBook = z.object({
-  title: z.string().trim().min(1),
-  author: z.string(),
-  coverUrl: z.string().optional(),
-  publishedYear: z.number().int().optional(),
-  pageCount: z.number().int().optional(),
-  isbn: z.string().optional(),
   /** Open Library work id, e.g. "OL45804W". */
   externalId: z.string(),
   externalSource: z.literal("open_library"),
+  /** As the reader saw it, which picks the edition (and so the language). */
+  title: z.string(),
 });
 export type PickedBook = z.output<typeof pickedBook>;

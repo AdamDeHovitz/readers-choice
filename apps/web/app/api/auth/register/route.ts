@@ -9,6 +9,7 @@ import {
   type RateLimitRule,
 } from "@/server/rate-limit";
 import { createAdminClient } from "@/server/db";
+import { isUniqueViolation } from "@/server/errors";
 import { hashPassword } from "@/server/password";
 import { findAccountByEmail } from "@/server/users";
 
@@ -106,9 +107,10 @@ export async function POST(req: Request) {
 
   if (error) {
     // Unique violation: a concurrent request registered the same email.
-    if (error.code === "23505") {
+    if (isUniqueViolation(error)) {
       return Response.json({ error: REGISTRATION_REJECTED }, { status: 400 });
     }
+    console.error("Registration failed:", error);
     return Response.json({ error: "Registration failed" }, { status: 500 });
   }
 

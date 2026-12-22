@@ -114,7 +114,6 @@ const BOOK = "66666666-0000-4000-8000-000000000001";
 const DATE = "2027-01-05T19:00:00-05:00";
 const picked = {
   title: "Piranesi",
-  author: "Susanna Clarke",
   externalId: "OL1W",
   externalSource: "open_library" as const,
 };
