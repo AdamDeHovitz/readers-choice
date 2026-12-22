@@ -7,6 +7,8 @@ const ID_SEGMENT = /^\/(?:book-clubs|meetings)\/([^/]+)/;
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
+  // Check for a user, not just `req.auth`: next-auth can put an error there.
+  const signedIn = !!req.auth?.user;
 
   // Public routes that don't require authentication
   const publicRoutes = [
@@ -41,7 +43,7 @@ export default auth((req) => {
   }
 
   // If not authenticated and trying to access protected route, redirect to login
-  if (!req.auth && !isPublicRoute) {
+  if (!signedIn && !isPublicRoute) {
     const loginUrl = new URL("/login", req.nextUrl.origin);
     // Keep the query: the OAuth consent screen's request lives in it.
     loginUrl.searchParams.set("callbackUrl", pathname + req.nextUrl.search);
@@ -49,7 +51,7 @@ export default auth((req) => {
   }
 
   // If authenticated and trying to access login, redirect to dashboard
-  if (req.auth && pathname === "/login") {
+  if (signedIn && pathname === "/login") {
     return NextResponse.redirect(new URL("/dashboard", req.nextUrl.origin));
   }
 

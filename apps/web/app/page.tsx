@@ -24,7 +24,7 @@ const FEATURES = [
 
 export default async function Home() {
   // Signed-in readers go straight to their clubs, like an installed app.
-  if (await auth()) redirect("/dashboard");
+  if ((await auth())?.user) redirect("/dashboard");
 
   return (
     <main className="pt-safe pb-safe mx-auto flex min-h-dvh max-w-md flex-col px-6">
