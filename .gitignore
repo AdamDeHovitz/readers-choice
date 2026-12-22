@@ -42,3 +42,6 @@ next-env.d.ts
 .claude/settings.local.json
 .claude/worktrees/
 .worktrees/
+
+# Shared agent skills are tracked, even if your global gitignore hides .agents
+!.agents/
