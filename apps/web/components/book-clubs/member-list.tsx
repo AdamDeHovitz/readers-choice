@@ -90,11 +90,7 @@ export function MemberList({
                   </p>
                   {member.isAdmin && <Badge>Admin</Badge>}
                 </div>
-                {member.email && (
-                  <p className="text-dark-500 truncate text-xs">
-                    {member.email}
-                  </p>
-                )}
+                <p className="text-dark-500 truncate text-xs">{member.email}</p>
 
                 {currentUserIsAdmin && (
                   <div className="mt-1 -ml-2 flex gap-1">

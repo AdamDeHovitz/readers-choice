@@ -27,6 +27,8 @@ import type {
  *   every refresh and revokes the session if an old one is replayed, so
  *   concurrent callers must share one refresh.
  * - A dead refresh token signs the device out; a network failure doesn't.
+ * - Signing out is final: a refresh still under way when it happens can't
+ *   sign the device back in.
  */
 
 export type SessionUser = Session["user"];
@@ -57,6 +59,12 @@ export interface SessionManagerOptions {
 
 /** Refresh when the access token has less than this left. */
 const EXPIRY_MARGIN_MS = 30_000;
+const SIGNED_OUT: OperationResponse<never> = {
+  success: false,
+  error: "You've signed out.",
+  code: "unauthenticated",
+  invalidate: [],
+};
 const UNREACHABLE = "Couldn't reach Readers' Choice. Check your connection.";
 
 export function createSessionManager({
@@ -69,6 +77,9 @@ export function createSessionManager({
   let refreshToken: string | null = null;
   let access: { token: string; expiresAt: number } | null = null;
   let refreshing: Promise<boolean> | null = null;
+  /** Goes up at every sign-out, so work begun before one can tell. */
+  let signOuts = 0;
+  let lastWrite: Promise<void> = Promise.resolve();
   const listeners = new Set<() => void>();
 
   function setState(next: SessionState) {
@@ -92,31 +103,49 @@ export function createSessionManager({
     }
   }
 
+  /** Writes to storage in order, so a slow save can't undo a later clear. */
+  function write(change: () => Promise<void>): Promise<void> {
+    lastWrite = lastWrite.then(change, change);
+    return lastWrite;
+  }
+
   async function adopt(session: Session) {
+    const startedAt = signOuts;
     refreshToken = session.refreshToken;
     access = {
       token: session.accessToken,
       expiresAt: Date.parse(session.accessTokenExpiresAt),
     };
-    await storage.save({
-      refreshToken: session.refreshToken,
-      user: session.user,
-    });
+    await write(() =>
+      storage.save({ refreshToken: session.refreshToken, user: session.user })
+    );
+    if (signOuts !== startedAt) return;
     setState({ status: "signedIn", user: session.user });
   }
 
   async function forget() {
+    signOuts += 1;
     refreshToken = null;
     access = null;
-    await storage.clear();
     setState({ status: "signedOut" });
+    await write(() => storage.clear());
   }
 
   /** Get a new access token. False if there's no usable session now. */
   function refresh(): Promise<boolean> {
     refreshing ??= (async () => {
       if (!refreshToken) return false;
+      const startedAt = signOuts;
       const result = await post<Session>(authPaths.refresh, { refreshToken });
+      if (signOuts !== startedAt) {
+        // Signed out meanwhile: end the session this refresh renewed.
+        if (result.success) {
+          await post(authPaths.signOut, {
+            refreshToken: result.data.refreshToken,
+          });
+        }
+        return false;
+      }
       if (result.success) {
         await adopt(result.data);
         return true;
@@ -165,9 +194,15 @@ export function createSessionManager({
       };
     },
 
-    /** Load the saved session at startup. */
+    /**
+     * Load the saved session at startup. One that can't be read means
+     * signing in again: the app shows nothing until this settles.
+     */
     async restore() {
-      const saved = await storage.load();
+      const saved = await storage.load().catch((error: unknown) => {
+        console.warn("Couldn't read the saved session:", error);
+        return null;
+      });
       if (!saved) return setState({ status: "signedOut" });
       refreshToken = saved.refreshToken;
       setState({ status: "signedIn", user: saved.user });
@@ -181,11 +216,17 @@ export function createSessionManager({
       return signIn(authPaths.google, input);
     },
 
-    /** Sign this device out. Local state clears even if the server is unreachable. */
+    /**
+     * Sign this device out. Local state clears even if the server is
+     * unreachable, and the server is told even if storage can't be cleared.
+     */
     async signOut() {
       const token = refreshToken;
-      await forget();
-      if (token) await post(authPaths.signOut, { refreshToken: token });
+      try {
+        await forget();
+      } finally {
+        if (token) await post(authPaths.signOut, { refreshToken: token });
+      }
     },
 
     /** Run an operation as the signed-in user. */
@@ -193,12 +234,23 @@ export function createSessionManager({
       contract: C,
       input: InputOf<C>
     ): Promise<OperationResponse<OutputOf<C>>> {
-      const send = async (token: string | null) =>
-        operations.call(contract, input, {
+      const startedAt = signOuts;
+      const send = async (
+        token: string | null
+      ): Promise<OperationResponse<OutputOf<C>>> => {
+        // Never carry on as whoever signs in next.
+        if (signOuts !== startedAt && token) return SIGNED_OUT;
+        return operations.call(contract, input, {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
+      };
       const first = await send(await accessToken());
-      if (first.success || first.code !== "unauthenticated" || !refreshToken) {
+      if (
+        first.success ||
+        first.code !== "unauthenticated" ||
+        !refreshToken ||
+        signOuts !== startedAt
+      ) {
         return first;
       }
       access = null;

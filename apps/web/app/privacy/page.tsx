@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = "readerschoice@dehovitz.com";
-const UPDATED = "November 11, 2026";
+const UPDATED = "December 21, 2026";
 
 /**
  * Public (no sign-in), linked from the home and login pages. Google's OAuth
@@ -52,7 +52,8 @@ export default function PrivacyPage() {
               <strong>Your club activity:</strong> the clubs you belong to and
               your role in them, the books you nominate and any notes you add,
               the themes you suggest and upvote, your votes and ballot rankings,
-              and your year rankings.
+              and your year rankings. If you ask to join a club, also your
+              request and any note you add to it.
             </li>
             <li>
               <strong>Settings you choose:</strong> the public libraries you
@@ -66,9 +67,15 @@ export default function PrivacyPage() {
               it was last used) so it can be signed out.
             </li>
             <li>
-              <strong>Abuse protection:</strong> to limit repeated sign-in and
-              sign-up attempts, short-lived counters keyed by a one-way hash of
-              your IP address or email address.
+              <strong>Apps you connect:</strong> if you let an AI app such as
+              Claude use your account, the app&apos;s name, what you allowed it
+              to do, and when it was connected and last used.
+            </li>
+            <li>
+              <strong>Abuse protection:</strong> to limit repeated attempts at
+              things like signing in, signing up and joining clubs, short-lived
+              counters keyed by a one-way hash of your IP address, email address
+              or account ID.
             </li>
           </ul>
         </section>
@@ -80,6 +87,20 @@ export default function PrivacyPage() {
               <strong>Members of your clubs</strong> see your name, picture and
               email address, and your activity in that club: nominations, notes,
               themes, votes and rankings, as the club&apos;s pages show them.
+              That includes the year in review, whose awards can show who
+              nominated a book or how people voted. Admins see it first, and
+              everyone in the club does once an admin publishes it.
+            </li>
+            <li>
+              <strong>Admins of a club you ask to join</strong> see your name,
+              picture and note.
+            </li>
+            <li>
+              <strong>AI apps you connect</strong> can see what you can see in
+              your clubs, including other members&apos; names and activity. They
+              can make changes as you only if you allow it. What an app does
+              with what it reads is up to the company that runs it. You can
+              disconnect one at any time in Settings.
             </li>
             <li>
               <strong>Anyone</strong> can see a club&apos;s name, description

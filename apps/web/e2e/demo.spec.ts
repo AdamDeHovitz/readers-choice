@@ -52,3 +52,25 @@ test("exiting the demo signs out", async ({ page }) => {
     page.getByRole("link", { name: "See a demo club" })
   ).toBeVisible();
 });
+
+test("a page that arrives after signing out doesn't sign back in", async ({
+  page,
+  context,
+}) => {
+  await openDemo(page);
+  const renewsSession = async (destination: string) => {
+    const response = await context.request.get("/dashboard", {
+      headers: { "Sec-Fetch-Dest": destination },
+    });
+    return response
+      .headersArray()
+      .some(
+        ({ name, value }) =>
+          name.toLowerCase() === "set-cookie" && value.includes("session-token")
+      );
+  };
+
+  expect(await renewsSession("document")).toBe(true);
+  // Prefetches can still be under way when the reader signs out.
+  expect(await renewsSession("empty")).toBe(false);
+});

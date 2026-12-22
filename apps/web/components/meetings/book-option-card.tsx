@@ -147,7 +147,7 @@ export function BookOptionCard({
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
           {/* Vote Count - only show when votes are visible */}
-          {showVoteCounts && (
+          {showVoteCounts && option.voteCount !== null && (
             <div className="flex items-center gap-2">
               <svg
                 className="text-dark-500 h-5 w-5"
