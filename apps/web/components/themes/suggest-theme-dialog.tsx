@@ -75,10 +75,7 @@ export function SuggestThemeDialog({ bookClubId }: SuggestThemeDialogProps) {
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Suggest a theme</DialogTitle>
-          <DialogDescription>
-            Members upvote the themes they&apos;d like to read next. A good
-            pitch helps yours win.
-          </DialogDescription>
+          <DialogDescription>A good pitch helps yours win.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">

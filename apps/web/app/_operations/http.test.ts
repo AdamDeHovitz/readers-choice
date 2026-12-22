@@ -195,7 +195,13 @@ describe("handleOperationRequest", () => {
 
   it("returns the invalidated keys and revalidates the web pages", async () => {
     const theme = {
-      data: { id: THEME, book_club_id: CLUB, submitted_by: "me", meetings: [] },
+      data: {
+        id: THEME,
+        book_club_id: CLUB,
+        submitted_by: "me",
+        starter_key: null,
+        meetings: [],
+      },
     };
     const { viewer } = viewerWith([theme, { data: { is_admin: false } }, {}]);
     expect(
@@ -208,7 +214,7 @@ describe("handleOperationRequest", () => {
       body: { success: true, invalidate: [["club", CLUB, "themes"]] },
     });
     expect(revalidatePath).toHaveBeenCalledWith(
-      `/book-clubs/${CLUB}/themes`,
+      `/book-clubs/${CLUB}`,
       "layout"
     );
   });

@@ -51,12 +51,15 @@ class AppTestCase: XCTestCase {
     let password = app.secureTextFields["Password"]
     type("password123", into: password)
     password.typeText("\n")
-    // iOS offers to save the password, over the app.
+    expect("My clubs")
+    // iOS offers to save the password, over the app, a moment after sign-in.
     for owner in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
       let decline = owner.buttons["Not Now"]
-      if decline.waitForExistence(timeout: 2) { decline.tap() }
+      if decline.waitForExistence(timeout: 4) {
+        decline.tap()
+        break
+      }
     }
-    expect("My clubs")
   }
 
   /// Save a screenshot as SHOTS/<name>.png, once animations settle.

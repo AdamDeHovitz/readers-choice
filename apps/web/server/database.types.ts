@@ -829,6 +829,7 @@ export type Database = {
         Row: {
           created_at: string | null;
           id: string;
+          interested: boolean;
           theme_id: string | null;
           user_id: string | null;
         };
@@ -836,12 +837,14 @@ export type Database = {
         Insert: {
           created_at?: string | null;
           id?: string;
+          interested?: boolean;
           theme_id?: string | null;
           user_id?: string | null;
         };
         Update: {
           created_at?: string | null;
           id?: string;
+          interested?: boolean;
           theme_id?: string | null;
           user_id?: string | null;
         };
@@ -876,6 +879,7 @@ export type Database = {
           description: string | null;
           id: string;
           name: string;
+          starter_key: string | null;
           submitted_by: string | null;
         };
         ComputedFields: never;
@@ -885,6 +889,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           name: string;
+          starter_key?: string | null;
           submitted_by?: string | null;
         };
         Update: {
@@ -893,6 +898,7 @@ export type Database = {
           description?: string | null;
           id?: string;
           name?: string;
+          starter_key?: string | null;
           submitted_by?: string | null;
         };
         Relationships: [

@@ -25,6 +25,12 @@
       "<arg1>",
       "themes"
     ],
+    "clubThemeDeck": [
+      "club",
+      "<arg1>",
+      "themes",
+      "deck"
+    ],
     "clubYearReview": [
       "club",
       "<arg1>",
@@ -1114,6 +1120,127 @@
       }
     },
     {
+      "name": "themes.deck",
+      "kind": "query",
+      "description": "List the themes the user hasn't said yes or no to yet, in the order to ask: other members' suggestions first, then starter ideas from Readers' Choice. Answer with themes.setVote. Club members only.",
+      "cacheKey": [
+        "club",
+        "<bookClubId>",
+        "themes",
+        "deck"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookClubId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "bookClubId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "theme": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "themeId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                        }
+                      },
+                      "required": [
+                        "themeId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "starterKey": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        }
+                      },
+                      "required": [
+                        "starterKey"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "pitch": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "submittedBy": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "image": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "image"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "theme",
+                "name",
+                "pitch",
+                "submittedBy"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "cards"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "themes.delete",
       "kind": "mutation",
       "description": "Delete a theme no meeting has used. Allowed for whoever suggested it and for club admins.",
@@ -1138,7 +1265,7 @@
     {
       "name": "themes.list",
       "kind": "query",
-      "description": "List every theme in a club, newest first, with its pitch, upvotes, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
+      "description": "List every theme in a club, newest first, with its pitch, how many members are interested out of those who answered, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
       "cacheKey": [
         "club",
         "<bookClubId>",
@@ -1215,10 +1342,32 @@
                     }
                   ]
                 },
+                "isStarter": {
+                  "type": "boolean"
+                },
                 "upvoteCount": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "voteCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "userVote": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "interested",
+                        "not_interested"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "userHasUpvoted": {
                   "type": "boolean"
@@ -1296,7 +1445,10 @@
                 "pitch",
                 "createdAt",
                 "submittedBy",
+                "isStarter",
                 "upvoteCount",
+                "voteCount",
+                "userVote",
                 "userHasUpvoted",
                 "timesUsed",
                 "meetings",
@@ -1313,9 +1465,98 @@
       }
     },
     {
+      "name": "themes.setVote",
+      "kind": "mutation",
+      "description": "Record whether the user is interested in a theme for their club, replacing any earlier answer; null takes the answer back. Name the theme by themeId, or by the starterKey themes.deck gave. Club members only. Returns the answer now on record.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookClubId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "themeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": [
+                  "themeId"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "starterKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "starterKey"
+                ]
+              }
+            ]
+          },
+          "vote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "interested",
+                  "not_interested"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bookClubId",
+          "theme",
+          "vote"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "vote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "interested",
+                  "not_interested"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "vote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "themes.suggest",
       "kind": "mutation",
-      "description": "Suggest a reading theme for a club (e.g. 'Books set in Japan'), optionally with a short pitch for why the club should read it. Club members only. Returns the new theme's id.",
+      "description": "Suggest a reading theme for a club (e.g. 'Books set in Japan'), optionally with a short pitch for why the club should read it. Counts the user as interested. Club members only. Returns the new theme's id.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

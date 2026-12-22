@@ -26,6 +26,7 @@ Colour carries the brand, not just the actions. Use it in a few bold places, and
 - **Bottom tab bar**: stays light, so the active tab (rust) is obvious.
 - **One bold block per page at most**: e.g. the club home's rust "Up next" card (cream text, cream button) and the rust panel behind the featured book's description.
 - **Switches** (`SegmentedNav`, filters): sage-100 track, sage-600 selected item.
+- **Theme cards** (`theme-card.tsx` in both apps): cloth-bound books, rust for a member's suggestion and sage for a starter idea.
 - **Club tiles**: each club gets a fixed colour from its id (`book-club-card.tsx`), so clubs are easy to tell apart.
 - On a rust or sage surface, the button turns cream (`bg-cream-50 text-rust-700`) rather than rust.
 
@@ -107,8 +108,10 @@ Inputs use 16px text on phones so iOS Safari doesn't zoom on focus.
 
 ## Interaction and accessibility
 
+- Assume intelligent users. Don't explain how a feature works in subheadings or helper text, and use a familiar icon alone where it's clear (an X and a heart). Keep the words in `aria-label` or `accessibilityLabel`.
 - Touch targets at least 44×44px on phones. Small icon buttons get `aria-label`.
 - Toggles expose state with `aria-pressed` (vote, upvote, filters); current nav items with `aria-current="page"`.
 - Focus is visible everywhere (global `:focus-visible` ring in `--ring`).
+- A swipe or drag always has a button that does the same, and on the web a key (arrow keys, as in the theme deck). Show the main keys beside the buttons where there's a keyboard (`pointer-fine:`), and the rest in tooltips.
 - Motion is short (≤220ms) and disabled under `prefers-reduced-motion`.
 - Pages must not scroll sideways at 360px. Long rows `truncate`; chip rows scroll inside themselves.

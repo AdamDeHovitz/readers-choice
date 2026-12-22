@@ -50,12 +50,22 @@ INSERT INTO themes (id, book_club_id, name, description, submitted_by) VALUES
   ('66666666-0000-4000-8000-000000000004', '22222222-0000-4000-8000-000000000001', 'Books Set in One Day', 'Small clocks, big feelings. Mrs Dalloway or Saturday would fit.', '11111111-0000-4000-8000-000000000003'),
   ('66666666-0000-4000-8000-000000000005', '22222222-0000-4000-8000-000000000001', 'Islands', NULL, '11111111-0000-4000-8000-000000000002');
 
+-- A starter theme (apps/web/server/starter-themes.json) Alice liked.
+INSERT INTO themes (id, book_club_id, name, description, starter_key) VALUES
+  ('66666666-0000-4000-8000-000000000006', '22222222-0000-4000-8000-000000000001', 'Gothic', 'Crumbling houses, family secrets and bad weather.', 'gothic');
+
 INSERT INTO theme_votes (theme_id, user_id) VALUES
   ('66666666-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000002'),
   ('66666666-0000-4000-8000-000000000002', '11111111-0000-4000-8000-000000000003'),
   ('66666666-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000001'),
   ('66666666-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000001'),
-  ('66666666-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000003');
+  ('66666666-0000-4000-8000-000000000004', '11111111-0000-4000-8000-000000000003'),
+  ('66666666-0000-4000-8000-000000000006', '11111111-0000-4000-8000-000000000001');
+
+-- Islands: Alice isn't interested. Bob hasn't answered anything up for a vote,
+-- so his theme deck has two suggestions and then the starters.
+INSERT INTO theme_votes (theme_id, user_id, interested) VALUES
+  ('66666666-0000-4000-8000-000000000005', '11111111-0000-4000-8000-000000000001', false);
 
 -- Books ----------------------------------------------------------------------
 -- Covers come from Open Library, like real search results. H Is for Hawk has

@@ -8,7 +8,7 @@ export const suggestTheme = defineContract({
   name: "themes.suggest",
   kind: "mutation",
   description:
-    "Suggest a reading theme for a club (e.g. 'Books set in Japan'), optionally with a short pitch for why the club should read it. Club members only. Returns the new theme's id.",
+    "Suggest a reading theme for a club (e.g. 'Books set in Japan'), optionally with a short pitch for why the club should read it. Counts the user as interested. Club members only. Returns the new theme's id.",
   input: z.object({
     bookClubId: rowId,
     name: z.string().trim().min(1, "Theme name is required"),
@@ -25,6 +25,7 @@ export const suggestTheme = defineContract({
   output: z.object({ themeId: rowId }),
 });
 
+/** What installed apps before themes.setVote call. */
 export const toggleThemeUpvote = defineContract({
   name: "themes.toggleUpvote",
   kind: "mutation",
@@ -43,6 +44,54 @@ export const deleteTheme = defineContract({
   output: z.void(),
 });
 
+const person = z.object({
+  id: z.string(),
+  name: z.string(),
+  image: z.string().nullable(),
+});
+
+const themeVote = z.enum(["interested", "not_interested"]);
+
+/** A theme the club has, or a starter by its key (which may have no row yet). */
+const themeRef = z.union([
+  z.object({ themeId: rowId }),
+  z.object({ starterKey: z.string().min(1).max(100) }),
+]);
+
+export const setThemeVote = defineContract({
+  name: "themes.setVote",
+  kind: "mutation",
+  description:
+    "Record whether the user is interested in a theme for their club, replacing any earlier answer; null takes the answer back. Name the theme by themeId, or by the starterKey themes.deck gave. Club members only. Returns the answer now on record.",
+  input: z.object({
+    bookClubId: rowId,
+    theme: themeRef,
+    vote: themeVote.nullable(),
+  }),
+  output: z.object({ vote: themeVote.nullable() }),
+});
+
+/** The themes the viewer hasn't answered yet, in the order to show them. */
+export const getThemeDeck = defineContract({
+  name: "themes.deck",
+  kind: "query",
+  description:
+    "List the themes the user hasn't said yes or no to yet, in the order to ask: other members' suggestions first, then starter ideas from Readers' Choice. Answer with themes.setVote. Club members only.",
+  input: z.object({ bookClubId: rowId }),
+  output: z.object({
+    cards: z.array(
+      z.object({
+        theme: themeRef,
+        name: z.string(),
+        pitch: z.string().nullable(),
+        /** Null for a starter, or if whoever suggested it is gone. */
+        submittedBy: person.nullable(),
+      })
+    ),
+  }),
+  cacheKey: ({ bookClubId }) => keys.clubThemeDeck(bookClubId),
+});
+
 /** One theme as the themes screen shows it. */
 const clubTheme = z.object({
   id: z.string(),
@@ -50,10 +99,16 @@ const clubTheme = z.object({
   /** The suggester's pitch for it, if they wrote one. */
   pitch: z.string().nullable(),
   createdAt: z.string().nullable(),
-  submittedBy: z
-    .object({ id: z.string(), name: z.string(), image: z.string().nullable() })
-    .nullable(),
+  submittedBy: person.nullable(),
+  /** Whether it came from the Readers' Choice starter list, not a member. */
+  isStarter: z.boolean(),
+  /** Members interested in it. */
   upvoteCount: z.number().int(),
+  /** Members who answered, interested or not. */
+  voteCount: z.number().int(),
+  /** The viewer's own answer. Other members' answers are never sent. */
+  userVote: themeVote.nullable(),
+  /** The same as `userVote === "interested"`, for older apps. */
   userHasUpvoted: z.boolean(),
   timesUsed: z.number().int(),
   meetings: z.array(
@@ -77,7 +132,7 @@ export const listThemes = defineContract({
   name: "themes.list",
   kind: "query",
   description:
-    "List every theme in a club, newest first, with its pitch, upvotes, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
+    "List every theme in a club, newest first, with its pitch, how many members are interested out of those who answered, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
   input: z.object({ bookClubId: rowId }),
   output: z.object({ themes: z.array(clubTheme) }),
   cacheKey: ({ bookClubId }) => keys.clubThemes(bookClubId),
