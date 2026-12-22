@@ -310,6 +310,20 @@ describe("createSessionManager", () => {
     expect(saved()).toBeNull();
   });
 
+  it("ends the session on the server even if storage can't be cleared", async () => {
+    const { sessions, storage, calls } = manager({
+      "/api/v1/auth/password": [ok(session(1))],
+      "/api/v1/auth/sign-out": [ok(null)],
+    });
+    await sessions.signInWithPassword({ email: "e", password: "p" });
+    storage.clear = async () => {
+      throw new Error("keychain unavailable");
+    };
+    await expect(sessions.signOut()).rejects.toThrow("keychain unavailable");
+    expect(sessions.getState()).toEqual({ status: "signedOut" });
+    expect(calls.at(-1)?.path).toBe("/api/v1/auth/sign-out");
+  });
+
   it("asks for sign-in when the saved session can't be read", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const { sessions, storage } = manager({});

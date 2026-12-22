@@ -216,11 +216,17 @@ export function createSessionManager({
       return signIn(authPaths.google, input);
     },
 
-    /** Sign this device out. Local state clears even if the server is unreachable. */
+    /**
+     * Sign this device out. Local state clears even if the server is
+     * unreachable, and the server is told even if storage can't be cleared.
+     */
     async signOut() {
       const token = refreshToken;
-      await forget();
-      if (token) await post(authPaths.signOut, { refreshToken: token });
+      try {
+        await forget();
+      } finally {
+        if (token) await post(authPaths.signOut, { refreshToken: token });
+      }
     },
 
     /** Run an operation as the signed-in user. */
