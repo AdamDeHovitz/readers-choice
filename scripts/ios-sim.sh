@@ -8,11 +8,16 @@
 # (npm run dev:local). SIM picks a simulator by UDID; the default is the booted
 # one, else the first iPhone. See .agents/skills/ios-simulator/SKILL.md.
 set -euo pipefail
+
+# Paths are relative to where you ran the script, not the repo root.
+absolute() { case "$1" in /* | "") echo "$1" ;; *) echo "$PWD/$1" ;; esac; }
+FILE="$(absolute "${2:-}")"
+SHOTS="$(absolute "${SHOTS:-}")"
 cd "$(dirname "$0")/.."
 
 ROOT="$PWD"
 BUNDLE_ID="com.readerschoicellc.readerschoice"
-BUILD="$ROOT/apps/mobile/ios/build" # git-ignored with the rest of ios/
+BUILD="$ROOT/apps/mobile/dist/ios-sim" # git-ignored; prebuild wipes ios/
 APP="$BUILD/Build/Products/Release-iphonesimulator/ReadersChoice.app"
 export EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-http://localhost:3000}"
 export CI=1 LANG=en_US.UTF-8 # Expo doesn't prompt; CocoaPods needs UTF-8
@@ -35,8 +40,8 @@ quietly() {
 
 find_simulator() {
   local udid='[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}'
-  xcrun simctl list devices booted | grep -oE "$udid" | head -1 ||
-    xcrun simctl list devices available | grep iPhone | grep -oE "$udid" | head -1
+  { xcrun simctl list devices booted && xcrun simctl list devices available; } |
+    grep iPhone | grep -oE "$udid" | head -1
 }
 
 install_and_open() {
@@ -50,7 +55,7 @@ install_and_open() {
 
 xcrun --find simctl >/dev/null 2>&1 ||
   fail "Needs Xcode: install it, then sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
-SIM="${SIM:-$(find_simulator)}"
+SIM="${SIM:-$(find_simulator || true)}"
 [[ -n "$SIM" ]] || fail "No iPhone simulator. Run: xcodebuild -downloadPlatform iOS"
 xcrun simctl bootstatus "$SIM" -b >/dev/null
 
@@ -58,12 +63,14 @@ case "${1:-}" in
   build)
     command -v pod >/dev/null || fail "Needs CocoaPods: brew install cocoapods"
     # prebuild rewrites package.json's scripts for a checked-in ios/ folder,
-    # which this repo doesn't have. Put the file back.
-    manifest="$(mktemp)"
-    cp apps/mobile/package.json "$manifest"
-    trap 'mv "$manifest" "$ROOT/apps/mobile/package.json"' EXIT
+    # which this repo doesn't have. Put the file back, even if it fails.
+    manifest="$(<apps/mobile/package.json)"
+    restore() { echo "$manifest" >"$ROOT/apps/mobile/package.json"; }
     cd apps/mobile
+    trap restore EXIT
     quietly npx expo prebuild --platform ios
+    restore
+    trap - EXIT
     quietly xcodebuild -workspace ios/ReadersChoice.xcworkspace -scheme ReadersChoice \
       -configuration Release -sdk iphonesimulator -destination "id=$SIM" \
       -derivedDataPath "$BUILD" ONLY_ACTIVE_ARCH=YES build
@@ -71,23 +78,23 @@ case "${1:-}" in
     ;;
   js)
     [[ -d "$APP" ]] || fail "No native build yet. Run: scripts/ios-sim.sh build"
-    out="$(mktemp -d)"
     cd apps/mobile
-    quietly npx expo export --platform ios --clear --output-dir "$out"
-    cp "$out"/_expo/static/js/ios/*.hbc "$APP/main.jsbundle"
-    cp -R "$out/assets" "$APP/"
-    rm -rf "$out"
+    # What the Xcode build runs, so images and fonts land where the app looks.
+    quietly npx expo export:embed --platform ios --dev false --bytecode \
+      --reset-cache --entry-file "$(node -p 'require.resolve("expo-router/entry")')" \
+      --bundle-output "$APP/main.jsbundle" --assets-dest "$APP"
     quietly codesign --force --sign - "$APP"
     install_and_open
     ;;
   shot)
-    xcrun simctl io "$SIM" screenshot "${2:?Usage: scripts/ios-sim.sh shot out.png}"
+    [[ -n "$FILE" ]] || fail "Usage: scripts/ios-sim.sh shot out.png"
+    xcrun simctl io "$SIM" screenshot "$FILE"
     ;;
   test)
-    flow="${2:?Usage: scripts/ios-sim.sh test Flow.swift}"
+    [[ -f "$FILE" ]] || fail "Usage: scripts/ios-sim.sh test Flow.swift"
     work="$BUILD/ui-test"
     mkdir -p "$work"
-    cp "$flow" "$work/Flow.swift"
+    cp "$FILE" "$work/Flow.swift"
     cp scripts/ios-ui-test/App.swift "$work/"
     # CocoaPods brings the gem that writes Xcode projects.
     gems="$(brew --prefix cocoapods)/libexec"
