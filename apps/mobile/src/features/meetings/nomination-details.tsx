@@ -56,14 +56,7 @@ export function NominationDetails({
         )
       )}
 
-      {editing === "book" ? (
-        <EditBook nomination={nomination} onDone={done} />
-      ) : (
-        <Text muted={!description}>
-          {description || "No description for this book yet."}
-        </Text>
-      )}
-
+      {/* Above the description, which can run past the sheet. */}
       {!editing && (
         <>
           {canEditNote && (
@@ -81,6 +74,14 @@ export function NominationDetails({
             />
           )}
         </>
+      )}
+
+      {editing === "book" ? (
+        <EditBook nomination={nomination} onDone={done} />
+      ) : (
+        <Text muted={!description}>
+          {description || "No description for this book yet."}
+        </Text>
       )}
     </View>
   );

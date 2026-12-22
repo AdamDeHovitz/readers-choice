@@ -9,6 +9,7 @@ import { descriptionToPlainText } from "@readers-choice/core/sanitize-descriptio
 import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
+import { ExpandableText } from "@/components/expandable-text";
 import { LinkRow } from "@/components/link-row";
 import { QueryStatus } from "@/components/query-status";
 import { RowGroup } from "@/components/row-group";
@@ -159,7 +160,9 @@ function Finalized({ meeting }: { meeting: Meeting }) {
             {nomination?.nominationNote && (
               <Text style={styles.note}>{nomination.nominationNote}</Text>
             )}
-            {description !== "" && <Text>{description}</Text>}
+            {description !== "" && (
+              <ExpandableText>{description}</ExpandableText>
+            )}
           </View>
         </Section>
       )}

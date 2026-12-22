@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   winner: {
     gap: space[3],
     padding: space[4],
-    backgroundColor: palette.rust[50],
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: palette.rust[200],
     borderRadius: radius.lg,
