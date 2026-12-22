@@ -68,12 +68,18 @@ export function operationsInApp(): Map<string, boolean> {
   );
 }
 
-/** A "use server" file's exports that don't wrap an operation. */
+/**
+ * A "use server" file's exports that don't wrap an operation. Types don't
+ * count. An export it can't name (`export { x }`, `export default`) is
+ * returned whole, so it's reported rather than missed.
+ */
 export function plainActions(source: string): string[] {
   const exports = source.matchAll(
-    /^export (?:async function|function|const|let) (\w+)(\s*=\s*serverAction\()?/gm
+    /^export (?!type |interface )(?:(?:async function|function|const|let) (\w+)(\s*=\s*serverAction\()?|.*)/gm
   );
-  return [...exports].filter(([, , wraps]) => !wraps).map(([, name]) => name);
+  return [...exports]
+    .filter(([, , wraps]) => !wraps)
+    .map(([line, name]) => name ?? line);
 }
 
 /** Server actions that aren't operations, which the app has no way to call. */
@@ -92,7 +98,7 @@ export function webOnlyActions(): string[] {
  * creating an account, which the website does without a server action.
  */
 export function webRoutes(): string[] {
-  return globSync("{api,.well-known}/**/route.ts", { cwd: WEB_APP })
+  return globSync(["**/route.ts", ".well-known/**/route.ts"], { cwd: WEB_APP })
     .map((file) => `route /${path.dirname(file).split(path.sep).join("/")}`)
     .filter((route) => !route.startsWith("route /api/v1/"));
 }

@@ -48,15 +48,17 @@ const timestamp = (field: string) =>
 const meetingDate = timestamp("Meeting date");
 const nominationDeadline = timestamp("Nomination deadline").nullable();
 const votingDeadline = timestamp("Voting deadline").nullable();
+// The limits only stop abuse: older meetings had none, and the edit form
+// sends every field back.
 /** Blank or null means no theme; a name the club doesn't have creates it. */
 const themeName = z
   .string()
-  .max(200, "Keep the theme name under 200 characters")
+  .max(1000, "Keep the theme name under 1,000 characters")
   .nullable();
 /** Plain text for members. Blank or null means none. */
 const details = z
   .string()
-  .max(5000, "Keep the details under 5,000 characters")
+  .max(50_000, "Keep the details under 50,000 characters")
   .nullable();
 
 export const createMeeting = defineContract({

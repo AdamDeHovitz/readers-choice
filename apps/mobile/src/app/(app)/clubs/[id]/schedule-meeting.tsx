@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet } from "react-native";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import { useOperationQuery } from "@/api/queries";
+import { Alert } from "@/components/alert";
 import { QueryStatus } from "@/components/query-status";
 import { ScheduleMeetingForm } from "@/features/meetings/schedule-meeting-form";
 import { colors, space } from "@/theme";
@@ -20,7 +21,10 @@ export default function ScheduleMeeting() {
       automaticallyAdjustKeyboardInsets
     >
       <QueryStatus query={query} loading="Loading the club…" />
-      {query.data && (
+      {query.data && !query.data.canSchedule && (
+        <Alert message="Only club admins can schedule meetings." />
+      )}
+      {query.data?.canSchedule && (
         <ScheduleMeetingForm
           bookClubId={id}
           meetings={query.data.meetings}

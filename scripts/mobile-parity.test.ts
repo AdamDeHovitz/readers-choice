@@ -56,7 +56,7 @@ describe("what it compares", () => {
     ).toEqual(["yearReview.getYearReview"]);
   });
 
-  it("finds actions however they're written, except operations", () => {
+  it("finds every export that isn't an operation or a type", () => {
     const source = [
       "export async function one() {}",
       "export const two = async () => {};",
@@ -65,8 +65,10 @@ describe("what it compares", () => {
       "  themes.four",
       ");",
       "function helper() {}",
+      "export type Five = string;",
+      "export { helper };",
     ].join("\n");
-    expect(plainActions(source)).toEqual(["one", "two"]);
+    expect(plainActions(source)).toEqual(["one", "two", "export { helper };"]);
   });
 });
 
