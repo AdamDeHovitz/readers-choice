@@ -107,3 +107,182 @@ describe("listClubMeetings", () => {
     expect(result.data.meetings).toEqual([]);
   });
 });
+
+const MEETING = "44444444-0000-4000-8000-000000000004";
+const OPTION = "55555555-0000-4000-8000-000000000001";
+const BOOK = "66666666-0000-4000-8000-000000000001";
+const DATE = "2027-01-05T19:00:00-05:00";
+const picked = {
+  title: "Piranesi",
+  externalId: "OL1W",
+  externalSource: "open_library" as const,
+};
+const meetingContext = {
+  id: MEETING,
+  book_club_id: CLUB,
+  is_finalized: false,
+  nomination_deadline: null,
+  voting_deadline: null,
+};
+const staleKeys = [
+  ["club", CLUB, "meetings"],
+  ["club", CLUB, "themes"],
+];
+
+describe("meeting writes are for admins", () => {
+  const update = {
+    meetingId: MEETING,
+    meetingDate: DATE,
+    nominationDeadline: null,
+    votingDeadline: null,
+    themeName: null,
+    details: null,
+  };
+  const run = {
+    create: (viewer: Viewer) =>
+      executeOperation(meetings.createMeeting, viewer, {
+        bookClubId: CLUB,
+        meetingDate: DATE,
+      }),
+    logPast: (viewer: Viewer) =>
+      executeOperation(meetings.logPastMeeting, viewer, {
+        bookClubId: CLUB,
+        meetingDate: DATE,
+        book: picked,
+      }),
+    update: (viewer: Viewer) =>
+      executeOperation(meetings.updateMeeting, viewer, update),
+    delete: (viewer: Viewer) =>
+      executeOperation(meetings.deleteMeeting, viewer, { meetingId: MEETING }),
+    updateBookOption: (viewer: Viewer) =>
+      executeOperation(meetings.updateBookOption, viewer, {
+        bookOptionId: OPTION,
+        description: null,
+        pageCount: 10,
+      }),
+    finalize: (viewer: Viewer) =>
+      executeOperation(meetings.finalizeMeeting, viewer, {
+        meetingId: MEETING,
+        selectedBookId: BOOK,
+      }),
+  };
+  const context = { data: meetingContext };
+  const option = {
+    data: { id: OPTION, added_by: null, meetings: meetingContext },
+  };
+  const cases = [
+    ["create", [], "Only admins can create meetings"],
+    ["logPast", [], "Only admins can log past meetings"],
+    ["update", [context], "Only admins can update meetings"],
+    ["delete", [context], "You must be an admin to delete meetings"],
+    ["updateBookOption", [option], "Only admins can edit book details"],
+    ["finalize", [context], "Only admins can finalize meetings"],
+  ] as const;
+
+  it.each(cases)(
+    "%s refuses members and non-members without writing",
+    async (name, before, error) => {
+      for (const membership of [{ is_admin: false }, null]) {
+        const { viewer, calls } = viewerWith([...before, { data: membership }]);
+        const outcome = await run[name](viewer);
+        expect(outcome).toEqual({
+          result: { success: false, error, code: "refused" },
+          invalidated: [],
+        });
+        // The lookup (if any) and the membership check, then nothing.
+        expect(calls).toHaveLength(before.length + 1);
+      }
+    }
+  );
+});
+
+describe("createMeeting", () => {
+  const create = (viewer: Viewer, input: object) =>
+    executeOperation(meetings.createMeeting, viewer, {
+      bookClubId: CLUB,
+      meetingDate: DATE,
+      ...input,
+    });
+
+  it("creates the meeting and its new theme, and marks both lists stale", async () => {
+    const { viewer, calls } = viewerWith([
+      { data: { is_admin: true } },
+      { data: null },
+      { data: { id: "t9" } },
+      { data: { id: MEETING } },
+    ]);
+    expect(
+      await create(viewer, { themeName: " Heists ", details: "  " })
+    ).toEqual({
+      result: { success: true, data: { meetingId: MEETING } },
+      invalidated: staleKeys,
+    });
+    expect(calls[2].join(" ")).toContain('"name":"Heists"');
+    expect(calls[3][1]).toBe(
+      `insert(${JSON.stringify({
+        book_club_id: CLUB,
+        meeting_date: DATE,
+        nomination_deadline: null,
+        voting_deadline: null,
+        theme_id: "t9",
+        details: null,
+      })})`
+    );
+  });
+
+  it.each([
+    [{ meetingDate: "" }, "Meeting date is required"],
+    // No time zone: the server would guess one.
+    [
+      { meetingDate: "2027-01-05T19:00:00" },
+      "Meeting date must be a full timestamp with a time zone, like 2027-01-05T19:00:00-05:00",
+    ],
+    [
+      { nominationDeadline: "soon" },
+      "Nomination deadline must be a full timestamp with a time zone, like 2027-01-05T19:00:00-05:00",
+    ],
+    [
+      { votingDeadline: "soon" },
+      "Voting deadline must be a full timestamp with a time zone, like 2027-01-05T19:00:00-05:00",
+    ],
+  ])("rejects %j before touching the database", async (input, error) => {
+    const { viewer, calls } = viewerWith([]);
+    expect((await create(viewer, input)).result).toEqual({
+      success: false,
+      error,
+      code: "invalid_input",
+    });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("updateMeeting", () => {
+  it("won't clear a field the caller left out", async () => {
+    const { viewer, calls } = viewerWith([]);
+    const { result } = await executeOperation(meetings.updateMeeting, viewer, {
+      meetingId: MEETING,
+      meetingDate: DATE,
+    });
+    expect(result).toMatchObject({ success: false, code: "invalid_input" });
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe("updateBookOption", () => {
+  it.each([0, -3, 1.5, NaN])(
+    "rejects a page count of %s",
+    async (pageCount) => {
+      const { viewer } = viewerWith([]);
+      const { result } = await executeOperation(
+        meetings.updateBookOption,
+        viewer,
+        { bookOptionId: OPTION, description: null, pageCount }
+      );
+      expect(result).toEqual({
+        success: false,
+        error: "Page count must be a positive whole number",
+        code: "invalid_input",
+      });
+    }
+  );
+});

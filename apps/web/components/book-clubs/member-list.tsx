@@ -8,11 +8,14 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import type { ClubMember } from "@/server/clubs";
+import { RemoveMemberDialog } from "./remove-member-dialog";
 
 interface MemberListProps {
   members: ClubMember[];
   currentUserId: string;
   currentUserIsAdmin: boolean;
+  /** Whether the club has an invite link that works (known to admins only). */
+  inviteActive: boolean;
   bookClubId: string;
 }
 
@@ -20,6 +23,7 @@ export function MemberList({
   members,
   currentUserId,
   currentUserIsAdmin,
+  inviteActive,
   bookClubId,
 }: MemberListProps) {
   const router = useRouter();
@@ -27,13 +31,13 @@ export function MemberList({
     null
   );
   const toggleAdmin = useAction(setMemberAdmin);
-  const remove = useAction(removeMember, { refresh: false });
-  const busy = toggleAdmin.pending || remove.pending;
-  const error = toggleAdmin.error ?? remove.error;
+  const leave = useAction(removeMember, { refresh: false });
+  const busy = toggleAdmin.pending || leave.pending;
+  const error = toggleAdmin.error ?? leave.error;
 
   async function handleToggleAdmin(member: ClubMember) {
     setActioningMemberId(member.id);
-    remove.reset();
+    leave.reset();
     await toggleAdmin.run({
       bookClubId,
       userId: member.id,
@@ -41,22 +45,13 @@ export function MemberList({
     });
   }
 
-  async function handleRemoveMember(member: ClubMember) {
-    const isSelf = member.id === currentUserId;
-    const confirmMessage = isSelf
-      ? "Are you sure you want to leave this book club?"
-      : `Remove ${member.name} from the book club?`;
+  async function handleLeave() {
+    if (!confirm("Are you sure you want to leave this book club?")) return;
 
-    if (!confirm(confirmMessage)) {
-      return;
-    }
-
-    setActioningMemberId(member.id);
+    setActioningMemberId(currentUserId);
     toggleAdmin.reset();
-    const result = await remove.run({ bookClubId, userId: member.id });
-    if (!result.success) return;
-    if (isSelf) router.push("/dashboard");
-    else router.refresh();
+    const result = await leave.run({ bookClubId, userId: currentUserId });
+    if (result.success) router.push("/dashboard");
   }
 
   return (
@@ -95,11 +90,7 @@ export function MemberList({
                   </p>
                   {member.isAdmin && <Badge>Admin</Badge>}
                 </div>
-                {member.email && (
-                  <p className="text-dark-500 truncate text-xs">
-                    {member.email}
-                  </p>
-                )}
+                <p className="text-dark-500 truncate text-xs">{member.email}</p>
 
                 {currentUserIsAdmin && (
                   <div className="mt-1 -ml-2 flex gap-1">
@@ -110,20 +101,28 @@ export function MemberList({
                     >
                       {member.isAdmin ? "Remove admin" : "Make admin"}
                     </button>
-                    <button
-                      onClick={() => handleRemoveMember(member)}
-                      disabled={isActioning}
-                      className="h-9 rounded-lg px-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isSelf ? "Leave club" : "Remove"}
-                    </button>
+                    {isSelf ? (
+                      <button
+                        onClick={handleLeave}
+                        disabled={isActioning}
+                        className="h-9 rounded-lg px-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Leave club
+                      </button>
+                    ) : (
+                      <RemoveMemberDialog
+                        bookClubId={bookClubId}
+                        member={member}
+                        inviteActive={inviteActive}
+                      />
+                    )}
                   </div>
                 )}
 
                 {!currentUserIsAdmin && isSelf && (
                   <div className="mt-1 -ml-2">
                     <button
-                      onClick={() => handleRemoveMember(member)}
+                      onClick={handleLeave}
                       disabled={isActioning}
                       className="h-9 rounded-lg px-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >

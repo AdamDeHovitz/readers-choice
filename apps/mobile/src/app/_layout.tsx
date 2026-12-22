@@ -64,6 +64,13 @@ export default function RootLayout() {
                 options={{ title: "Schedule" }}
               />
               <Stack.Screen
+                name="(app)/clubs/[id]/schedule-meeting"
+                options={{
+                  title: "Schedule a meeting",
+                  presentation: "modal",
+                }}
+              />
+              <Stack.Screen
                 name="(app)/clubs/[id]/themes"
                 options={{ title: "Themes" }}
               />

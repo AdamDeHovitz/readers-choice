@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { matchingThemeNames } from "@readers-choice/core/themes";
 import { Input } from "@/components/ui/input";
 import { getThemeSuggestions } from "@/app/actions/themes";
 
@@ -22,34 +23,23 @@ export function ThemeCombobox({
   id = "theme",
 }: ThemeComboboxProps) {
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [filteredSuggestions, setFilteredSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  // Until something is typed, offer every theme, not just the one already set.
+  const [typed, setTyped] = useState("");
+  const filteredSuggestions = matchingThemeNames(suggestions, typed);
 
   useEffect(() => {
     async function loadSuggestions() {
       const result = await getThemeSuggestions({ bookClubId });
-      const themes = result.success ? result.data : [];
-      setSuggestions(themes);
-      setFilteredSuggestions(themes.slice(0, 10)); // Show top 10 by default
+      setSuggestions(result.success ? result.data : []);
     }
     loadSuggestions();
   }, [bookClubId]);
 
   function handleInputChange(newValue: string) {
     onChange(newValue);
-
-    if (newValue.trim()) {
-      // Filter suggestions based on input
-      const filtered = suggestions.filter((theme) =>
-        theme.toLowerCase().includes(newValue.toLowerCase())
-      );
-      setFilteredSuggestions(filtered.slice(0, 10));
-      setShowSuggestions(true);
-    } else {
-      // Show top 10 popular unused themes when input is empty
-      setFilteredSuggestions(suggestions.slice(0, 10));
-      setShowSuggestions(true);
-    }
+    setTyped(newValue);
+    setShowSuggestions(true);
   }
 
   function handleSuggestionClick(theme: string) {

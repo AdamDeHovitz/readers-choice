@@ -2,7 +2,11 @@ import "server-only";
 import { isNominationClosed } from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db } from "./db";
+import { isUniqueViolation } from "./errors";
 import type { MeetingContext } from "./meetings";
+
+const ALREADY_NOMINATED =
+  "This book has already been nominated for this meeting";
 
 export function assertNominationsOpen(meeting: MeetingContext): void {
   if (meeting.isFinalized) throw new UserError("Meeting has been finalized");
@@ -40,11 +44,7 @@ export async function nominateBook(
   ]);
   if (existing.error) throw existing.error;
   if (book.error) throw book.error;
-  if (existing.data) {
-    throw new UserError(
-      "This book has already been nominated for this meeting"
-    );
-  }
+  if (existing.data) throw new UserError(ALREADY_NOMINATED);
 
   const { error } = await db.from("book_options").insert({
     meeting_id: meeting.id,
@@ -54,6 +54,8 @@ export async function nominateBook(
     page_count_override: book.data.page_count,
     nomination_note: note,
   });
+  // Someone else nominated it since we looked.
+  if (isUniqueViolation(error)) throw new UserError(ALREADY_NOMINATED);
   if (error) throw error;
 }
 

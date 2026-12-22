@@ -99,6 +99,13 @@ src/components/    shared UI built on the theme: Text, Screen, …
 src/theme/         @readers-choice/tokens adapted for React Native: fonts, spacing, type
 ```
 
+## What the app doesn't do yet
+
+`parity.json` lists every website feature the app lacks: `missing` ones to
+build, and `webOnly` ones that will stay on the website. A test keeps it true,
+so when you add a feature here, delete its line. See "Keeping the mobile app in
+step" in `docs/architecture.md`.
+
 ## Conventions
 
 - **Colors and type come from `@/theme`**, which reads `@readers-choice/tokens`.

@@ -9,10 +9,9 @@ import {
 } from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db } from "./db";
+import { isUniqueViolation } from "./errors";
 import { findStarterTheme } from "./starter-themes";
 import type { Viewer } from "./viewer";
-
-const UNIQUE_VIOLATION = "23505";
 
 /**
  * Whether a theme is still just a starter. Once a member suggests it, it's
@@ -69,7 +68,7 @@ export async function findOrCreateTheme(
     .select("id")
     .single();
 
-  if (error?.code === UNIQUE_VIOLATION) {
+  if (isUniqueViolation(error)) {
     // Created concurrently; use that row.
     const raced = await findThemeId(db, bookClubId, trimmed);
     if (raced) return raced;
@@ -370,7 +369,7 @@ export async function resolveTheme(
     })
     .select("id")
     .single();
-  if (error?.code === UNIQUE_VIOLATION) {
+  if (isUniqueViolation(error)) {
     // Another member just answered it too, or suggested a theme by its name.
     const raced = await findRow();
     if (raced) return raced;

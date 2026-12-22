@@ -1,12 +1,10 @@
 import "server-only";
 import { findGoogleBooksDescription } from "@readers-choice/core/google-books";
-import {
-  getWorkDescription,
-  type BookSearchResult,
-} from "@readers-choice/core/open-library";
-import type { Book } from "@readers-choice/contract/schemas";
+import { getWork, getWorkDescription } from "@readers-choice/core/open-library";
+import type { Book, PickedBook } from "@readers-choice/contract/schemas";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db, Tables } from "./db";
+import { isUniqueViolation } from "./errors";
 
 export type { Book };
 
@@ -34,48 +32,45 @@ export function toBook(row: BookRow): Book {
 }
 
 const OPEN_LIBRARY_WORK_ID = /^OL\d+W$/;
-const OPEN_LIBRARY_COVER_URL =
-  /^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg$/;
 
 /**
  * Find or insert a book from a search result and return its id.
  *
- * Book rows are shared across clubs, so client-supplied fields are not trusted
- * blindly: the work ID and cover URL must look like Open Library's, and the
- * description is always fetched server-side (Open Library, then Google Books
- * with `GOOGLE_BOOKS_API_KEY`).
+ * Book rows are shared across clubs, so nothing the client sends is stored:
+ * its work ID picks the book, and the details are fetched from Open Library
+ * (falling back to Google Books, with `GOOGLE_BOOKS_API_KEY`, for the
+ * description).
  */
-export async function saveBook(
-  db: Db,
-  book: BookSearchResult
-): Promise<string> {
+export async function saveBook(db: Db, picked: PickedBook): Promise<string> {
   if (
-    book?.externalSource !== "open_library" ||
-    !OPEN_LIBRARY_WORK_ID.test(book.externalId)
+    picked?.externalSource !== "open_library" ||
+    typeof picked.externalId !== "string" ||
+    !OPEN_LIBRARY_WORK_ID.test(picked.externalId) ||
+    typeof picked.title !== "string"
   ) {
     throw new UserError("Invalid book");
   }
 
-  const { data: existing, error: findError } = await db
-    .from("books")
-    .select("id")
-    .eq("external_id", book.externalId)
-    .eq("external_source", book.externalSource)
-    .maybeSingle();
-  if (findError) throw findError;
-  if (existing) return existing.id;
+  const existing = await findBookId(db, picked.externalId);
+  if (existing) return existing;
+
+  const [book, workDescription] = await Promise.all([
+    getWork(picked.externalId, picked.title),
+    getWorkDescription(picked.externalId),
+  ]);
+  if (!book) {
+    throw new UserError(
+      "Couldn't look up that book on Open Library. Please try again."
+    );
+  }
 
   const description =
-    (await getWorkDescription(book.externalId)) ??
+    workDescription ??
     (await findGoogleBooksDescription(
       book,
       process.env.GOOGLE_BOOKS_API_KEY
     )) ??
     null;
-  const coverUrl =
-    book.coverUrl && OPEN_LIBRARY_COVER_URL.test(book.coverUrl)
-      ? book.coverUrl
-      : null;
 
   const { data, error } = await db
     .from("books")
@@ -83,7 +78,7 @@ export async function saveBook(
       title: book.title,
       author: book.author,
       isbn: book.isbn || null,
-      cover_url: coverUrl,
+      cover_url: book.coverUrl ?? null,
       description,
       published_year: book.publishedYear || null,
       page_count: book.pageCount || null,
@@ -92,6 +87,25 @@ export async function saveBook(
     })
     .select("id")
     .single();
-  if (error) throw error;
+  if (error) {
+    // Someone else saved the same book since we looked.
+    const saved = isUniqueViolation(error)
+      ? await findBookId(db, book.externalId)
+      : null;
+    if (saved) return saved;
+    throw error;
+  }
   return data.id;
+}
+
+/** The saved book for an Open Library work, if there is one. */
+async function findBookId(db: Db, workId: string): Promise<string | null> {
+  const { data, error } = await db
+    .from("books")
+    .select("id")
+    .eq("external_id", workId)
+    .eq("external_source", "open_library")
+    .maybeSingle();
+  if (error) throw error;
+  return data?.id ?? null;
 }

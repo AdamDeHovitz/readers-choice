@@ -92,7 +92,7 @@ export function BookOptionsList({
     }
 
     setFinalizeTarget(bookId);
-    const result = await finalize.run(meetingId, bookId);
+    const result = await finalize.run({ meetingId, selectedBookId: bookId });
     if (!result.success) alert(result.error);
   }
 
@@ -117,7 +117,7 @@ export function BookOptionsList({
           Number(a.book.id === selectedBookId)
       )
     : showVoteCounts
-      ? [...bookOptions].sort((a, b) => b.voteCount - a.voteCount)
+      ? [...bookOptions].sort((a, b) => (b.voteCount ?? 0) - (a.voteCount ?? 0))
       : bookOptions;
 
   // Render ranked choice voting interface

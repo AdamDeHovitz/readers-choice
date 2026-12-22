@@ -33,7 +33,7 @@ export function DeleteMeetingButton({
       return;
     }
 
-    const result = await remove(meetingId);
+    const result = await remove({ meetingId });
     if (!result.success) alert(`Error: ${result.error}`);
   }
 

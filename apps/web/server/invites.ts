@@ -2,6 +2,11 @@ import "server-only";
 import { isWellFormedInviteCode } from "@readers-choice/core/invite-code";
 import { generateInviteCode } from "./invite-code";
 import type { Db } from "./db";
+import {
+  consumeRateLimit,
+  getClientIp,
+  type RateLimitRule,
+} from "./rate-limit";
 
 export interface InviteDetails {
   bookClubId: string;
@@ -84,4 +89,48 @@ export async function deactivateInvite(
     .eq("code", code)
     .eq("book_club_id", bookClubId);
   if (error) throw error;
+}
+
+/** Turn off every invite to a club; the next one an admin makes is new. */
+export async function deactivateAllInvites(
+  db: Db,
+  bookClubId: string
+): Promise<void> {
+  const { error } = await db
+    .from("invite_links")
+    .update({ is_active: false })
+    .eq("book_club_id", bookClubId)
+    .eq("is_active", true);
+  if (error) throw error;
+}
+
+/** Whether someone holding an old invite to the club could still use it. */
+export async function hasActiveInvite(
+  db: Db,
+  bookClubId: string
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("invite_links")
+    .select("id")
+    .eq("book_club_id", bookClubId)
+    .eq("is_active", true)
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
+/**
+ * Generous for a club joining together on one network; stops a script from
+ * guessing the older, shorter codes.
+ */
+const LOOKUP_LIMIT: RateLimitRule = {
+  scope: "invite-lookup:ip",
+  limit: 60,
+  windowSeconds: 15 * 60,
+};
+
+/** Count an attempt at an invite code; false once there have been too many. */
+export function allowInviteLookup(db: Db, headers: Headers): Promise<boolean> {
+  return consumeRateLimit(db, LOOKUP_LIMIT, getClientIp(headers));
 }

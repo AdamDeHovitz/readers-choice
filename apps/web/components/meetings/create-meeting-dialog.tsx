@@ -61,7 +61,8 @@ export function CreateMeetingDialog({
     if (!schedule) return;
     const details = String(new FormData(e.currentTarget).get("details") ?? "");
 
-    create(bookClubId, {
+    create({
+      bookClubId,
       meetingDate: fromDateTimeInput(schedule.meetingDate) ?? "",
       nominationDeadline: fromDateTimeInput(schedule.nominationDeadline),
       votingDeadline: fromDateTimeInput(schedule.votingDeadline),

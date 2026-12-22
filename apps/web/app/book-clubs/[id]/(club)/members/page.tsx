@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { JOIN_REQUEST_COOLDOWN_DAYS } from "@readers-choice/core/join-policy";
 import { getBookClubDetails } from "@/server/clubs";
+import { hasActiveInvite } from "@/server/invites";
 import { getPendingJoinRequests } from "@/server/join-requests";
 import { getViewer } from "@/server/viewer";
 import { MemberList } from "@/components/book-clubs/member-list";
@@ -27,12 +28,19 @@ export default async function MembersPage({
   if (!bookClub) {
     redirect("/dashboard");
   }
+  // Visitors get the club page, which shows how to join.
+  if (!bookClub.currentUserIsMember) {
+    redirect(`/book-clubs/${bookClubId}`);
+  }
 
   const isAdmin = bookClub.currentUserIsAdmin;
-  const requests = isAdmin
-    ? await getPendingJoinRequests(viewer.db, bookClubId)
-    : [];
-  const count = bookClub.members.length;
+  const [requests, inviteActive] = isAdmin
+    ? await Promise.all([
+        getPendingJoinRequests(viewer.db, bookClubId),
+        hasActiveInvite(viewer.db, bookClubId),
+      ])
+    : [[], false];
+  const count = bookClub.memberCount;
 
   return (
     <div className="space-y-8">
@@ -60,6 +68,7 @@ export default async function MembersPage({
         members={bookClub.members}
         currentUserId={viewer.userId}
         currentUserIsAdmin={isAdmin}
+        inviteActive={inviteActive}
         bookClubId={bookClubId}
       />
       {isAdmin && (

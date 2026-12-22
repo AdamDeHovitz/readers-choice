@@ -1,12 +1,18 @@
 import { auth } from "@/auth";
-import { NextResponse } from "next/server";
+import {
+  NextResponse,
+  type NextFetchEvent,
+  type NextRequest,
+} from "next/server";
 import { isRowId } from "@readers-choice/core/row-id";
 
 /** Club and meeting ids in page URLs, e.g. /book-clubs/<id>/schedule. */
 const ID_SEGMENT = /^\/(?:book-clubs|meetings)\/([^/]+)/;
 
-export default auth((req) => {
+const route = auth((req) => {
   const { pathname } = req.nextUrl;
+  // Check for a user, not just `req.auth`: next-auth can put an error there.
+  const signedIn = !!req.auth?.user;
 
   // Public routes that don't require authentication
   const publicRoutes = [
@@ -41,7 +47,7 @@ export default auth((req) => {
   }
 
   // If not authenticated and trying to access protected route, redirect to login
-  if (!req.auth && !isPublicRoute) {
+  if (!signedIn && !isPublicRoute) {
     const loginUrl = new URL("/login", req.nextUrl.origin);
     // Keep the query: the OAuth consent screen's request lives in it.
     loginUrl.searchParams.set("callbackUrl", pathname + req.nextUrl.search);
@@ -49,12 +55,32 @@ export default auth((req) => {
   }
 
   // If authenticated and trying to access login, redirect to dashboard
-  if (req.auth && pathname === "/login") {
+  if (signedIn && pathname === "/login") {
     return NextResponse.redirect(new URL("/dashboard", req.nextUrl.origin));
   }
 
   return NextResponse.next();
 });
+
+/**
+ * next-auth renews the session cookie on every response. A response to a
+ * background request (a prefetch, say) can arrive after the reader signs out,
+ * and its cookie would sign them back in, so only page loads renew it: the
+ * browser drops those when sign-out navigates away.
+ */
+export default async function proxy(req: NextRequest, event: NextFetchEvent) {
+  const response = await (route as unknown as ProxyHandler)(req, event);
+  const destination = req.headers.get("sec-fetch-dest");
+  if (destination && destination !== "document") {
+    response.headers.delete("set-cookie");
+  }
+  return response;
+}
+
+type ProxyHandler = (
+  req: NextRequest,
+  event: NextFetchEvent
+) => Promise<Response>;
 
 export const config = {
   matcher: [
