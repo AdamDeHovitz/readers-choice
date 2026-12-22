@@ -1,8 +1,13 @@
-import Constants from "expo-constants";
+import { isRunningInExpoGo } from "expo";
 
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
 
-export const googleSignInAvailable = !!iosClientId && !Constants.expoGoConfig;
+/**
+ * Expo Go lacks the native Google module, so only our own builds offer it.
+ * Don't detect Expo Go with `Constants.expoGoConfig`: in store builds without
+ * expo-updates it returns the app config, not null, which hid the button.
+ */
+export const googleSignInAvailable = !!iosClientId && !isRunningInExpoGo();
 
 export async function getGoogleIdToken(): Promise<string | null> {
   const { GoogleSignin } = await import(
