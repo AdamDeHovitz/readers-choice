@@ -229,4 +229,94 @@ describe("createSessionManager", () => {
       body: { refreshToken: "refresh-1" },
     });
   });
+
+  describe("signing out while a refresh is under way", () => {
+    /** A manager whose refresh answers only when told to. */
+    async function refreshingManager() {
+      let answer!: (body: unknown) => void;
+      const answered = new Promise<unknown>((resolve) => (answer = resolve));
+      const calls: { path: string; body: unknown }[] = [];
+      const store = memoryStorage({ refreshToken: "refresh-1", user });
+      const sessions = createSessionManager({
+        baseUrl: BASE,
+        storage: store.storage,
+        now: () => NOW,
+        fetch: (async (url: string, init?: RequestInit) => {
+          const path = url.replace(BASE, "");
+          calls.push({ path, body: JSON.parse(String(init?.body)) });
+          if (path === "/api/v1/auth/refresh") {
+            return Response.json(await answered);
+          }
+          if (path === "/api/v1/auth/password") {
+            return Response.json(ok(session(9)));
+          }
+          return Response.json(
+            path === "/api/v1/auth/sign-out" ? ok(null) : unauthenticated
+          );
+        }) as typeof globalThis.fetch,
+      });
+      await sessions.restore();
+      const call = sessions.call(listThemes, { bookClubId: CLUB });
+      return { sessions, calls, answer, call, ...store };
+    }
+
+    it("stays signed out and ends the renewed session", async () => {
+      const { sessions, calls, answer, call, saved } =
+        await refreshingManager();
+      await sessions.signOut();
+      answer(ok(session(2)));
+      await call;
+      expect(sessions.getState()).toEqual({ status: "signedOut" });
+      expect(saved()).toBeNull();
+      expect(
+        calls.filter((c) => c.path.endsWith("sign-out")).map((c) => c.body)
+      ).toEqual([{ refreshToken: "refresh-1" }, { refreshToken: "refresh-2" }]);
+    });
+
+    it("leaves whoever signs in next alone", async () => {
+      const { sessions, calls, answer, call, saved } =
+        await refreshingManager();
+      await sessions.signOut();
+      await sessions.signInWithPassword({ email: "e", password: "p" });
+      answer(dead);
+      expect(await call).toMatchObject({ code: "unauthenticated" });
+      // The first person's request is never sent with the next one's token.
+      expect(calls.some((c) => c.path.endsWith("themes.list"))).toBe(false);
+      expect(sessions.getState().status).toBe("signedIn");
+      expect(saved()?.refreshToken).toBe("refresh-9");
+    });
+  });
+
+  it("stays signed out when saving the session was still under way", async () => {
+    const { sessions, storage, saved } = manager({
+      "/api/v1/auth/password": [ok(session(1))],
+      "/api/v1/auth/sign-out": [ok(null)],
+    });
+    const save = storage.save;
+    let finishSave!: () => void;
+    const started = new Promise<void>((begun) => {
+      storage.save = async (s) => {
+        begun();
+        await new Promise<void>((resolve) => (finishSave = resolve));
+        await save(s);
+      };
+    });
+    const signIn = sessions.signInWithPassword({ email: "e", password: "p" });
+    await started;
+    const signOut = sessions.signOut();
+    finishSave();
+    await Promise.all([signIn, signOut]);
+    expect(sessions.getState()).toEqual({ status: "signedOut" });
+    expect(saved()).toBeNull();
+  });
+
+  it("asks for sign-in when the saved session can't be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { sessions, storage } = manager({});
+    storage.load = async () => {
+      throw new SyntaxError("Unexpected end of JSON input");
+    };
+    await sessions.restore();
+    expect(sessions.getState()).toEqual({ status: "signedOut" });
+  });
 });

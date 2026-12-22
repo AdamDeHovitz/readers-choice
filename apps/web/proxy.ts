@@ -1,11 +1,15 @@
 import { auth } from "@/auth";
-import { NextResponse } from "next/server";
+import {
+  NextResponse,
+  type NextFetchEvent,
+  type NextRequest,
+} from "next/server";
 import { isRowId } from "@readers-choice/core/row-id";
 
 /** Club and meeting ids in page URLs, e.g. /book-clubs/<id>/schedule. */
 const ID_SEGMENT = /^\/(?:book-clubs|meetings)\/([^/]+)/;
 
-export default auth((req) => {
+const route = auth((req) => {
   const { pathname } = req.nextUrl;
 
   // Public routes that don't require authentication
@@ -55,6 +59,26 @@ export default auth((req) => {
 
   return NextResponse.next();
 });
+
+/**
+ * next-auth renews the session cookie on every response. A response to a
+ * background request (a prefetch, say) can arrive after the reader signs out,
+ * and its cookie would sign them back in, so only page loads renew it: the
+ * browser drops those when sign-out navigates away.
+ */
+export default async function proxy(req: NextRequest, event: NextFetchEvent) {
+  const response = await (route as unknown as ProxyHandler)(req, event);
+  const destination = req.headers.get("sec-fetch-dest");
+  if (destination && destination !== "document") {
+    response.headers.delete("set-cookie");
+  }
+  return response;
+}
+
+type ProxyHandler = (
+  req: NextRequest,
+  event: NextFetchEvent
+) => Promise<Response>;
 
 export const config = {
   matcher: [
