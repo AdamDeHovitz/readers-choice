@@ -19,6 +19,8 @@ npm run start -w @readers-choice/mobile      # Expo dev server; press i for the 
 - **iOS Simulator** needs Xcode selected as the developer directory
   (`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`) and an iOS
   simulator runtime (`xcodebuild -downloadPlatform iOS`).
+- **The app as TestFlight ships it** (Release build, native modules, no Expo Go):
+  `scripts/ios-sim.sh build`; see the `ios-simulator` skill.
 - **A real iPhone:** install Expo Go and scan the QR code the dev server prints.
 
 The app talks to production (`https://readers-choice.dehovitz.com`) unless

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Run the real iOS app (a Release build, like TestFlight) in the Simulator.
+#   scripts/ios-sim.sh build            compile the native app, then install and open it (minutes)
+#   scripts/ios-sim.sh js               rebundle only the JavaScript into that build (under a minute)
+#   scripts/ios-sim.sh shot out.png     screenshot the Simulator
+#   scripts/ios-sim.sh test Flow.swift  tap through the app with an XCUITest
+# The app talks to EXPO_PUBLIC_API_URL, by default the local site
+# (npm run dev:local). SIM picks a simulator by UDID; the default is the booted
+# one, else the first iPhone. See .agents/skills/ios-simulator/SKILL.md.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+ROOT="$PWD"
+BUNDLE_ID="com.readerschoicellc.readerschoice"
+BUILD="$ROOT/apps/mobile/ios/build" # git-ignored with the rest of ios/
+APP="$BUILD/Build/Products/Release-iphonesimulator/ReadersChoice.app"
+export EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-http://localhost:3000}"
+export CI=1 LANG=en_US.UTF-8 # Expo doesn't prompt; CocoaPods needs UTF-8
+
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
+# Run a noisy command, showing its output only if it fails.
+quietly() {
+  local log
+  log="$(mktemp)"
+  if ! "$@" >"$log" 2>&1; then
+    grep -E "error:|Error:" "$log" | head -20 >&2 || true
+    fail "Failed: $1 (full log: $log)"
+  fi
+  rm -f "$log"
+}
+
+find_simulator() {
+  local udid='[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}'
+  xcrun simctl list devices booted | grep -oE "$udid" | head -1 ||
+    xcrun simctl list devices available | grep iPhone | grep -oE "$udid" | head -1
+}
+
+install_and_open() {
+  xcrun simctl install "$SIM" "$APP"
+  xcrun simctl launch "$SIM" "$BUNDLE_ID" >/dev/null
+  echo "Running on simulator $SIM -> $EXPO_PUBLIC_API_URL"
+  if [[ -z "${EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID:-}" ]]; then
+    echo "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID is unset, so there's no Google button."
+  fi
+}
+
+xcrun --find simctl >/dev/null 2>&1 ||
+  fail "Needs Xcode: install it, then sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+SIM="${SIM:-$(find_simulator)}"
+[[ -n "$SIM" ]] || fail "No iPhone simulator. Run: xcodebuild -downloadPlatform iOS"
+xcrun simctl bootstatus "$SIM" -b >/dev/null
+
+case "${1:-}" in
+  build)
+    command -v pod >/dev/null || fail "Needs CocoaPods: brew install cocoapods"
+    # prebuild rewrites package.json's scripts for a checked-in ios/ folder,
+    # which this repo doesn't have. Put the file back.
+    manifest="$(mktemp)"
+    cp apps/mobile/package.json "$manifest"
+    trap 'mv "$manifest" "$ROOT/apps/mobile/package.json"' EXIT
+    cd apps/mobile
+    quietly npx expo prebuild --platform ios
+    quietly xcodebuild -workspace ios/ReadersChoice.xcworkspace -scheme ReadersChoice \
+      -configuration Release -sdk iphonesimulator -destination "id=$SIM" \
+      -derivedDataPath "$BUILD" ONLY_ACTIVE_ARCH=YES build
+    install_and_open
+    ;;
+  js)
+    [[ -d "$APP" ]] || fail "No native build yet. Run: scripts/ios-sim.sh build"
+    out="$(mktemp -d)"
+    cd apps/mobile
+    quietly npx expo export --platform ios --clear --output-dir "$out"
+    cp "$out"/_expo/static/js/ios/*.hbc "$APP/main.jsbundle"
+    cp -R "$out/assets" "$APP/"
+    rm -rf "$out"
+    quietly codesign --force --sign - "$APP"
+    install_and_open
+    ;;
+  shot)
+    xcrun simctl io "$SIM" screenshot "${2:?Usage: scripts/ios-sim.sh shot out.png}"
+    ;;
+  test)
+    flow="${2:?Usage: scripts/ios-sim.sh test Flow.swift}"
+    work="$BUILD/ui-test"
+    mkdir -p "$work"
+    cp "$flow" "$work/Flow.swift"
+    cp scripts/ios-ui-test/App.swift "$work/"
+    # CocoaPods brings the gem that writes Xcode projects.
+    gems="$(brew --prefix cocoapods)/libexec"
+    ruby="$(brew --prefix ruby)/bin/ruby"
+    GEM_PATH="$gems:$("$ruby" -e 'puts Gem.default_dir')" \
+      "$ruby" scripts/ios-ui-test/project.rb "$work"
+    # TEST_RUNNER_ variables reach the test without the prefix.
+    export TEST_RUNNER_SHOTS="${SHOTS:-$work/shots}"
+    mkdir -p "$TEST_RUNNER_SHOTS"
+    quietly xcodebuild test -project "$work/UITest.xcodeproj" -scheme UITest \
+      -destination "id=$SIM" -derivedDataPath "$work/build"
+    echo "Passed. Screenshots: $TEST_RUNNER_SHOTS"
+    ;;
+  *)
+    fail "Usage: scripts/ios-sim.sh build | js | shot out.png | test Flow.swift"
+    ;;
+esac
