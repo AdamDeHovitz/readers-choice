@@ -123,7 +123,7 @@ function DraggedCard({
   );
 }
 
-/** The answer a drag is heading for, fading in as it gets there. */
+/** The answer a drag is heading for, fading in clear of the theme's name. */
 function Stamp({ vote, x }: { vote: ThemeVote; x: SharedValue<number> }) {
   const yes = vote === "interested";
   const fade = useAnimatedStyle(() => ({
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   fill: { flexGrow: 1 },
   stamp: {
     position: "absolute",
-    top: space[5],
+    bottom: space[4],
     flexDirection: "row",
     alignItems: "center",
     gap: space[2],

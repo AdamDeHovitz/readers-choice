@@ -237,7 +237,7 @@ function dragTransform(dx: number): string {
   return `translateX(${dx}px) rotate(${dx / 24}deg)`;
 }
 
-/** The answer a drag is heading for, fading in as it gets there. */
+/** The answer a drag is heading for, fading in clear of the theme's name. */
 function Stamp({ dx }: { dx: number }) {
   if (dx === 0) return null;
   const vote: ThemeVote = dx > 0 ? "interested" : "not_interested";
@@ -246,7 +246,7 @@ function Stamp({ dx }: { dx: number }) {
       aria-hidden
       style={{ opacity: Math.min(Math.abs(dx) / 90, 1) }}
       className={cn(
-        "bg-cream-50 text-dark-900 absolute top-5 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-md [&_svg]:size-4",
+        "bg-cream-50 text-dark-900 absolute bottom-4 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-md [&_svg]:size-4",
         dx > 0 ? "left-8" : "right-5"
       )}
     >
