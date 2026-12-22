@@ -92,7 +92,7 @@ src/theme/         @readers-choice/tokens adapted for React Native: fonts, spaci
   Don't hard-code hex values or font names, and use `Text` from
   `@/components/text`, not React Native's `Text` (it defaults to the system font).
 - **Rules shared with the website live in `packages/core`**, not in a screen.
-  The themes filter and sort (`themesToShow`, `countThemes`), meeting phases
+  The themes ballot and shelf (`themeBallot`, `themeShelf`), meeting phases
   and their labels (`meeting-schedule.ts`), date formats (`formatDate`), and
   the book details line (`bookMetaLine`) are used by both apps, so they can't
   drift. Book descriptions are HTML from outside sources: show them with

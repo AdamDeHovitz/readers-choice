@@ -29,6 +29,7 @@ export const type = {
   caption: { fontFamily: fontFamily.body, fontSize: 14, lineHeight: 20 },
   body: { fontFamily: fontFamily.body, fontSize: 16, lineHeight: 24 },
   bodyBold: { fontFamily: fontFamily.bodyBold, fontSize: 16, lineHeight: 24 },
+  heading: { fontFamily: fontFamily.bodyBold, fontSize: 20, lineHeight: 28 },
   lead: { fontFamily: fontFamily.body, fontSize: 18, lineHeight: 28 },
   eyebrow: {
     fontFamily: fontFamily.bodyBold,

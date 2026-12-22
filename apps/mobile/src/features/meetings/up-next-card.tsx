@@ -17,7 +17,7 @@ export function UpNextCard({
   action,
 }: {
   meeting: ClubMeeting | null;
-  action: React.ReactNode;
+  action?: React.ReactNode;
 }) {
   const deadline = meeting && upNextDeadline(meeting);
   return (
@@ -51,7 +51,7 @@ export function UpNextCard({
           Help pick what comes next by suggesting a theme.
         </Text>
       )}
-      <View style={styles.action}>{action}</View>
+      {action && <View style={styles.action}>{action}</View>}
     </View>
   );
 }

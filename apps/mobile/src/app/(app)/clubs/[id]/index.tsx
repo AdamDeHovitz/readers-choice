@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import {
   pickFeaturedMeeting,
@@ -8,8 +8,7 @@ import {
 import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { LinkRow } from "@/components/link-row";
-import { QueryError } from "@/components/query-error";
-import { Text } from "@/components/text";
+import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { FeaturedBook } from "@/features/meetings/featured-book";
 import { UpNextCard } from "@/features/meetings/up-next-card";
 import { colors, space } from "@/theme";
@@ -19,6 +18,7 @@ export default function ClubHome() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const query = useOperationQuery(listClubMeetings, { bookClubId: id });
+  const refreshControl = useRefreshControl(query);
   const data = query.data;
 
   const now = new Date();
@@ -37,21 +37,10 @@ export default function ClubHome() {
       <ScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={query.isRefetching}
-            onRefresh={() => void query.refetch()}
-            tintColor={colors.primary}
-          />
-        }
+        refreshControl={refreshControl}
       >
-        {query.isPending ? (
-          <Text muted accessibilityLiveRegion="polite">
-            Loading the club…
-          </Text>
-        ) : query.isError ? (
-          <QueryError error={query.error} retry={() => void query.refetch()} />
-        ) : (
+        <QueryStatus query={query} loading="Loading the club…" />
+        {data && (
           <>
             <UpNextCard
               meeting={upcoming}

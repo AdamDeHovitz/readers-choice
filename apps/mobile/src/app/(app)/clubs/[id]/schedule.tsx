@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
-import { RefreshControl, SectionList, StyleSheet, View } from "react-native";
+import { SectionList, StyleSheet, View } from "react-native";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import { splitMeetingTimeline } from "@readers-choice/core/meeting-schedule";
 import { useOperationQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
-import { QueryError } from "@/components/query-error";
+import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { Text } from "@/components/text";
 import { MeetingRow } from "@/features/meetings/meeting-row";
 import { colors, radius, space } from "@/theme";
@@ -13,6 +13,7 @@ import { colors, radius, space } from "@/theme";
 export default function ClubSchedule() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const query = useOperationQuery(listClubMeetings, { bookClubId: id });
+  const refreshControl = useRefreshControl(query);
   const meetings = query.data?.meetings ?? [];
   const { upcoming, past } = splitMeetingTimeline(meetings);
 
@@ -30,7 +31,7 @@ export default function ClubSchedule() {
       stickySectionHeadersEnabled={false}
       renderSectionHeader={({ section }) => (
         <Text
-          variant="bodyBold"
+          variant="heading"
           accessibilityRole="header"
           style={styles.sectionHeader}
         >
@@ -48,28 +49,19 @@ export default function ClubSchedule() {
           <MeetingRow meeting={item} upcoming={section.upcoming} />
         </View>
       )}
-      refreshControl={
-        <RefreshControl
-          refreshing={query.isRefetching}
-          onRefresh={() => void query.refetch()}
-          tintColor={colors.primary}
-        />
-      }
+      refreshControl={refreshControl}
       ListHeaderComponent={
-        query.data ? (
-          <Text muted style={styles.count}>
-            {meetings.length} {meetings.length === 1 ? "meeting" : "meetings"}
-          </Text>
-        ) : undefined
+        <>
+          <QueryStatus query={query} loading="Loading the schedule…" />
+          {query.data && (
+            <Text muted style={styles.count}>
+              {meetings.length} {meetings.length === 1 ? "meeting" : "meetings"}
+            </Text>
+          )}
+        </>
       }
       ListEmptyComponent={
-        query.isPending ? (
-          <Text muted accessibilityLiveRegion="polite">
-            Loading the schedule…
-          </Text>
-        ) : query.isError ? (
-          <QueryError error={query.error} retry={() => void query.refetch()} />
-        ) : (
+        query.data && (
           <EmptyState
             title="No meetings yet"
             description="Scheduled meetings will show up here."

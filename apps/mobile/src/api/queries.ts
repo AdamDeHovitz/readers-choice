@@ -11,6 +11,10 @@ import type {
 } from "@readers-choice/contract/operation";
 import { sessions } from "@/auth";
 import { OperationError } from "./operation-error";
+import {
+  operationMutationOptions,
+  type OptimisticUpdate,
+} from "./operation-mutation";
 
 /**
  * The cache key for a query: its contract's `cacheKey`, the same key the
@@ -48,20 +52,31 @@ export function useOperationQuery<C extends OperationContract>(
 }
 
 /**
- * Call a mutation operation. On success, refetches every query whose key
- * starts with one the server reported stale.
+ * Call a mutation operation; the screens it makes stale refetch on success.
+ * With `optimistic`, one cached query changes at once, and changes back if
+ * the write fails (see ./operation-mutation).
  */
-export function useOperationMutation<C extends OperationContract>(contract: C) {
+export function useOperationMutation<
+  C extends OperationContract,
+  Q extends OperationContract = OperationContract,
+>(
+  contract: C,
+  optimistic?: Omit<OptimisticUpdate<OutputOf<Q>, InputOf<C>>, "queryKey"> & {
+    query: Q;
+    queryInput: InputOf<Q>;
+  }
+) {
   const queryClient = useQueryClient();
-  return useMutation<OutputOf<C>, OperationError, InputOf<C>>({
-    mutationFn: async (input) => {
-      const response = await run(contract, input);
-      await Promise.all(
-        response.invalidate.map((key) =>
-          queryClient.invalidateQueries({ queryKey: [...key] })
-        )
-      );
-      return response.data;
-    },
-  });
+  return useMutation(
+    operationMutationOptions<C, OutputOf<Q>>(
+      queryClient,
+      run,
+      contract,
+      optimistic && {
+        queryKey: queryKeyFor(optimistic.query, optimistic.queryInput),
+        update: optimistic.update,
+        undo: optimistic.undo,
+      }
+    )
+  );
 }
