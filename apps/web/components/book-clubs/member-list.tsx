@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
-import type { ClubMember } from "@/server/clubs";
+import type { ClubMember } from "@readers-choice/contract/clubs";
 import { RemoveMemberDialog } from "./remove-member-dialog";
 
 interface MemberListProps {

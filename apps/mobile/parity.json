@@ -1,15 +1,5 @@
 {
   "missing": {
-    "invites.join": "Needs invite links that open the app",
-    "page /join/[code]": "Needs invite links that open the app",
-    "clubs.setMemberAdmin": "Needs a members screen",
-    "clubs.removeMember": "Needs a members screen",
-    "clubs.setJoinPolicy": "Needs a members screen",
-    "clubs.approveJoinRequest": "Needs a members screen",
-    "clubs.declineJoinRequest": "Needs a members screen",
-    "invites.create": "Needs a members screen",
-    "invites.deactivate": "Needs a members screen",
-    "page /book-clubs/[id]/members": "Needs a members screen",
     "action rankings.saveYearRankings": "Needs a rankings screen",
     "action rankings.getIndividualBookRankings": "Needs a rankings screen",
     "page /book-clubs/[id]/rankings": "Needs a rankings screen",
@@ -44,7 +34,8 @@
     "route /.well-known/oauth-authorization-server": "For AI apps, not people",
     "route /.well-known/oauth-protected-resource/[[...path]]": "For AI apps, not people",
     "route /api/demo-club": "A scheduled job",
-    "route /api/keep-alive": "A scheduled job"
+    "route /api/keep-alive": "A scheduled job",
+    "route /.well-known/apple-app-site-association": "Tells iOS that invite links open the app"
   },
   "screens": {
     "page /login": "(auth)/sign-in.tsx",
@@ -54,6 +45,8 @@
     "page /book-clubs/[id]/themes": "(app)/(clubs)/clubs/[id]/themes.tsx",
     "page /browse": "(app)/browse/index.tsx",
     "page /settings": "(app)/settings/index.tsx",
-    "page /meetings/[id]": "(app)/(clubs)/meetings/[id]/index.tsx"
+    "page /meetings/[id]": "(app)/(clubs)/meetings/[id]/index.tsx",
+    "page /book-clubs/[id]/members": "(app)/(clubs)/clubs/[id]/members/index.tsx",
+    "page /join/[code]": "(app)/(clubs)/join/[code].tsx"
   }
 }

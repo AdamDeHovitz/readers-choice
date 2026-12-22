@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { MyClub } from "@readers-choice/contract/clubs";
+import type { ClubMember, MyClub } from "@readers-choice/contract/clubs";
 import { isListed, type JoinPolicy } from "@readers-choice/core/join-policy";
 import { UserError } from "@readers-choice/core/user-error";
 import { createAdminClient, type Db } from "./db";
@@ -27,15 +27,6 @@ export async function getMyBookClubs({
     isAdmin: is_admin === true,
     joinedAt: joined_at,
   }));
-}
-
-export interface ClubMember {
-  id: string;
-  name: string;
-  email: string;
-  avatarUrl: string | null;
-  isAdmin: boolean;
-  joinedAt: string | null;
 }
 
 export interface BookClubDetails {

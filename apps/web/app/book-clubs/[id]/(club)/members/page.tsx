@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { JOIN_REQUEST_COOLDOWN_DAYS } from "@readers-choice/core/join-policy";
-import { getBookClubDetails } from "@/server/clubs";
-import { hasActiveInvite } from "@/server/invites";
-import { getPendingJoinRequests } from "@/server/join-requests";
+import { loadPageData } from "@/app/_operations/page-data";
+import { getClubMembers } from "@/server/operations/clubs";
 import { getViewer } from "@/server/viewer";
 import { MemberList } from "@/components/book-clubs/member-list";
 import { InviteLinkDialog } from "@/components/book-clubs/invite-link-dialog";
@@ -23,35 +22,24 @@ export default async function MembersPage({
     redirect("/login");
   }
 
-  const bookClub = await getBookClubDetails(viewer, bookClubId);
-
-  if (!bookClub) {
-    redirect("/dashboard");
-  }
-  // Visitors get the club page, which shows how to join.
-  if (!bookClub.currentUserIsMember) {
-    redirect(`/book-clubs/${bookClubId}`);
-  }
-
-  const isAdmin = bookClub.currentUserIsAdmin;
-  const [requests, inviteActive] = isAdmin
-    ? await Promise.all([
-        getPendingJoinRequests(viewer.db, bookClubId),
-        hasActiveInvite(viewer.db, bookClubId),
-      ])
-    : [[], false];
-  const count = bookClub.memberCount;
+  const { club, members, admin } = await loadPageData(
+    getClubMembers,
+    { bookClubId },
+    // Visitors get the club page, which shows how to join.
+    { onRefused: () => redirect(`/book-clubs/${bookClubId}`) }
+  );
+  const requests = admin?.requests ?? [];
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Members"
-        description={`${count} ${count === 1 ? "member" : "members"}`}
+        description={`${members.length} ${members.length === 1 ? "member" : "members"}`}
         actions={
-          isAdmin && (
+          admin && (
             <InviteLinkDialog
               bookClubId={bookClubId}
-              bookClubName={bookClub.name}
+              bookClubName={club.name}
             />
           )
         }
@@ -65,17 +53,17 @@ export default async function MembersPage({
         </Section>
       )}
       <MemberList
-        members={bookClub.members}
+        members={members}
         currentUserId={viewer.userId}
-        currentUserIsAdmin={isAdmin}
-        inviteActive={inviteActive}
+        currentUserIsAdmin={admin !== null}
+        inviteActive={admin?.inviteActive ?? false}
         bookClubId={bookClubId}
       />
-      {isAdmin && (
+      {admin && (
         <Section title="Who can join">
           <JoinPolicySetting
             bookClubId={bookClubId}
-            joinPolicy={bookClub.joinPolicy}
+            joinPolicy={admin.joinPolicy}
             pendingRequestCount={requests.length}
           />
         </Section>

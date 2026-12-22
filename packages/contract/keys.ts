@@ -16,6 +16,8 @@ export const keys = {
   clubDirectory: () => ["clubs"] as const,
   /** Everything about one club: its details, members, requests, meetings. */
   club: (clubId: string) => ["club", clubId] as const,
+  /** Who's in a club, and for admins, who's asking and how people join. */
+  clubMembers: (clubId: string) => ["club", clubId, "members"] as const,
   /** A club's meetings: its home and schedule. */
   clubMeetings: (clubId: string) => ["club", clubId, "meetings"] as const,
   /** One meeting: its nominations, the viewer's ballot and its results. */

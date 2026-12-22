@@ -1,5 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
+import {
+  getClubMembers,
+  type ClubMembers,
+} from "@readers-choice/contract/clubs";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import { getThemeDeck } from "@readers-choice/contract/themes";
 import {
@@ -22,10 +26,11 @@ export default function ClubHome() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const query = useOperationQuery(listClubMeetings, { bookClubId: id });
-  // Only for the Themes row's detail, so the screen doesn't wait for it.
+  // Only for the rows' details, so the screen doesn't wait for them.
   const deck = useOperationQuery(getThemeDeck, { bookClubId: id });
+  const people = useOperationQuery(getClubMembers, { bookClubId: id });
   const waiting = deck.data && themesWaiting(deck.data.cards);
-  const refreshControl = useRefreshControl(query, deck);
+  const refreshControl = useRefreshControl(query, deck, people);
   const data = query.data;
 
   const now = new Date();
@@ -98,12 +103,27 @@ export default function ClubHome() {
                 label="Themes"
                 detail={waiting ?? "Suggest themes and see the top ones"}
               />
+              <LinkRow
+                href={{ pathname: "/clubs/[id]/members", params: { id } }}
+                icon="people-outline"
+                label="Members"
+                detail={peopleDetail(people.data)}
+              />
             </View>
           </>
         )}
       </ScrollView>
     </>
   );
+}
+
+/** For the Members row: who's waiting on an admin, else how many there are. */
+function peopleDetail(data: ClubMembers | undefined): string {
+  if (!data) return "See who's in the club";
+  const asking = data.admin?.requests.length ?? 0;
+  if (asking > 0) return `${asking} asking to join`;
+  const count = data.members.length;
+  return `${count} ${count === 1 ? "member" : "members"}`;
 }
 
 const styles = StyleSheet.create({

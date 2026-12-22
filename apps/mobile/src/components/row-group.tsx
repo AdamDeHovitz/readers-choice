@@ -22,19 +22,27 @@ export function ActionRow({
   label,
   external = false,
   destructive = false,
+  disabled = false,
   onPress,
 }: {
   label: string;
   /** Opens a web page outside the app. */
   external?: boolean;
   destructive?: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole={external ? "link" : "button"}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
       <Text style={[styles.label, destructive && styles.destructive]}>
         {label}
@@ -65,6 +73,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   pressed: { backgroundColor: colors.muted },
+  disabled: { opacity: 0.5 },
   label: { flex: 1 },
   destructive: { color: colors.destructive },
 });

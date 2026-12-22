@@ -81,6 +81,20 @@ After the build succeeds, submit it with:
 eas submit --platform ios --profile production --latest
 ```
 
+### Links that open the app
+
+Invite links (`https://readers-choice.dehovitz.com/join/<code>`) open the app
+when it's installed. The app claims them with `associatedDomains` in
+`app.config.ts`; the website agrees in
+`apps/web/app/.well-known/apple-app-site-association/route.ts`, which names the
+Apple team and bundle ID. Both must be live, and the build's provisioning
+profile must include Associated Domains. EAS turns that on in a build where
+you're signed in to Apple; if a build fails on that entitlement, turn it on for
+the App ID in Apple's developer portal and build again.
+
+The Simulator can't check the website's side. Test the rest with the app's own
+scheme: `xcrun simctl openurl booted readerschoice://join/<code>`.
+
 ## Layout
 
 ```

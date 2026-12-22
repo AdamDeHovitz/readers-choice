@@ -2,6 +2,20 @@ import { z } from "zod";
 import { defineContract } from "./operation";
 import { rowId } from "./schemas";
 
+export const getInvite = defineContract({
+  name: "invites.get",
+  kind: "query",
+  description:
+    "Look up the club an invite code admits to, and whether the user is already a member, before joining with invites.join.",
+  input: z.object({ code: z.string() }),
+  output: z.object({
+    bookClubId: z.string(),
+    bookClubName: z.string(),
+    bookClubDescription: z.string().nullable(),
+    isMember: z.boolean(),
+  }),
+});
+
 export const createInviteLink = defineContract({
   name: "invites.create",
   kind: "mutation",

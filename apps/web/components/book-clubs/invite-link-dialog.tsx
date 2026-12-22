@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { inviteUrl as inviteUrlFor } from "@readers-choice/core/invite-code";
 import { createInviteLink, deactivateInviteLink } from "@/app/actions/invites";
 import { useAction } from "@/hooks/use-action";
 import {
@@ -41,7 +42,7 @@ export function InviteLinkDialog({
 
   const inviteUrl =
     typeof window !== "undefined" && inviteCode
-      ? `${window.location.origin}/join/${inviteCode}`
+      ? inviteUrlFor(window.location.origin, inviteCode)
       : "";
 
   function handleCreateLink() {

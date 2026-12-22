@@ -8,6 +8,7 @@ import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
+import { usePendingInvite } from "@/features/invites/use-pending-invite";
 import { colors, space } from "@/theme";
 
 /**
@@ -19,6 +20,7 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"password" | "google" | null>(null);
   const signingIn = useRef(false);
+  const invited = usePendingInvite() !== null;
 
   async function submit(method: "password" | "google") {
     if (
@@ -71,7 +73,9 @@ export default function SignIn() {
             Readers&apos; Choice
           </Text>
           <Text variant="lead" muted style={styles.lead}>
-            Sign in to see your book clubs.
+            {invited
+              ? "Sign in to join the club you're invited to."
+              : "Sign in to see your book clubs."}
           </Text>
         </View>
 
