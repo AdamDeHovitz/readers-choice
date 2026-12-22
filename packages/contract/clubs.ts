@@ -55,8 +55,12 @@ export const removeMember = defineContract({
   name: "clubs.removeMember",
   kind: "mutation",
   description:
-    "Remove a member from a club. Admins can remove anyone; anyone can remove themselves, which leaves the club.",
-  input: z.object({ bookClubId: rowId, userId: rowId }),
+    "Remove a member from a club. Admins can remove anyone; anyone can remove themselves, which leaves the club. Admins can also set resetInvites to turn off the club's invite links, which would otherwise let the person rejoin.",
+  input: z.object({
+    bookClubId: rowId,
+    userId: rowId,
+    resetInvites: z.boolean().optional(),
+  }),
   output: z.void(),
 });
 

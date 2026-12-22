@@ -1,7 +1,8 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isMember } from "@/server/authz";
 import { createAdminClient } from "@/server/db";
-import { getInviteDetails } from "@/server/invites";
+import { allowInviteLookup, getInviteDetails } from "@/server/invites";
 import { getViewer } from "@/server/viewer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { JoinBookClubButton } from "@/components/book-clubs/join-book-club-button";
@@ -13,10 +14,9 @@ export default async function JoinPage({
   params: Promise<{ code: string }>;
 }) {
   const [viewer, { code }] = await Promise.all([getViewer(), params]);
-  const inviteDetails = await getInviteDetails(
-    viewer?.db ?? createAdminClient(),
-    code
-  );
+  const db = viewer?.db ?? createAdminClient();
+  const allowed = await allowInviteLookup(db, await headers());
+  const inviteDetails = allowed ? await getInviteDetails(db, code) : null;
 
   // If link is invalid, show error
   if (!inviteDetails) {
@@ -25,12 +25,14 @@ export default async function JoinPage({
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>
-              <h1>Invalid invite link</h1>
+              <h1>{allowed ? "Invalid invite link" : "Too many attempts"}</h1>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-muted-foreground mb-4">
-              This invite link is invalid, expired, or has been deactivated.
+              {allowed
+                ? "This invite link is invalid, expired, or has been deactivated."
+                : "Too many invite links were opened from your network. Try again in 15 minutes."}
             </p>
             {viewer ? (
               <Link href="/dashboard" className="text-primary font-bold">
