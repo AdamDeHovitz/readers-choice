@@ -31,6 +31,7 @@ Monorepo: `apps/web` (the Next.js site, which also serves `/api/v1` for mobile a
 - Every exported `"use server"` function is a public endpoint, and the service-role key bypasses RLS. Authorize every action with `requireMember`/`requireAdmin` (`apps/web/server/authz.ts`).
 - The Supabase MCP tools point at **production**. Use `npm run db:sql` for local data, and apply migrations only when asked.
 - Migrations go live before the code that uses them, so they must work with the deployed code.
+- Never start an EAS build (`eas build`) unless the user asks for that build. The Free plan allows 15 iOS builds a month. Test in the Simulator instead (`ios-simulator` skill). See "Build for the App Store" in `apps/mobile/README.md`.
 - Merging to `main` deploys to production. CI and staging previews: `docs/ci-and-previews.md`.
 - Render book descriptions as HTML only via `sanitizeDescription`. OverDrive/Libby lookups (`packages/core/libraries/overdrive.ts`) use undocumented endpoints: fail soft and never send patron data.
 

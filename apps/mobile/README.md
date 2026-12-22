@@ -56,6 +56,17 @@ Google sign-in requires a native iOS build. For local development, set
 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, then run `npx expo prebuild --platform ios`
 and `npx expo run:ios` from `apps/mobile`.
 
+Builds are limited: Expo's Free plan allows 15 iOS and 15 Android builds a
+month, then blocks new ones until the 1st. Nothing in this repo starts a build
+automatically, so keep it that way and:
+
+- Test with `scripts/ios-sim.sh` first. It makes a Release build on your Mac and
+  uses no Expo quota.
+- Batch changes into one build when they're ready for TestFlight, not one per PR.
+- Check what's been used: `npx eas-cli build:list --platform ios`.
+- Agents build only when asked. `.claude/settings.json` makes Claude Code ask
+  before running `eas build`.
+
 Run EAS commands from this app directory so Expo uses this app's config and
 Expo Router entry point:
 
