@@ -1,8 +1,9 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { SectionList, StyleSheet, View } from "react-native";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import { splitMeetingTimeline } from "@readers-choice/core/meeting-schedule";
 import { useOperationQuery } from "@/api/queries";
+import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { Text } from "@/components/text";
@@ -12,6 +13,7 @@ import { colors, radius, space } from "@/theme";
 /** A club's meetings (meetings.list): upcoming soonest first, then past. */
 export default function ClubSchedule() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const query = useOperationQuery(listClubMeetings, { bookClubId: id });
   const refreshControl = useRefreshControl(query);
   const meetings = query.data?.meetings ?? [];
@@ -54,9 +56,23 @@ export default function ClubSchedule() {
         <>
           <QueryStatus query={query} loading="Loading the schedule…" />
           {query.data && (
-            <Text muted style={styles.count}>
-              {meetings.length} {meetings.length === 1 ? "meeting" : "meetings"}
-            </Text>
+            <View style={styles.header}>
+              <Text muted>
+                {meetings.length}{" "}
+                {meetings.length === 1 ? "meeting" : "meetings"}
+              </Text>
+              {query.data.canSchedule && (
+                <Button
+                  title="Schedule a meeting"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/clubs/[id]/schedule-meeting",
+                      params: { id },
+                    })
+                  }
+                />
+              )}
+            </View>
           )}
         </>
       }
@@ -75,7 +91,7 @@ export default function ClubSchedule() {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { padding: space[6], paddingBottom: space[12] },
-  count: { marginBottom: space[2] },
+  header: { gap: space[4], marginBottom: space[2] },
   sectionHeader: { marginTop: space[4], marginBottom: space[2] },
   // Each section reads as one rounded card of rows, like the web's list.
   item: {

@@ -84,7 +84,7 @@ The web signs in with NextAuth (session cookie). The mobile app signs in at `POS
 
 ## MCP server and OAuth
 
-AI apps (Claude, ChatGPT, VS Code, …) reach the site through the MCP server at `POST /api/mcp` (`apps/web/app/_operations/mcp.ts`), a third transport for operations beside server actions and `/api/v1`. Every operation is a tool (`clubs.join` → `clubs_join`, described by the contract's `description`), dispatched through `executeOperation`, so authorization, input parsing and output filtering are the same as on the other transports. `mcpOperations` (`apps/web/server/operations/index.ts`) leaves out `connectedApps`: an app must not manage its own access. The endpoint is stateless (MCP 2026-07-28 through `@modelcontextprotocol/server`'s `createMcpHandler`, with 2025-era clients served by its stateless fallback) and never reads cookies.
+AI apps (Claude, ChatGPT, VS Code, …) reach the site through the MCP server at `POST /api/mcp` (`apps/web/app/_operations/mcp.ts`), a third transport for operations beside server actions and `/api/v1`. Every operation is a tool (`clubs.join` → `clubs_join`, described by the contract's `description`), dispatched through `executeOperation`, so authorization, input parsing and output filtering are the same as on the other transports. `mcpOperations` (`apps/web/server/operations/index.ts`) leaves out `connectedApps` (an app must not manage its own access), `clubs.delete`, `meetings.delete` and `meetings.finalize` (irreversible). The endpoint is stateless (MCP 2026-07-28 through `@modelcontextprotocol/server`'s `createMcpHandler`, with 2025-era clients served by its stateless fallback) and never reads cookies.
 
 The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); the SDK only covers the resource-server side.
 
@@ -102,13 +102,25 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 - **Refresh:** a daily Vercel Cron calls `GET /api/demo-club` (needs `CRON_SECRET`), which rebuilds the club in one transaction (`replace_demo_club`). The function refuses to touch any club, account or book not flagged `is_demo`. Locally: `npm run demo:refresh` while `npm run dev:local` runs; the e2e setup project does the same.
 - **Read-only:** everyone shares one account, so its writes are refused (`refuseDemoWrites`, `server/demo/guard.ts`): mutations in `executeOperation`, every `runAction` not marked `"query"`, and OAuth consent. A new write path must call it too. The sample members have no password or Google id and `.invalid` emails, so nobody can sign in as them.
 
+## Keeping the mobile app in step
+
+The website and the app share data, rules and permissions, but each draws its own screens. So a feature can work on the website, and even be in the API, with no way to reach it in the app. Scheduling a meeting was like that: `meetings.list` told the app who may schedule, and the app had no button.
+
+`apps/mobile/parity.json` lists every website feature the app lacks, with the reason. `scripts/mobile-parity.test.ts` (part of `npm run test:run`) compares it with the code and fails when:
+
+- an operation, server action, route handler or page is on the website, and neither in the app nor in the file;
+- a line is out of date, because the app has the feature now or the website no longer does.
+
+An operation counts as in the app when `apps/mobile/src` imports its contract, and a page when `screens` names its screen. The test can't tell whether anything opens that code, whether a button is easy to find, or whether a screen shows everything its web page does: check that in the Simulator.
+
 ## Adding a feature
 
 1. Schema change? Follow the database-migrations skill, then `npm run db:types`.
 2. Put queries and writes in the matching `server/<domain>.ts`, or add a domain module. Map rows to camelCase DTOs there and export the DTO type.
 3. Pure rules (phases, validation, scoring) go in `packages/core/` with unit tests. Example: `packages/core/meeting-schedule.ts` is the only place that decides whether nominations or voting are open.
 4. Reads for a page: call the query from the page. Mutations (and reads a client component needs): add an operation as above, in the domain's `packages/contract/`, `apps/web/server/operations/` and `apps/web/app/actions/` files.
-5. Components `import type` DTOs from `apps/web/server/`. Call operations with `useAction` (`apps/web/hooks/use-action.ts`), which tracks pending (through the follow-up refresh) and error state and refreshes server data on success. Use `useDebouncedSearch` for search-as-you-type. Prefer loading data in the page (e.g. a `?year=` param) over fetching in effects.
+5. Add it to the mobile app too, or list it in `apps/mobile/parity.json` (see above).
+6. Components `import type` DTOs from `apps/web/server/`. Call operations with `useAction` (`apps/web/hooks/use-action.ts`), which tracks pending (through the follow-up refresh) and error state and refreshes server data on success. Use `useDebouncedSearch` for search-as-you-type. Prefer loading data in the page (e.g. a `?year=` param) over fetching in effects.
 
 ## Data access
 

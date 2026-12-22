@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { updateBookOptionMetadata } from "@/app/actions/meetings";
+import { updateBookOption } from "@/app/actions/meetings";
 import { useAction } from "@/hooks/use-action";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,17 +41,17 @@ export function EditBookOptionMetadataDialog({
     run: save,
     pending: isSaving,
     error,
-  } = useAction(updateBookOptionMetadata, {
+  } = useAction(updateBookOption, {
     onSuccess: () => setOpen(false),
   });
 
   function handleSave() {
     // The server validates the page count (positive whole number).
-    save(
+    save({
       bookOptionId,
       description,
-      pageCount.trim() ? Number(pageCount) : null
-    );
+      pageCount: pageCount.trim() ? Number(pageCount) : null,
+    });
   }
 
   return (

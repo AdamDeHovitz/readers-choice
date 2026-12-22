@@ -1,11 +1,7 @@
 import "server-only";
 import { findGoogleBooksDescription } from "@readers-choice/core/google-books";
-import {
-  getWork,
-  getWorkDescription,
-  type BookSearchResult,
-} from "@readers-choice/core/open-library";
-import type { Book } from "@readers-choice/contract/schemas";
+import { getWork, getWorkDescription } from "@readers-choice/core/open-library";
+import type { Book, PickedBook } from "@readers-choice/contract/schemas";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db, Tables } from "./db";
 import { isUniqueViolation } from "./errors";
@@ -45,10 +41,7 @@ const OPEN_LIBRARY_WORK_ID = /^OL\d+W$/;
  * (falling back to Google Books, with `GOOGLE_BOOKS_API_KEY`, for the
  * description).
  */
-export async function saveBook(
-  db: Db,
-  picked: Pick<BookSearchResult, "externalId" | "externalSource" | "title">
-): Promise<string> {
+export async function saveBook(db: Db, picked: PickedBook): Promise<string> {
   if (
     picked?.externalSource !== "open_library" ||
     typeof picked.externalId !== "string" ||

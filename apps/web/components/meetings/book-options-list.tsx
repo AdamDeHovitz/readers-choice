@@ -92,7 +92,7 @@ export function BookOptionsList({
     }
 
     setFinalizeTarget(bookId);
-    const result = await finalize.run(meetingId, bookId);
+    const result = await finalize.run({ meetingId, selectedBookId: bookId });
     if (!result.success) alert(result.error);
   }
 

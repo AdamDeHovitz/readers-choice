@@ -26,11 +26,16 @@ export const operations = {
  * What the MCP server doesn't offer as tools:
  * - connectedApps: an app connected over OAuth must not see or revoke
  *   connections, its own included.
- * - clubs.delete: irreversible, and the AI driving it reads text any club
- *   member wrote (theme names, descriptions), which could tell it to.
+ * - clubs.delete, meetings.delete and meetings.finalize: irreversible, and
+ *   the AI driving them reads text any club member wrote (theme names,
+ *   descriptions), which could tell it to.
  */
 const NOT_FOR_MCP = new Set<keyof typeof operations>(["connectedApps"]);
-const OPERATIONS_NOT_FOR_MCP = new Set(["clubs.delete"]);
+const OPERATIONS_NOT_FOR_MCP = new Set([
+  "clubs.delete",
+  "meetings.delete",
+  "meetings.finalize",
+]);
 
 const all = (domains: (keyof typeof operations)[]) =>
   domains.flatMap((domain) => Object.values(operations[domain]) as Operation[]);
