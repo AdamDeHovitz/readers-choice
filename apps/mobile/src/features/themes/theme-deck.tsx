@@ -6,19 +6,25 @@ import {
   View,
   type PressableProps,
 } from "react-native";
-import { setThemeVote } from "@readers-choice/contract/themes";
+import type { OutputOf } from "@readers-choice/contract/operation";
+import { listThemes, setThemeVote } from "@readers-choice/contract/themes";
 import {
   actOnTopCard,
-  addNewCards,
   cardKey,
   deckProgress,
   returnCard,
   startDeck,
+  syncDeck,
   undoLastAction,
   type DeckAction,
   type ThemeCard as Card,
 } from "@readers-choice/core/theme-deck";
-import { THEME_VOTE_LABELS, type ThemeVote } from "@readers-choice/core/themes";
+import {
+  THEME_VOTE_LABELS,
+  withVote,
+  type ThemeVote,
+} from "@readers-choice/core/themes";
+import { OperationError } from "@/api/operation-error";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { EmptyState } from "@/components/empty-state";
@@ -48,28 +54,50 @@ export function ThemeDeck({
     { id: number; card: Card; vote: ThemeVote; from: number }[]
   >([]);
   const nextLeavingId = useRef(0);
-  const { mutateAsync } = useOperationMutation(setThemeVote);
+  // The club's list shows the answer at once. A starter isn't in it by id, and
+  // a failed undo can't say what to restore, so those wait for the refetch.
+  const { mutateAsync } = useOperationMutation(setThemeVote, {
+    query: listThemes,
+    queryInput: { bookClubId },
+    update: (data: OutputOf<typeof listThemes>, { theme, vote }) =>
+      "themeId" in theme
+        ? { themes: withVote(data.themes, theme.themeId, vote) }
+        : data,
+    undo: (data: OutputOf<typeof listThemes>, { theme, vote }) =>
+      "themeId" in theme && vote
+        ? { themes: withVote(data.themes, theme.themeId, null) }
+        : data,
+  });
 
-  // Every answer refetches `cards`; pick up themes added meanwhile.
+  // Every answer refetches `cards`: pick up what changed elsewhere.
   const [seenCards, setSeenCards] = useState(cards);
   if (cards !== seenCards) {
     setSeenCards(cards);
-    setDeck(addNewCards(deck, cards));
+    setDeck(syncDeck(deck, cards));
   }
 
   // One card's writes go out in order, so an undo can't overtake its answer.
   const saving = useRef(new Map<string, Promise<void>>());
+  // Which write is each card's latest: an older one's failure is moot.
+  const latestWrite = useRef(new Map<string, symbol>());
   function save(card: Card, vote: ThemeVote | null) {
     onVote();
     setError(null);
     const key = cardKey(card);
+    const id = Symbol();
+    latestWrite.current.set(key, id);
     const write = async () => {
       try {
         await mutateAsync({ bookClubId, theme: card.theme, vote });
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause));
-        // A failed undo leaves the card on top, to be answered again.
-        if (vote) setDeck((now) => returnCard(now, card));
+        // A failed undo leaves the card on top, to be answered again. A
+        // refusal (say, the theme was deleted) doesn't bring one back.
+        const refused =
+          cause instanceof OperationError && cause.code === "refused";
+        if (vote && !refused && latestWrite.current.get(key) === id) {
+          setDeck((now) => returnCard(now, card));
+        }
       }
     };
     const earlier = saving.current.get(key) ?? Promise.resolve();

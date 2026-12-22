@@ -35,8 +35,9 @@ export function SwipeCard({
 }) {
   const x = useSharedValue(0);
 
-  function release(dx: number, velocityX: number) {
-    const vote = swipeVote(dx, velocityX);
+  function release(dx: number, velocityX: number, canceled: boolean) {
+    // iOS cancels the touch for a call or an app switch: not an answer.
+    const vote = canceled ? null : swipeVote(dx, velocityX);
     if (vote) onSwipe(vote, dx);
     else x.value = withSpring(0, { duration: 300, dampingRatio: 0.8 });
   }
@@ -50,7 +51,12 @@ export function SwipeCard({
     },
     onDeactivate: (event) => {
       "worklet";
-      scheduleOnRN(release, event.translationX, event.velocityX);
+      scheduleOnRN(
+        release,
+        event.translationX,
+        event.velocityX,
+        event.canceled
+      );
     },
   });
 

@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   actOnTopCard,
-  addNewCards,
   cardKey,
   deckProgress,
   returnCard,
   startDeck,
   swipeVote,
+  syncDeck,
   themeDeck,
   themesWaiting,
   undoLastAction,
   type ThemeCard,
 } from "./theme-deck";
 
-const theme = (id: string, over = {}) => ({
+const theme = (id: string, over: object = {}) => ({
   id,
   name: `Theme ${id}`,
   pitch: null,
@@ -24,6 +24,7 @@ const theme = (id: string, over = {}) => ({
   voteCount: 0,
   userVote: null as "interested" | "not_interested" | null,
   timesUsed: 0,
+  isStarter: "starterKey" in over,
   ...over,
 });
 const starter = (key: string, over = {}) => ({
@@ -82,6 +83,14 @@ describe("themeDeck", () => {
     ]);
   });
 
+  it("treats a starter a member suggested as theirs, once", () => {
+    const deck = themeDeck(
+      [theme("t", { starterKey: "gothic", isStarter: false })],
+      [starter("gothic")]
+    );
+    expect(keysOf(deck)).toEqual(["t"]);
+  });
+
   it("doesn't offer a starter the club has by a similar name or alias", () => {
     const deck = themeDeck(
       [
@@ -123,7 +132,8 @@ describe("a sitting with the deck", () => {
     state = undoLastAction(state);
     expect(names(state.queue)).toEqual(["b", "c"]);
     state = undoLastAction(state);
-    expect(state).toEqual(start);
+    expect(names(state.queue)).toEqual(["a", "b", "c"]);
+    expect(state.history).toEqual([]);
     expect(undoLastAction(state)).toBe(state);
   });
 
@@ -144,14 +154,35 @@ describe("a sitting with the deck", () => {
       startDeck([card("a"), card("s:1"), card("s:2")]),
       "interested"
     );
-    const added = addNewCards(state, [
-      card("a"),
-      card("new"),
-      card("s:1"),
-      card("s:3"),
-    ]);
-    expect(names(added.queue)).toEqual(["s:1", "new", "s:2", "s:3"]);
-    expect(addNewCards(state, [card("s:2")])).toBe(state);
+    // Read before the answer landed, so it still offers "a".
+    const synced = syncDeck(state, ["a", "new", "s:1", "s:2", "s:3"].map(card));
+    expect(names(synced.queue)).toEqual(["s:1", "new", "s:2", "s:3"]);
+  });
+
+  it("drops a card answered elsewhere or deleted, even from the top", () => {
+    expect(names(syncDeck(start, [card("b")]).queue)).toEqual(["b"]);
+    const skipped = actOnTopCard(start, "skip");
+    const synced = syncDeck(skipped, [card("b"), card("c")]);
+    expect(names(synced.queue)).toEqual(["b", "c"]);
+    expect(synced.history).toEqual([]);
+  });
+
+  it("deals a card again once its confirmed answer is taken back", () => {
+    const answered = actOnTopCard(start, "interested");
+    const confirmed = syncDeck(answered, [card("b"), card("c")]);
+    expect(confirmed.history).toHaveLength(1);
+    const reopened = syncDeck(confirmed, [card("a"), card("b"), card("c")]);
+    expect(names(reopened.queue)).toEqual(["b", "c", "a"]);
+    expect(reopened.history).toEqual([]);
+  });
+
+  it("keeps an undone card until the server offers it again", () => {
+    const undone = undoLastAction(actOnTopCard(start, "interested"));
+    // Read after the answer but before the undo.
+    const early = syncDeck(undone, [card("b"), card("c")]);
+    expect(names(early.queue)).toEqual(["a", "b", "c"]);
+    const caughtUp = syncDeck(early, [card("a"), card("b"), card("c")]);
+    expect(names(syncDeck(caughtUp, [card("b")]).queue)).toEqual(["b"]);
   });
 
   it("counts the club's suggestions down, then the ideas", () => {

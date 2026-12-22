@@ -280,6 +280,7 @@ describe("listThemes", () => {
       ? { id: submitter, name: submitter, avatar_url: null }
       : null,
     starter_key: null as string | null,
+    submitted_by: submitter,
     theme_votes: [
       { user_id: "me", interested: true },
       { user_id: "x", interested: true },

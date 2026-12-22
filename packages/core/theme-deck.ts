@@ -15,8 +15,10 @@ interface DeckTheme {
   name: string;
   pitch: string | null;
   submittedBy: { id: string; name: string; image: string | null } | null;
-  /** Set if it came from the starter list. */
+  /** The starter it began as, even if a member has since suggested it. */
   starterKey: string | null;
+  /** Whether it's still just a starter, with no member behind it. */
+  isStarter: boolean;
   createdAt: string | null;
   upvoteCount: number;
   voteCount: number;
@@ -59,7 +61,7 @@ export function themeDeck(
     (theme) => theme.timesUsed === 0 && theme.userVote === null
   );
   const suggestions = waiting
-    .filter((theme) => theme.starterKey === null)
+    .filter((theme) => !theme.isStarter)
     .sort(
       (a, b) =>
         a.voteCount - b.voteCount ||
@@ -79,7 +81,7 @@ export function themeDeck(
   const offered = starters
     .filter((starter) => {
       const theme = byStarterKey.get(starter.key);
-      if (theme) return waiting.includes(theme);
+      if (theme) return theme.isStarter && waiting.includes(theme);
       return ![starter.name, ...starter.aliases].some((name) =>
         clubNames.some((clubName) => areThemesFuzzyMatch(name, clubName))
       );
@@ -130,11 +132,18 @@ export interface DeckState {
   /** Cards still to answer, the top one first. */
   queue: readonly ThemeCard[];
   /** What was done this sitting, oldest first, for undo. */
-  history: readonly { card: ThemeCard; action: DeckAction }[];
+  history: readonly {
+    card: ThemeCard;
+    action: DeckAction;
+    /** The server has stopped offering the card, so it has the answer. */
+    confirmed?: boolean;
+  }[];
+  /** Cards put back that the server may not offer again yet. */
+  returned: readonly string[];
 }
 
 export function startDeck(cards: readonly ThemeCard[]): DeckState {
-  return { queue: cards, history: [] };
+  return { queue: cards, history: [], returned: [] };
 }
 
 /** Answer the top card, or skip it to the back of the deck. */
@@ -142,6 +151,7 @@ export function actOnTopCard(state: DeckState, action: DeckAction): DeckState {
   const [card, ...rest] = state.queue;
   if (!card) return state;
   return {
+    ...state,
     queue: action === "skip" ? [...rest, card] : rest,
     history: [...state.history, { card, action }],
   };
@@ -154,6 +164,7 @@ export function undoLastAction(state: DeckState): DeckState {
   return {
     queue: [last.card, ...without(state.queue, last.card)],
     history: state.history.slice(0, -1),
+    returned: [...state.returned, cardKey(last.card)],
   };
 }
 
@@ -164,29 +175,50 @@ export function returnCard(state: DeckState, card: ThemeCard): DeckState {
     history: state.history.filter(
       (entry) => cardKey(entry.card) !== cardKey(card)
     ),
+    returned: [...state.returned, cardKey(card)],
   };
 }
 
 /**
- * Add cards the server sent since, e.g. a theme somebody just suggested.
- * Suggestions go ahead of the starters, but never on top: the card in front
- * of the member mustn't change under their finger.
+ * Bring a sitting up to date with the cards the server offers now. It may
+ * have been read before the latest answer or undo landed, so:
+ *
+ * - A card it no longer offers was answered elsewhere or deleted: drop it,
+ *   unless it was only just put back.
+ * - A card it offers again after confirming the answer was taken back
+ *   elsewhere (e.g. in the club's list): deal it again.
+ * - New suggestions go ahead of the starters, but behind the top card, which
+ *   mustn't change under the member's finger.
  */
-export function addNewCards(
+export function syncDeck(
   state: DeckState,
   cards: readonly ThemeCard[]
 ): DeckState {
+  const offered = new Set(cards.map(cardKey));
+  const keep = (card: ThemeCard) =>
+    offered.has(cardKey(card)) || state.returned.includes(cardKey(card));
+
+  const queue = state.queue.filter(keep);
+  const history = state.history
+    .filter(({ card, action, confirmed }) =>
+      action === "skip"
+        ? keep(card)
+        : !(confirmed && offered.has(cardKey(card)))
+    )
+    .map((entry) =>
+      entry.action === "skip" || offered.has(cardKey(entry.card))
+        ? entry
+        : { ...entry, confirmed: true }
+    );
+
   const known = new Set(
-    [...state.queue, ...state.history.map((entry) => entry.card)].map(cardKey)
+    [...queue, ...history.map((entry) => entry.card)].map(cardKey)
   );
   const added = cards.filter((card) => !known.has(cardKey(card)));
-  if (added.length === 0) return state;
-
-  const [top, ...rest] = state.queue;
+  const [top, ...rest] = queue;
   const firstStarter = rest.findIndex(isStarterCard);
   const at = firstStarter === -1 ? rest.length : firstStarter;
   return {
-    ...state,
     queue: [
       ...(top ? [top] : []),
       ...rest.slice(0, at),
@@ -194,6 +226,8 @@ export function addNewCards(
       ...rest.slice(at),
       ...added.filter(isStarterCard),
     ],
+    history,
+    returned: state.returned.filter((key) => !offered.has(key)),
   };
 }
 

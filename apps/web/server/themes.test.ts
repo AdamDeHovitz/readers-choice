@@ -61,6 +61,7 @@ describe("suggestTheme", () => {
             id: "t1",
             name: "Science Fiction",
             starter_key: null,
+            submitted_by: "x",
             theme_votes: [],
             meetings: [],
           },
@@ -102,23 +103,26 @@ describe("suggestTheme and starters", () => {
         id: "s1",
         name: "Gothic",
         starter_key: "gothic",
+        submitted_by: null,
         theme_votes: [{ interested }],
         meetings: [],
       },
     ],
   });
 
-  it("takes over a starter that only got noes", async () => {
+  it("takes over a starter that only got noes, and clears them", async () => {
     const { db, calls } = fakeDb([
       starterRow(false),
       { data: { id: "s1" } },
+      {},
       {},
     ]);
     expect(await suggestTheme(db, "club", { name: "Gothic" }, "user")).toBe(
       "s1"
     );
-    expect(calls[1].join(" ")).toMatch(/update\(.*"starter_key":null/);
-    expect(calls[2].join(" ")).toMatch(/upsert\(.*"interested":true/);
+    expect(calls[1].join(" ")).toMatch(/update\(.*"submitted_by":"user"/);
+    expect(calls[2].join(" ")).toMatch(/delete\(\).*eq\("interested", false\)/);
+    expect(calls[3].join(" ")).toMatch(/upsert\(.*"interested":true/);
   });
 
   it("refuses one that's on the club's list", async () => {
@@ -178,6 +182,20 @@ describe("resolveTheme", () => {
     );
   });
 
+  it("links a member's theme that has the starter's name", async () => {
+    const { db, calls } = fakeDb([
+      { data: null },
+      { error: { code: "23505", message: "duplicate key" } },
+      { data: null },
+      { data: { id: "named" } },
+      {},
+    ]);
+    expect(await resolveTheme(db, "club", starter, { create: true })).toBe(
+      "named"
+    );
+    expect(calls[4].join(" ")).toMatch(/update\(.*"starter_key":"gothic"/);
+  });
+
   it("refuses an unknown starter and another club's theme", async () => {
     await expect(
       resolveTheme(
@@ -212,7 +230,7 @@ describe("deleteUnusedTheme", () => {
         id: "t1",
         bookClubId: "club",
         submittedBy: "user",
-        starterKey: null,
+        isStarter: false,
         timesUsed: 1,
       })
     ).rejects.toThrow("Cannot delete theme that has been used in meetings");

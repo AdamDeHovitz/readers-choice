@@ -23,7 +23,7 @@ export default function ClubHome() {
   // Only for the Themes row's detail, so the screen doesn't wait for it.
   const deck = useOperationQuery(getThemeDeck, { bookClubId: id });
   const waiting = deck.data && themesWaiting(deck.data.cards);
-  const refreshControl = useRefreshControl(query);
+  const refreshControl = useRefreshControl(query, deck);
   const data = query.data;
 
   const now = new Date();

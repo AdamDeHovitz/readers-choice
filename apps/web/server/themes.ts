@@ -14,6 +14,17 @@ import type { Viewer } from "./viewer";
 
 const UNIQUE_VIOLATION = "23505";
 
+/**
+ * Whether a theme is still just a starter. Once a member suggests it, it's
+ * theirs, but keeps `starter_key` so the starter isn't offered as well.
+ */
+function isStarter(theme: {
+  starter_key: string | null;
+  submitted_by: string | null;
+}): boolean {
+  return theme.starter_key !== null && theme.submitted_by === null;
+}
+
 async function findThemeId(
   db: Db,
   bookClubId: string,
@@ -82,7 +93,9 @@ export async function suggestTheme(
 
   const { data: themes, error } = await db
     .from("themes")
-    .select("id, name, starter_key, theme_votes (interested), meetings (id)")
+    .select(
+      "id, name, starter_key, submitted_by, theme_votes (interested), meetings (id)"
+    )
     .eq("book_club_id", bookClubId);
   if (error) throw error;
 
@@ -91,7 +104,7 @@ export async function suggestTheme(
   const hiddenStarter =
     existing &&
     !isClubTheme({
-      starterKey: existing.starter_key,
+      isStarter: isStarter(existing),
       upvoteCount: existing.theme_votes.filter((v) => v.interested).length,
       timesUsed: existing.meetings.length,
     });
@@ -112,13 +125,24 @@ export async function suggestTheme(
     existing
       ? db
           .from("themes")
-          .update({ ...suggestion, starter_key: null })
+          .update(suggestion)
           .eq("id", existing.id)
+          .is("submitted_by", null)
       : db.from("themes").insert({ ...suggestion, book_club_id: bookClubId })
   )
     .select("id")
     .single();
   if (writeError) throw writeError;
+
+  if (existing) {
+    // Those noes were to the bare idea. Members get asked about this pitch.
+    const { error: resetError } = await db
+      .from("theme_votes")
+      .delete()
+      .eq("theme_id", data.id)
+      .eq("interested", false);
+    if (resetError) throw resetError;
+  }
 
   try {
     await setThemeVote(db, data.id, submittedBy, "interested");
@@ -136,14 +160,16 @@ export async function getThemeSuggestions(
 ): Promise<string[]> {
   const { data, error } = await db
     .from("themes")
-    .select("name, starter_key, theme_votes (interested), meetings (id)")
+    .select(
+      "name, starter_key, submitted_by, theme_votes (interested), meetings (id)"
+    )
     .eq("book_club_id", bookClubId);
   if (error) throw error;
 
   return data
     .map((theme) => ({
       name: theme.name,
-      starterKey: theme.starter_key,
+      isStarter: isStarter(theme),
       upvoteCount: theme.theme_votes.filter((v) => v.interested).length,
       voteCount: theme.theme_votes.length,
       timesUsed: theme.meetings.length,
@@ -174,7 +200,7 @@ export async function getBookClubThemes(
   const { data, error } = await db
     .from("themes")
     .select(
-      `id, name, description, created_at, starter_key,
+      `id, name, description, created_at, starter_key, submitted_by,
        users (id, name, avatar_url),
        theme_votes (user_id, interested),
        meetings (
@@ -207,7 +233,7 @@ export async function getBookClubThemes(
             image: theme.users.avatar_url,
           }
         : null,
-      isStarter: theme.starter_key !== null,
+      isStarter: isStarter(theme),
       starterKey: theme.starter_key,
       upvoteCount: theme.theme_votes.filter((vote) => vote.interested).length,
       voteCount: theme.theme_votes.length,
@@ -235,7 +261,7 @@ export interface ThemeContext {
   id: string;
   bookClubId: string;
   submittedBy: string | null;
-  starterKey: string | null;
+  isStarter: boolean;
   timesUsed: number;
 }
 
@@ -255,7 +281,7 @@ export async function getThemeContext(
     id: data.id,
     bookClubId: data.book_club_id,
     submittedBy: data.submitted_by,
-    starterKey: data.starter_key,
+    isStarter: isStarter(data),
     timesUsed: data.meetings.length,
   };
 }
@@ -346,9 +372,18 @@ export async function resolveTheme(
     .single();
   if (error?.code === UNIQUE_VIOLATION) {
     // Another member just answered it too, or suggested a theme by its name.
-    const raced =
-      (await findRow()) ?? (await findThemeId(db, bookClubId, starter.name));
+    const raced = await findRow();
     if (raced) return raced;
+    const named = await findThemeId(db, bookClubId, starter.name);
+    if (named) {
+      // Link the two, so this member's undo finds the same theme.
+      const { error: linkError } = await db
+        .from("themes")
+        .update({ starter_key: starter.key })
+        .eq("id", named);
+      if (linkError) throw linkError;
+      return named;
+    }
   }
   if (error) throw error;
   return data.id;

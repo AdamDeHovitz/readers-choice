@@ -40,13 +40,11 @@ export function themeVoteSummary({ upvoteCount, voteCount }: Votes): string {
  * records who turned it down.
  */
 export function isClubTheme(theme: {
-  starterKey: string | null;
+  isStarter: boolean;
   upvoteCount: number;
   timesUsed: number;
 }): boolean {
-  return (
-    theme.starterKey === null || theme.upvoteCount > 0 || theme.timesUsed > 0
-  );
+  return !theme.isStarter || theme.upvoteCount > 0 || theme.timesUsed > 0;
 }
 
 /**
@@ -57,13 +55,13 @@ export function isClubTheme(theme: {
 export function themeDeletionBlocker(
   theme: {
     submittedBy: string | null;
-    starterKey: string | null;
+    isStarter: boolean;
     timesUsed: number;
   },
   member: { userId: string; isAdmin: boolean }
 ): string | null {
   // Deleting the row would only deal the card to everyone again.
-  if (theme.starterKey !== null) {
+  if (theme.isStarter) {
     return "This theme came with Readers' Choice. It leaves the list when nobody is interested";
   }
   if (theme.submittedBy !== member.userId && !member.isAdmin) {

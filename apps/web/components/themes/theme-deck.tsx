@@ -4,11 +4,11 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CheckIcon, HeartIcon, Undo2Icon, XIcon } from "lucide-react";
 import {
   actOnTopCard,
-  addNewCards,
   cardKey,
   deckProgress,
   returnCard,
   startDeck,
+  syncDeck,
   undoLastAction,
   type DeckAction,
   type ThemeCard as Card,
@@ -55,26 +55,41 @@ export function ThemeDeck({
   // The action's response re-renders the page, so no extra refresh.
   const { run, error } = useAction(setThemeVote, { refresh: false });
 
-  // Every answer brings a fresh `cards`; pick up themes added meanwhile.
+  // Every answer brings a fresh `cards`: pick up what changed elsewhere.
   const [seenCards, setSeenCards] = useState(cards);
   if (cards !== seenCards) {
     setSeenCards(cards);
-    setDeck(addNewCards(deck, cards));
+    setDeck(syncDeck(deck, cards));
   }
 
   const [top, next] = deck.queue;
 
+  // Which write is each card's latest: an older one's failure is moot.
+  const latestWrite = useRef(new Map<string, symbol>());
   async function save(card: Card, vote: ThemeVote | null) {
+    const write = Symbol();
+    latestWrite.current.set(cardKey(card), write);
     onVote();
     const result = await run({ bookClubId, theme: card.theme, vote });
     // A failed undo leaves the card on top, where it can be answered again.
-    if (!result.success && vote) setDeck((now) => returnCard(now, card));
+    // Neither does a refusal (say, the theme was deleted) bring one back.
+    if (
+      !result.success &&
+      result.code !== "refused" &&
+      vote &&
+      latestWrite.current.get(cardKey(card)) === write
+    ) {
+      setDeck((now) => returnCard(now, card));
+    }
   }
 
   function act(action: DeckAction, dx = 0) {
     if (!top) return;
-    setDeck(actOnTopCard(deck, action));
-    const upNext = actOnTopCard(deck, action).queue[0];
+    const after = actOnTopCard(deck, action);
+    setDeck(after);
+    const upNext = after.queue[0];
+    // The buttons are about to go; keep keyboard focus in the deck.
+    if (!upNext) root.current?.focus({ preventScroll: true });
     const said = action === "skip" ? "Skipped" : THEME_VOTE_LABELS[action];
     setAnnouncement(
       `${said}: ${top.name}. ${upNext ? `Next: ${upNext.name}` : "That was the last one."}`
@@ -94,8 +109,8 @@ export function ThemeDeck({
     if (last.action !== "skip") void save(last.card, null);
   }
 
+  const { dx, handlers } = useSwipe(top ? cardKey(top) : null, act);
   useDeckKeys(root, { onAction: act, onUndo: undo });
-  const { dx, handlers } = useSwipe(act);
 
   return (
     // Clipped so a card flying out doesn't make the page scroll sideways.

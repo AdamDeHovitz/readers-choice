@@ -114,7 +114,7 @@ export const listThemes = implement(
           themeDeletionBlocker(
             {
               submittedBy: theme.submittedBy?.id ?? null,
-              starterKey: theme.starterKey,
+              isStarter: theme.isStarter,
               timesUsed: theme.timesUsed,
             },
             member

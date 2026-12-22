@@ -14,7 +14,7 @@ const me = { userId: "me", isAdmin: false };
 const admin = { userId: "me", isAdmin: true };
 const unused = (submittedBy: string | null) => ({
   submittedBy,
-  starterKey: null,
+  isStarter: false,
   timesUsed: 0,
 });
 
@@ -41,18 +41,18 @@ describe("themeDeletionBlocker", () => {
 });
 
 describe("starters", () => {
-  const starter = { starterKey: "gothic", upvoteCount: 0, timesUsed: 0 };
+  const starter = { isStarter: true, upvoteCount: 0, timesUsed: 0 };
 
   it("join the club's themes once someone is interested or a meeting uses them", () => {
     expect(isClubTheme(starter)).toBe(false);
     expect(isClubTheme({ ...starter, upvoteCount: 1 })).toBe(true);
     expect(isClubTheme({ ...starter, timesUsed: 1 })).toBe(true);
-    expect(isClubTheme({ ...starter, starterKey: null })).toBe(true);
+    expect(isClubTheme({ ...starter, isStarter: false })).toBe(true);
   });
 
   it("can't be deleted, even by an admin", () => {
     expect(
-      themeDeletionBlocker({ ...unused(null), starterKey: "gothic" }, admin)
+      themeDeletionBlocker({ ...unused(null), isStarter: true }, admin)
     ).toMatch(/came with Readers' Choice/);
   });
 });

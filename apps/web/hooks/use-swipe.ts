@@ -12,27 +12,35 @@ const VELOCITY_WINDOW_MS = 80;
  * `touch-pan-y` so the browser keeps vertical scrolling; when it takes over,
  * the drag is cancelled. `dx` is how far the card has been dragged.
  */
-export function useSwipe(onSwipe: (vote: ThemeVote, dx: number) => void) {
-  const [dx, setDx] = useState(0);
-  const start = useRef<{ id: number; x: number; dragging: boolean } | null>(
-    null
-  );
+export function useSwipe(
+  /** Which card is on top. A drag ends with its card, e.g. if a key answers it. */
+  card: string | null,
+  onSwipe: (vote: ThemeVote, dx: number) => void
+) {
+  const [drag, setDrag] = useState({ card, dx: 0 });
+  const start = useRef<{
+    id: number;
+    x: number;
+    card: string | null;
+    dragging: boolean;
+  } | null>(null);
   const samples = useRef<{ x: number; at: number }[]>([]);
 
   function reset() {
     start.current = null;
     samples.current = [];
-    setDx(0);
+    setDrag({ card, dx: 0 });
   }
 
   return {
-    dx,
+    dx: drag.card === card ? drag.dx : 0,
     handlers: {
       onPointerDown(event: PointerEvent<HTMLElement>) {
         if (!event.isPrimary || event.button !== 0) return;
         start.current = {
           id: event.pointerId,
           x: event.clientX,
+          card,
           dragging: false,
         };
         samples.current = [{ x: event.clientX, at: event.timeStamp }];
@@ -40,6 +48,8 @@ export function useSwipe(onSwipe: (vote: ThemeVote, dx: number) => void) {
       onPointerMove(event: PointerEvent<HTMLElement>) {
         const from = start.current;
         if (!from || from.id !== event.pointerId) return;
+        // Released where the card couldn't see it, or the card has changed.
+        if (event.buttons === 0 || from.card !== card) return reset();
         const moved = event.clientX - from.x;
         if (!from.dragging) {
           if (Math.abs(moved) < DRAG_START) return;
@@ -52,7 +62,7 @@ export function useSwipe(onSwipe: (vote: ThemeVote, dx: number) => void) {
           ),
           { x: event.clientX, at: event.timeStamp },
         ];
-        setDx(moved);
+        setDrag({ card, dx: moved });
       },
       onPointerUp(event: PointerEvent<HTMLElement>) {
         const from = start.current;
@@ -66,11 +76,15 @@ export function useSwipe(onSwipe: (vote: ThemeVote, dx: number) => void) {
           recent && elapsed > 0
             ? ((event.clientX - recent.x) / elapsed) * 1000
             : 0;
-        const vote = from.dragging ? swipeVote(moved, velocity) : null;
+        const vote =
+          from.dragging && from.card === card
+            ? swipeVote(moved, velocity)
+            : null;
         reset();
         if (vote) onSwipe(vote, moved);
       },
       onPointerCancel: reset,
+      onLostPointerCapture: reset,
     },
   };
 }

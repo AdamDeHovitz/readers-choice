@@ -107,7 +107,7 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 Members answer themes one card at a time, "interested" or "not for me". `theme_votes.interested` holds each answer, and themes rank by yes minus no (`themeScore`, `packages/core/themes.ts`).
 
 - **Cards:** `themes.deck` returns what a member hasn't answered, ordered by `themeDeck` (`packages/core/theme-deck.ts`): members' suggestions, then starters. That function is the place to order by taste later. It never affects the club's ranking.
-- **Starters:** `apps/web/server/starter-themes.json` lists themes offered to every club. A starter gets a `themes` row (with `starter_key`) when the first member answers it, and joins the club's list once someone is interested (`isClubTheme`). Each has tags, unused so far, that say what liking it means.
+- **Starters:** `apps/web/server/starter-themes.json` lists themes offered to every club. A starter gets a `themes` row (with `starter_key`) when the first member answers it, and joins the club's list once someone is interested (`isClubTheme`). If a member suggests it, it becomes theirs and keeps the key. Each has tags, unused so far, that say what liking it means.
 - **Privacy:** the API sends totals and the viewer's own answer, never anyone else's.
 - **Clients:** both apps keep a sitting's state (queue, undo) with the `DeckState` functions. Installed apps older than the deck still call `themes.toggleUpvote`.
 
