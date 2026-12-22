@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   DndContext,
   closestCenter,
@@ -154,6 +154,7 @@ export function RankingInterface({
   year,
   initialBooks,
 }: RankingInterfaceProps) {
+  const dndId = useId();
   const [rankedBooks, setRankedBooks] = useState<YearBook[]>(
     initialBooks
       .filter((b) => b.rank !== null)
@@ -263,6 +264,8 @@ export function RankingInterface({
           </div>
         ) : (
           <DndContext
+            // dnd-kit's own ids differ between the server and the browser.
+            id={dndId}
             sensors={sensors}
             collisionDetection={closestCenter}
             onDragEnd={handleDragEnd}

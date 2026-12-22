@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { updateNominationNote } from "@/app/actions/nominations";
+import { updateNominationNote } from "@/app/actions/meetings";
 import { NominationNote } from "./nomination-note";
 import { NominationNoteField } from "./nomination-note-field";
 import { useAction } from "@/hooks/use-action";
@@ -30,7 +30,7 @@ export function EditableNominationNote({
   });
 
   function handleSave() {
-    save(bookOptionId, draft);
+    save({ bookOptionId, note: draft });
   }
 
   if (!isEditing) {

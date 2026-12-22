@@ -17,7 +17,7 @@ import {
   toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
 import { useAction } from "@/hooks/use-action";
-import type { BookSearchResult } from "@readers-choice/core/open-library";
+import type { FoundBook } from "@readers-choice/contract/schemas";
 import {
   EditMeetingDetailsStep,
   type EditMeetingFormValues,
@@ -41,12 +41,14 @@ interface EditMeetingDialogProps {
   currentBook: CurrentBook | null;
 }
 
-function toBookSearchResult(book: CurrentBook | null): BookSearchResult | null {
+function toFoundBook(book: CurrentBook | null): FoundBook | null {
   return book
     ? {
-        id: book.id,
         title: book.title,
         author: book.author,
+        coverUrl: null,
+        publishedYear: null,
+        // Not a real work id: it only marks the book as unchanged.
         externalId: book.id,
         externalSource: "open_library" as const,
       }
@@ -81,8 +83,8 @@ export function EditMeetingDialog({
   }
 
   const [values, setValues] = useState<EditMeetingFormValues>(getInitialValues);
-  const [selectedBook, setSelectedBook] = useState<BookSearchResult | null>(
-    () => toBookSearchResult(currentBook)
+  const [selectedBook, setSelectedBook] = useState<FoundBook | null>(() =>
+    toFoundBook(currentBook)
   );
   const [changeBook, setChangeBook] = useState(false);
   const update = useAction(updateMeeting, {
@@ -111,7 +113,7 @@ export function EditMeetingDialog({
   function resetDialog() {
     setStep("details");
     setValues(getInitialValues());
-    setSelectedBook(toBookSearchResult(currentBook));
+    setSelectedBook(toFoundBook(currentBook));
     setChangeBook(false);
     update.reset();
   }
@@ -120,7 +122,7 @@ export function EditMeetingDialog({
     if (!meetingDate) return;
 
     const newBook =
-      changeBook && selectedBook && selectedBook.id !== currentBook?.id
+      changeBook && selectedBook && selectedBook.externalId !== currentBook?.id
         ? selectedBook
         : null;
 

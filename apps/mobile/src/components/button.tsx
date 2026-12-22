@@ -2,9 +2,11 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
+  View,
   type PressableProps,
 } from "react-native";
 import { colors, radius, space } from "@/theme";
+import { Icon, type IconName } from "./icon";
 import { Text } from "./text";
 
 /** The app's button. `primary` for the main action on a screen. */
@@ -12,6 +14,8 @@ export function Button({
   title,
   variant = "primary",
   pending = false,
+  icon,
+  accessibilityState,
   disabled,
   ...props
 }: Omit<PressableProps, "children"> & {
@@ -19,13 +23,19 @@ export function Button({
   variant?: "primary" | "secondary";
   /** Shows a spinner and blocks presses while an action runs. */
   pending?: boolean;
+  icon?: IconName;
 }) {
   const inactive = disabled || pending;
   const primary = variant === "primary";
+  const color = primary ? colors.primaryForeground : colors.foreground;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: !!inactive, busy: pending }}
+      accessibilityState={{
+        ...accessibilityState,
+        disabled: !!inactive,
+        busy: pending,
+      }}
       disabled={inactive}
       style={({ pressed }) => [
         styles.base,
@@ -35,18 +45,14 @@ export function Button({
       {...props}
     >
       {pending ? (
-        <ActivityIndicator
-          color={primary ? colors.primaryForeground : colors.foreground}
-        />
+        <ActivityIndicator color={color} />
       ) : (
-        <Text
-          variant="bodyBold"
-          style={{
-            color: primary ? colors.primaryForeground : colors.foreground,
-          }}
-        >
-          {title}
-        </Text>
+        <View style={styles.label}>
+          {icon && <Icon name={icon} color={color} />}
+          <Text variant="bodyBold" style={[styles.title, { color }]}>
+            {title}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -60,6 +66,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  label: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  title: { flexShrink: 1, textAlign: "center" },
   primary: { backgroundColor: colors.primary },
   secondary: {
     backgroundColor: colors.card,

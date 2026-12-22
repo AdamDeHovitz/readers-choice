@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   DndContext,
   closestCenter,
@@ -19,7 +19,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { saveRankedVotes } from "@/app/actions/meeting-voting";
+import { saveRanking } from "@/app/actions/meetings";
 import { useAction } from "@/hooks/use-action";
 import { Alert } from "@/components/ui/alert";
 import {
@@ -29,33 +29,31 @@ import {
   SortableRankedBookItem,
   SortableUnrankedBookItem,
 } from "./ranked-voting-items";
-import type { MeetingBookOption } from "@/server/meetings";
+import type { Nomination } from "@readers-choice/contract/meetings";
 
 interface MeetingRankedVotingProps {
   meetingId: string;
-  bookOptions: MeetingBookOption[];
-  initialRankings: { bookOptionId: string; rank: number }[];
+  bookOptions: Nomination[];
+  /** Nomination ids, best first. */
+  initialRanking: string[];
   currentUserIsAdmin: boolean;
 }
 
 export function MeetingRankedVoting({
   meetingId,
   bookOptions,
-  initialRankings,
+  initialRanking,
   currentUserIsAdmin,
 }: MeetingRankedVotingProps) {
-  // Sort initial rankings by rank
-  const sortedInitial = [...initialRankings].sort((a, b) => a.rank - b.rank);
-  const initialRankedIds = sortedInitial.map((r) => r.bookOptionId);
-
-  const [rankedIds, setRankedIds] = useState<string[]>(initialRankedIds);
+  const dndId = useId();
+  const [rankedIds, setRankedIds] = useState(initialRanking);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   // Local state already reflects the ballot, so no page refresh is needed.
   const {
     run: save,
     pending: isSaving,
     error,
-  } = useAction(saveRankedVotes, {
+  } = useAction(saveRanking, {
     refresh: false,
     onSuccess: () => setLastSaved(new Date()),
   });
@@ -63,7 +61,7 @@ export function MeetingRankedVoting({
 
   const rankedBooks = rankedIds
     .map((id) => bookOptions.find((bo) => bo.id === id))
-    .filter((bo): bo is MeetingBookOption => bo !== undefined);
+    .filter((bo): bo is Nomination => bo !== undefined);
 
   const unrankedBooks = bookOptions.filter((bo) => !rankedIds.includes(bo.id));
   const unrankedIds = unrankedBooks.map((bo) => bo.id);
@@ -80,10 +78,7 @@ export function MeetingRankedVoting({
   );
 
   function saveRankings(newRankedIds: string[]) {
-    save(
-      meetingId,
-      newRankedIds.map((id, index) => ({ bookOptionId: id, rank: index + 1 }))
-    );
+    save({ meetingId, ranking: newRankedIds });
   }
 
   function handleDragStart(event: DragStartEvent) {
@@ -173,6 +168,8 @@ export function MeetingRankedVoting({
 
   return (
     <DndContext
+      // dnd-kit's own ids differ between the server and the browser.
+      id={dndId}
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}

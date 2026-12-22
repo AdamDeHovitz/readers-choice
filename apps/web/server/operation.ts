@@ -13,6 +13,12 @@ import type { Viewer } from "./viewer";
 
 /** What an operation's implementation gets besides its input. */
 export interface OperationContext extends Viewer {
+  /**
+   * The viewer itself. Pass this, not the context, to functions wrapped in
+   * React's cache(): it matches arguments by identity, and only the viewer is
+   * shared across a request.
+   */
+  viewer: Viewer;
   /** Mark cached data stale once the operation succeeds. */
   invalidate(...keys: InvalidationKey[]): void;
 }
@@ -81,6 +87,7 @@ export async function executeOperation<C extends OperationContract>(
   const invalidated: InvalidationKey[] = [];
   const context: OperationContext = {
     ...viewer,
+    viewer,
     invalidate: (...keys) => invalidated.push(...keys),
   };
   const result = await settle(fallbackError, async () => {

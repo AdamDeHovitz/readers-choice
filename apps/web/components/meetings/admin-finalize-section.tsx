@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
-import type { MeetingBookOption } from "@/server/meetings";
+import type { Nomination } from "@readers-choice/contract/meetings";
 
 interface AdminFinalizeSectionProps {
-  bookOptions: MeetingBookOption[];
+  bookOptions: Nomination[];
   finalizingBookId: string | null;
   onFinalize: (bookId: string) => void;
 }

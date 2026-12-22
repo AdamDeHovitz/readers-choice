@@ -1,5 +1,6 @@
 import {
   hashKey,
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -36,6 +37,15 @@ async function run<C extends OperationContract>(
   contract: C,
   input: InputOf<C>
 ) {
+  // The server checks too, but JSON can't carry every mistake there: NaN
+  // arrives as null, which often means "clear this".
+  const parsed = contract.input.safeParse(input);
+  if (!parsed.success) {
+    throw new OperationError(
+      "invalid_input",
+      parsed.error.issues[0]?.message ?? "Invalid input"
+    );
+  }
   const response = await sessions.call(contract, input);
   if (!response.success) {
     throw new OperationError(response.code, response.error);
@@ -50,7 +60,13 @@ async function run<C extends OperationContract>(
  */
 export function useOperationQuery<C extends OperationContract>(
   contract: C,
-  input: InputOf<C>
+  input: InputOf<C>,
+  options: {
+    /** False waits, e.g. for something to search for. */
+    enabled?: boolean;
+    /** Show the last input's answer while a new one loads. */
+    keepPrevious?: boolean;
+  } = {}
 ) {
   const queryClient = useQueryClient();
   const queryKey = queryKeyFor(contract, input);
@@ -66,6 +82,8 @@ export function useOperationQuery<C extends OperationContract>(
   return useQuery<OutputOf<C>, OperationError>({
     queryKey,
     queryFn: async () => (await run(contract, input)).data,
+    enabled: options.enabled,
+    placeholderData: options.keepPrevious ? keepPreviousData : undefined,
   });
 }
 
@@ -93,7 +111,7 @@ export function useOperationMutation<
       optimistic && {
         queryKey: queryKeyFor(optimistic.query, optimistic.queryInput),
         update: optimistic.update,
-        undo: optimistic.undo,
+        serial: optimistic.serial,
       }
     )
   );

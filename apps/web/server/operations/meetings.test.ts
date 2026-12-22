@@ -286,3 +286,126 @@ describe("updateBookOption", () => {
     }
   );
 });
+
+describe("nominating and voting", () => {
+  const contextRow = {
+    id: MEETING,
+    book_club_id: CLUB,
+    is_finalized: false,
+    nomination_deadline: null,
+    voting_deadline: null,
+  };
+  const past = "2020-01-01T00:00:00Z";
+  const option = (addedBy: string, meeting: object = contextRow) => ({
+    data: { id: OPTION, added_by: addedBy, meetings: meeting },
+  });
+  const vote = (viewer: Viewer) =>
+    executeOperation(meetings.setVote, viewer, {
+      bookOptionId: OPTION,
+      voted: true,
+    });
+  const rank = (viewer: Viewer) =>
+    executeOperation(meetings.saveRanking, viewer, {
+      meetingId: MEETING,
+      ranking: [OPTION],
+    });
+  const switchMethod = (viewer: Viewer) =>
+    executeOperation(meetings.setVotingMethod, viewer, {
+      meetingId: MEETING,
+      method: "ranked",
+    });
+  const nominate = (viewer: Viewer) =>
+    executeOperation(meetings.nominateBook, viewer, {
+      meetingId: MEETING,
+      book: {
+        externalId: "OL1W",
+        externalSource: "open_library",
+        title: "Emma",
+      },
+      note: " ",
+    });
+  const editNote = (viewer: Viewer) =>
+    executeOperation(meetings.updateNominationNote, viewer, {
+      bookOptionId: OPTION,
+      note: "Why not",
+    });
+
+  it("refuses people outside the club, before writing", async () => {
+    const outsider = { data: null };
+    for (const [operation, target] of [
+      [vote, option("x")],
+      [rank, { data: contextRow }],
+      [switchMethod, { data: contextRow }],
+      [nominate, { data: contextRow }],
+      [editNote, option("me")],
+    ] as const) {
+      const { viewer, calls } = viewerWith([target, outsider]);
+      const { result } = await operation(viewer);
+      expect(result).toMatchObject({
+        success: false,
+        code: "refused",
+        // As if it didn't exist, so ids can't be probed.
+        error: expect.stringMatching(/not found$/),
+      });
+      expect(calls).toHaveLength(2);
+    }
+  });
+
+  it("refuses votes and nominations once their time is up", async () => {
+    const closed = { ...contextRow, voting_deadline: past };
+    const noMore = { ...contextRow, nomination_deadline: past };
+    for (const [operation, target] of [
+      [vote, option("x", closed)],
+      [rank, { data: closed }],
+      [switchMethod, { data: closed }],
+      [nominate, { data: noMore }],
+    ] as const) {
+      const member = { data: { is_admin: false } };
+      const { result } = await operation(viewerWith([target, member]).viewer);
+      expect(result).toMatchObject({
+        success: false,
+        error: expect.stringMatching(/closed|ended/),
+      });
+    }
+  });
+
+  it("lets only the nominator change a note", async () => {
+    const { viewer, calls } = viewerWith([
+      option("someone else"),
+      { data: { is_admin: false } },
+    ]);
+    const { result } = await editNote(viewer);
+    expect(result).toMatchObject({
+      success: false,
+      error: "You can only edit notes on your own nominations",
+    });
+    expect(calls).toHaveLength(2);
+  });
+
+  it("refreshes the meeting after a vote", async () => {
+    const { viewer } = viewerWith([
+      option("x"),
+      { data: { is_admin: false } },
+      { data: { voting_method: "approval" } },
+      { data: null },
+      { data: true },
+    ]);
+    const { result, invalidated } = await vote(viewer);
+    expect(result.success).toBe(true);
+    expect(invalidated).toContainEqual(["meeting", MEETING]);
+  });
+
+  it("refuses a vote that wouldn't count, from someone ranking", async () => {
+    const { viewer, calls } = viewerWith([
+      option("x"),
+      { data: { is_admin: false } },
+      { data: { voting_method: "ranked" } },
+    ]);
+    const { result } = await vote(viewer);
+    expect(result).toMatchObject({
+      success: false,
+      error: expect.stringMatching(/^You're ranking books/),
+    });
+    expect(calls).toHaveLength(3);
+  });
+});

@@ -1,13 +1,13 @@
 import "server-only";
 import { cache } from "react";
-import type { ClubMeeting } from "@readers-choice/contract/meetings";
+import type { ClubMeeting, Meeting } from "@readers-choice/contract/meetings";
 import {
   getMeetingPhase,
   type MeetingSchedule,
 } from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
-import { getMembership } from "./authz";
-import { toBook, type Book } from "./books";
+import { getMembership, requireMember } from "./authz";
+import { toBook } from "./books";
 import type { Db } from "./db";
 import type { Viewer } from "./viewer";
 
@@ -16,6 +16,9 @@ export interface MeetingContext extends MeetingSchedule {
   id: string;
   bookClubId: string;
 }
+
+export const MEETING_NOT_FOUND = "Meeting not found";
+const OPTION_NOT_FOUND = "Book option not found";
 
 const MEETING_CONTEXT_COLUMNS =
   "id, book_club_id, is_finalized, nomination_deadline, voting_deadline" as const;
@@ -28,7 +31,7 @@ function toMeetingContext(row: {
   voting_deadline: string | null;
 }): MeetingContext {
   // A meeting outside any club can't be authorized; treat it as missing.
-  if (!row.book_club_id) throw new UserError("Meeting not found");
+  if (!row.book_club_id) throw new UserError(MEETING_NOT_FOUND);
   return {
     id: row.id,
     bookClubId: row.book_club_id,
@@ -49,7 +52,7 @@ export async function getMeetingContext(
     .eq("id", meetingId)
     .maybeSingle();
   if (error) throw error;
-  if (!data) throw new UserError("Meeting not found");
+  if (!data) throw new UserError(MEETING_NOT_FOUND);
   return toMeetingContext(data);
 }
 
@@ -70,12 +73,35 @@ export async function getBookOptionContext(
     .eq("id", bookOptionId)
     .maybeSingle();
   if (error) throw error;
-  if (!data) throw new UserError("Book option not found");
+  if (!data) throw new UserError(OPTION_NOT_FOUND);
   return {
     id: data.id,
     addedBy: data.added_by,
     meeting: toMeetingContext(data.meetings),
   };
+}
+
+/**
+ * A meeting, for its club's members only. Everyone else gets the same answer
+ * as for a meeting that doesn't exist, so ids can't be probed.
+ */
+export async function getMemberMeeting(
+  { db, userId }: Viewer,
+  meetingId: string
+): Promise<MeetingContext> {
+  const meeting = await getMeetingContext(db, meetingId);
+  await requireMember(db, meeting.bookClubId, userId, MEETING_NOT_FOUND);
+  return meeting;
+}
+
+/** A nominated book, for the club's members only, like getMemberMeeting. */
+export async function getMemberBookOption(
+  { db, userId }: Viewer,
+  bookOptionId: string
+): Promise<BookOptionContext> {
+  const option = await getBookOptionContext(db, bookOptionId);
+  await requireMember(db, option.meeting.bookClubId, userId, OPTION_NOT_FOUND);
+  return option;
 }
 
 /**
@@ -112,46 +138,8 @@ export async function getBookClubMeetings(
   }));
 }
 
-/** A book nominated as an option for a meeting. */
-export interface MeetingBookOption {
-  id: string;
-  /** The book, with any per-nomination description/page count applied. */
-  book: Book;
-  /** Whether the viewer nominated it. */
-  isViewerNomination: boolean;
-  /**
-   * Who nominated it, for club admins only. Nominations are anonymous to
-   * other members, so this is null unless the viewer is an admin.
-   */
-  nominatorName: string | null;
-  /** Plain-text note the nominator attached (never HTML). */
-  nominationNote: string | null;
-}
-
-/** A book option with approval-vote tallies for the viewer. */
-export interface MeetingBookOptionWithVotes extends MeetingBookOption {
-  /**
-   * Approval votes, or null until voting closes. Options are sent to every
-   * voter's browser; admins watch the live tally via calculateMeetingResults.
-   */
-  voteCount: number | null;
-  userHasVoted: boolean;
-  createdAt: string | null;
-}
-
-export interface MeetingDetails extends MeetingSchedule {
-  id: string;
-  isFinalized: boolean;
-  meetingDate: string;
-  finalizedAt: string | null;
-  selectedBookId: string | null;
-  selectedBook: Book | null;
-  details: string | null;
-  bookClub: { id: string; name: string };
-  theme: { id: string; name: string } | null;
-  bookOptions: MeetingBookOptionWithVotes[];
-  currentUserIsAdmin: boolean;
-}
+/** A meeting as `meetings.get` returns it, before the viewer's ballot. */
+export type MeetingDetails = Omit<Meeting, "ballot">;
 
 /**
  * A meeting with its options and votes; null unless the viewer is a member.
@@ -165,7 +153,7 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
     .from("meetings")
     .select(
       `id, meeting_date, nomination_deadline, voting_deadline, is_finalized,
-       finalized_at, selected_book_id, details,
+       details,
        book_clubs!inner (id, name),
        themes (id, name),
        selected_book:books!meetings_selected_book_id_fkey (
@@ -182,13 +170,16 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
     db
       .from("book_options")
       .select(
-        `id, created_at, added_by, description_override, page_count_override,
+        `id, added_by, description_override, page_count_override,
          nomination_note,
          nominator:users!book_options_added_by_fkey (name),
          books!inner (id, title, author, cover_url, published_year),
          votes (user_id)`
       )
-      .eq("meeting_id", meetingId),
+      .eq("meeting_id", meetingId)
+      // A steady order, so books don't move around between visits.
+      .order("created_at")
+      .order("id"),
   ]);
   if (!membership) return null;
   if (optionsResult.error) throw optionsResult.error;
@@ -205,30 +196,29 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
   return {
     ...schedule,
     id: meeting.id,
+    club: meeting.book_clubs,
     meetingDate: meeting.meeting_date,
-    finalizedAt: meeting.finalized_at,
-    selectedBookId: meeting.selected_book_id,
     selectedBook: meeting.selected_book ? toBook(meeting.selected_book) : null,
     details: meeting.details,
-    bookClub: meeting.book_clubs,
     theme: meeting.themes,
-    bookOptions: optionsResult.data.map((option) => ({
+    nominations: optionsResult.data.map((option) => ({
       id: option.id,
       book: toBook({
         ...option.books,
         description: option.description_override,
         page_count: option.page_count_override,
       }),
+      // Sent to every voter's device, so withheld until voting closes. Admins
+      // watch the live tally through calculateMeetingResults.
       voteCount: votesVisible ? option.votes.length : null,
       userHasVoted: option.votes.some((vote) => vote.user_id === userId),
-      createdAt: option.created_at,
       isViewerNomination: option.added_by === userId,
       nominatorName: membership.isAdmin
         ? (option.nominator?.name ?? null)
         : null,
       nominationNote: option.nomination_note,
     })),
-    currentUserIsAdmin: membership.isAdmin,
+    canManage: membership.isAdmin,
   };
 });
 

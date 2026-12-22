@@ -6,8 +6,8 @@ import { BookCover } from "./book-cover";
 interface BookCardProps {
   title: string;
   author: string;
-  coverUrl?: string;
-  publishedYear?: number;
+  coverUrl?: string | null;
+  publishedYear?: number | null;
   /** Makes the whole card a button. */
   onClick?: () => void;
   disabled?: boolean;

@@ -1,44 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import type {
-  EliminationReason,
-  TiebreakReason,
-} from "@readers-choice/core/voting-algorithm";
-import type { VotingResults } from "@/server/voting";
+import {
+  ELIMINATION_REASONS,
+  tallySteps,
+  voteCountLabel,
+  WINNER_TIEBREAKS,
+} from "@readers-choice/core/voting-results-text";
+import type { VotingResults } from "@readers-choice/contract/meetings";
 
 interface VotingResultsDisplayProps {
   results: VotingResults;
   /** Heading for the winner box; finalized meetings may have picked a different book. */
   winnerLabel?: string;
-}
-
-function getEliminationReasonText(reason: EliminationReason): string {
-  switch (reason) {
-    case "lowest_support":
-      return "lowest support";
-    case "tiebreaker_head_to_head":
-      return "worst head-to-head record (tiebreaker)";
-    case "tiebreaker_ballot_mentions":
-      return "on the fewest ballots (tiebreaker)";
-    case "tiebreaker_approval":
-      return "fewest approval votes (tiebreaker)";
-    case "tiebreaker_random":
-      return "random selection (tiebreaker)";
-  }
-}
-
-function getWinnerTiebreakText(reason: TiebreakReason): string {
-  switch (reason) {
-    case "tiebreaker_head_to_head":
-      return "best head-to-head record";
-    case "tiebreaker_ballot_mentions":
-      return "on the most ballots";
-    case "tiebreaker_approval":
-      return "most approval votes";
-    case "tiebreaker_random":
-      return "random selection";
-  }
 }
 
 export function VotingResultsDisplay({
@@ -78,7 +52,7 @@ export function VotingResultsDisplay({
           <p className="text-dark-900 font-semibold">{winner.bookTitle}</p>
           <p className="text-dark-600 mt-1 text-sm">
             Reached a majority in round {winner.wonInRound} with{" "}
-            {winner.finalSupport} {winner.finalSupport === 1 ? "vote" : "votes"}
+            {voteCountLabel(winner.finalSupport)}
           </p>
         </div>
       )}
@@ -132,22 +106,9 @@ export function VotingResultsDisplay({
                 This meeting used <strong>Hybrid Instant Runoff Voting</strong>:
               </p>
               <ol className="text-dark-600 list-inside list-decimal space-y-1 text-sm">
-                <li>
-                  Count support for each book (approval votes + first-choice
-                  rankings)
-                </li>
-                <li>If a book has &gt;50% of active voters, it wins</li>
-                <li>Otherwise, eliminate the book with lowest support</li>
-                <li>
-                  {tallyRules === 1
-                    ? "Ties for lowest are broken by fewest approval votes, then at random"
-                    : "Ties are broken by head-to-head record across every ballot (how many books each one beats), then by how many ballots include it, then at random"}
-                </li>
-                <li>
-                  Ranked voters whose top choice was eliminated transfer to
-                  their next choice
-                </li>
-                <li>Repeat until a winner emerges</li>
+                {tallySteps(tallyRules).map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
               </ol>
             </div>
 
@@ -196,7 +157,7 @@ export function VotingResultsDisplay({
                             {getBookTitle(bs.bookOptionId)}
                           </span>
                           <span className="ml-2 font-mono">
-                            {bs.support} {bs.support === 1 ? "vote" : "votes"}
+                            {voteCountLabel(bs.support)}
                           </span>
                         </div>
                       );
@@ -211,7 +172,7 @@ export function VotingResultsDisplay({
                         <span className="text-dark-500 font-normal">
                           {" "}
                           (won a tie for most votes:{" "}
-                          {getWinnerTiebreakText(round.winnerTiebreak)})
+                          {WINNER_TIEBREAKS[round.winnerTiebreak]})
                         </span>
                       )}
                     </p>
@@ -224,7 +185,7 @@ export function VotingResultsDisplay({
                         </span>
                         <span className="text-dark-500">
                           {" "}
-                          ({getEliminationReasonText(round.eliminated.reason)})
+                          ({ELIMINATION_REASONS[round.eliminated.reason]})
                         </span>
                       </p>
 

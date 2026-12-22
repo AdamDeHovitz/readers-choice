@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { setVotingMethod } from "@/app/actions/meeting-voting";
+import { setVotingMethod } from "@/app/actions/meetings";
 import { useAction } from "@/hooks/use-action";
 
 interface VotingMethodToggleProps {
@@ -29,7 +29,7 @@ export function VotingMethodToggle({
     pending: isSwitching,
     error,
   } = useAction(setVotingMethod, {
-    onSuccess: (_, _meetingId, method) => setIsRanked(method === "ranked"),
+    onSuccess: (_, { method }) => setIsRanked(method === "ranked"),
   });
 
   return (
@@ -39,7 +39,10 @@ export function VotingMethodToggle({
           id="voting-method"
           checked={isRanked}
           onCheckedChange={(checked) =>
-            switchMethod(meetingId, checked ? "ranked" : "approval")
+            switchMethod({
+              meetingId,
+              method: checked ? "ranked" : "approval",
+            })
           }
           disabled={disabled || isSwitching}
         />

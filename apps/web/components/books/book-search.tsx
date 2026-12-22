@@ -7,15 +7,22 @@ import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { BookSearchResult } from "@readers-choice/core/open-library";
+import type { FoundBook } from "@readers-choice/contract/schemas";
+import type { ActionResult } from "@readers-choice/contract/result";
 import { BookCard } from "./book-card";
 
+/** One stable function, as useDebouncedSearch needs. */
+async function findBooks(query: string): Promise<ActionResult<FoundBook[]>> {
+  const result = await searchBooks({ query });
+  return result.success ? { ...result, data: result.data.books } : result;
+}
+
 interface BookSearchProps {
-  selectedBook: BookSearchResult | null;
+  selectedBook: FoundBook | null;
   /** Called with the tapped result, or null when the reader changes books. */
-  onSelectBook: (book: BookSearchResult | null) => void;
+  onSelectBook: (book: FoundBook | null) => void;
   /** Why a result can't be picked (e.g. "Already nominated"), if it can't. */
-  unavailableReason?: (book: BookSearchResult) => string | null;
+  unavailableReason?: (book: FoundBook) => string | null;
   /** Accessible label for the search box. */
   label?: string;
   /**
@@ -39,7 +46,7 @@ export function BookSearch({
   const [query, setQuery] = useState("");
   const { results, searching: isSearching } = useDebouncedSearch(
     query,
-    searchBooks,
+    findBooks,
     { delayMs: 250 }
   );
 
@@ -97,7 +104,7 @@ export function BookSearch({
           {results.map((book) => {
             const reason = unavailableReason?.(book) ?? null;
             return (
-              <li key={book.id}>
+              <li key={book.externalId}>
                 <BookCard
                   title={book.title}
                   author={book.author}

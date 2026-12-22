@@ -63,15 +63,27 @@ export default function ClubSchedule() {
                 {meetings.length === 1 ? "meeting" : "meetings"}
               </Text>
               {query.data.canSchedule && (
-                <Button
-                  title="Schedule a meeting"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/clubs/[id]/schedule-meeting",
-                      params: { id },
-                    })
-                  }
-                />
+                <>
+                  <Button
+                    title="Schedule a meeting"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/clubs/[id]/schedule-meeting",
+                        params: { id },
+                      })
+                    }
+                  />
+                  <Button
+                    title="Log a past meeting"
+                    variant="secondary"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/clubs/[id]/log-past-meeting",
+                        params: { id },
+                      })
+                    }
+                  />
+                </>
               )}
             </View>
           )}
@@ -92,7 +104,7 @@ export default function ClubSchedule() {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { padding: space[6], paddingBottom: space[12] },
-  header: { gap: space[4], marginBottom: space[2] },
+  header: { gap: space[3], marginBottom: space[2] },
   sectionHeader: { marginTop: space[4], marginBottom: space[2] },
   // Each section reads as one rounded card of rows, like the web's list.
   item: {

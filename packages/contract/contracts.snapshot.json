@@ -20,6 +20,15 @@
       "<arg1>",
       "meetings"
     ],
+    "meeting": [
+      "meeting",
+      "<arg1>"
+    ],
+    "meetingResults": [
+      "meeting",
+      "<arg1>",
+      "results"
+    ],
     "clubThemes": [
       "club",
       "<arg1>",
@@ -39,6 +48,82 @@
     ]
   },
   "operations": [
+    {
+      "name": "books.search",
+      "kind": "query",
+      "description": "Search Open Library for books by title, author or both. Returns up to five, one per book rather than per edition. Pass a result's externalId, externalSource and title to nominate it.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "externalId": {
+                  "type": "string"
+                },
+                "externalSource": {
+                  "type": "string",
+                  "const": "open_library"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "coverUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publishedYear": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "externalId",
+                "externalSource",
+                "title",
+                "author",
+                "coverUrl",
+                "publishedYear"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "books"
+        ],
+        "additionalProperties": false
+      }
+    },
     {
       "name": "clubs.approveJoinRequest",
       "kind": "mutation",
@@ -778,6 +863,327 @@
       }
     },
     {
+      "name": "meetings.get",
+      "kind": "query",
+      "description": "Show one meeting: its dates, theme, host's note, nominated books and the user's own ballot. Vote counts stay null until voting closes. Club members only.",
+      "cacheKey": [
+        "meeting",
+        "<meetingId>"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "meetingId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "club": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "meetingDate": {
+            "type": "string"
+          },
+          "nominationDeadline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "votingDeadline": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isFinalized": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectedBook": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "author": {
+                    "type": "string"
+                  },
+                  "coverUrl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "pageCount": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "publishedYear": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "author",
+                  "coverUrl",
+                  "description",
+                  "pageCount",
+                  "publishedYear"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nominations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "book": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "author": {
+                      "type": "string"
+                    },
+                    "coverUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "pageCount": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "publishedYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "author",
+                    "coverUrl",
+                    "description",
+                    "pageCount",
+                    "publishedYear"
+                  ],
+                  "additionalProperties": false
+                },
+                "isViewerNomination": {
+                  "type": "boolean"
+                },
+                "nominatorName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nominationNote": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "voteCount": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "userHasVoted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "book",
+                "isViewerNomination",
+                "nominatorName",
+                "nominationNote",
+                "voteCount",
+                "userHasVoted"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "ballot": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "approval",
+                      "ranked"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ranking": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "method",
+              "ranking"
+            ],
+            "additionalProperties": false
+          },
+          "canManage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "club",
+          "meetingDate",
+          "nominationDeadline",
+          "votingDeadline",
+          "isFinalized",
+          "details",
+          "theme",
+          "selectedBook",
+          "nominations",
+          "ballot",
+          "canManage"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "meetings.list",
       "kind": "query",
       "description": "List a club's meetings, newest first, with dates, deadlines, theme, the chosen book and whether each is finalized. Club members only.",
@@ -1052,6 +1458,447 @@
       }
     },
     {
+      "name": "meetings.nominate",
+      "kind": "mutation",
+      "description": "Nominate a book from books.search for a meeting, with an optional note saying why. Only while nominations are open.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "book": {
+            "type": "object",
+            "properties": {
+              "externalId": {
+                "type": "string"
+              },
+              "externalSource": {
+                "type": "string",
+                "const": "open_library"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "externalId",
+              "externalSource",
+              "title"
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "meetingId",
+          "book"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "meetings.results",
+      "kind": "query",
+      "description": "Show a meeting's vote count, round by round. Null when there's nothing to show: no nominations, or voting is still open and the user isn't a club admin. Club members only.",
+      "cacheKey": [
+        "meeting",
+        "<meetingId>",
+        "results"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "meetingId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "results": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "winner": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "bookOptionId": {
+                            "type": "string"
+                          },
+                          "bookTitle": {
+                            "type": "string"
+                          },
+                          "finalSupport": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "wonInRound": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "bookOptionId",
+                          "bookTitle",
+                          "finalSupport",
+                          "wonInRound"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rounds": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "round": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "bookSupport": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "bookOptionId": {
+                                "type": "string"
+                              },
+                              "support": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "bookOptionId",
+                              "support"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "eliminated": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "bookOptionId": {
+                                  "type": "string"
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "lowest_support",
+                                    "tiebreaker_head_to_head",
+                                    "tiebreaker_ballot_mentions",
+                                    "tiebreaker_approval",
+                                    "tiebreaker_random"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "bookOptionId",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "transfers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "fromBookOptionId": {
+                                "type": "string"
+                              },
+                              "toBookOptionId": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "fromBookOptionId",
+                              "toBookOptionId",
+                              "count"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "exhaustedVoters": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "activeVoters": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "majorityThreshold": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "winner": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "winnerTiebreak": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "tiebreaker_head_to_head",
+                                "tiebreaker_ballot_mentions",
+                                "tiebreaker_approval",
+                                "tiebreaker_random"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "round",
+                        "bookSupport",
+                        "eliminated",
+                        "transfers",
+                        "exhaustedVoters",
+                        "activeVoters",
+                        "majorityThreshold",
+                        "winner",
+                        "winnerTiebreak"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "voterBreakdown": {
+                    "type": "object",
+                    "properties": {
+                      "approvalVoters": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "rankedVoters": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "totalVoters": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "approvalVoters",
+                      "rankedVoters",
+                      "totalVoters"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "bookDetails": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "bookOptionId": {
+                          "type": "string"
+                        },
+                        "bookId": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "author": {
+                          "type": "string"
+                        },
+                        "coverUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "bookOptionId",
+                        "bookId",
+                        "title",
+                        "author",
+                        "coverUrl"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "tallyRules": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 1
+                      },
+                      {
+                        "type": "number",
+                        "const": 2
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "winner",
+                  "rounds",
+                  "voterBreakdown",
+                  "bookDetails",
+                  "tallyRules"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "meetings.saveRanking",
+      "kind": "mutation",
+      "description": "Replace the user's ranked ballot for a meeting: nomination ids, best first. Leave out books they don't want. Switches them to ranked voting, which drops any approval votes they cast. Only while voting is open.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "ranking": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+            }
+          }
+        },
+        "required": [
+          "meetingId",
+          "ranking"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "meetings.setVote",
+      "kind": "mutation",
+      "description": "Vote for a nominated book, or take the vote back, on the user's approval ballot. They can vote for as many books as they like. Refused if they rank books in this meeting: use meetings.saveRanking, or switch with meetings.setVotingMethod. Only while voting is open.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookOptionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "voted": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bookOptionId",
+          "voted"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "meetings.setVotingMethod",
+      "kind": "mutation",
+      "description": "Choose how the user votes in a meeting: approval (vote for any number of books) or ranked (put them in order). Switching clears the votes they cast the other way.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "approval",
+              "ranked"
+            ]
+          }
+        },
+        "required": [
+          "meetingId",
+          "method"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
       "name": "meetings.update",
       "kind": "mutation",
       "description": "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to change the selected book. Club admins only.",
@@ -1192,6 +2039,40 @@
           "bookOptionId",
           "description",
           "pageCount"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "meetings.updateNominationNote",
+      "kind": "mutation",
+      "description": "Change the note on the user's own nomination; null clears it. Only while nominations are open.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookOptionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bookOptionId",
+          "note"
         ]
       },
       "output": {

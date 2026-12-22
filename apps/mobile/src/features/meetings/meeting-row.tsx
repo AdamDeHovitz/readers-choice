@@ -1,13 +1,15 @@
 import { StyleSheet, View } from "react-native";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
 import { formatDate } from "@readers-choice/core/date-format";
+import { Icon } from "@/components/icon";
+import { PressableLink } from "@/components/pressable-link";
 import { Text } from "@/components/text";
 import { BookCover } from "@/features/books/book-cover";
 import { colors, palette, radius, space } from "@/theme";
 import { MeetingStatusBadge } from "./status-badge";
 
 /**
- * One meeting on a club's schedule: a date tile, its theme, and its book or
+ * One meeting on a club's schedule, opening its screen: a date tile, its theme, and its book or
  * status, as on the website (apps/web/components/meetings/meeting-timeline.tsx).
  */
 export function MeetingRow({
@@ -23,9 +25,9 @@ export function MeetingRow({
     meeting.theme?.name ?? formatDate(meeting.meetingDate, "monthYear");
 
   return (
-    <View
+    <PressableLink
+      href={{ pathname: "/meetings/[id]", params: { id: meeting.id } }}
       style={styles.row}
-      accessible
       accessibilityLabel={[
         title,
         formatDate(meeting.meetingDate, "date"),
@@ -65,7 +67,8 @@ export function MeetingRow({
       {book && (
         <BookCover coverUrl={book.coverUrl} title={book.title} size="xs" />
       )}
-    </View>
+      <Icon name="chevron-forward" size={18} color={colors.mutedForeground} />
+    </PressableLink>
   );
 }
 

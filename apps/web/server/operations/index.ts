@@ -1,5 +1,6 @@
 import "server-only";
 import type { Operation } from "../operation";
+import * as books from "./books";
 import * as clubs from "./clubs";
 import * as connectedApps from "./connected-apps";
 import * as invites from "./invites";
@@ -14,6 +15,7 @@ import * as yearReview from "./year-review";
  * through here.
  */
 export const operations = {
+  books,
   clubs,
   connectedApps,
   invites,

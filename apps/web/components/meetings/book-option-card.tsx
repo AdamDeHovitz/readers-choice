@@ -9,12 +9,12 @@ import { BookMeta } from "@/components/books/book-meta";
 import { sanitizeDescription } from "@readers-choice/core/sanitize-description";
 import { NominationNote } from "@/components/nominations/nomination-note";
 import { EditBookOptionMetadataDialog } from "./edit-book-option-metadata-dialog";
-import type { MeetingBookOptionWithVotes } from "@/server/meetings";
+import type { Nomination } from "@readers-choice/contract/meetings";
 
 const LONG_DESCRIPTION_LENGTH = 150;
 
 interface BookOptionCardProps {
-  option: MeetingBookOptionWithVotes;
+  option: Nomination;
   /** Position in the vote-sorted list (0-based). */
   index: number;
   isFinalized: boolean;
@@ -27,7 +27,7 @@ interface BookOptionCardProps {
   isFinalizing: boolean;
   isExpanded: boolean;
   onToggleDescription: (bookOptionId: string) => void;
-  onVote: (bookOptionId: string) => void;
+  onVote: (bookOptionId: string, voted: boolean) => void;
   onFinalize: (bookId: string) => void;
   /** Library availability for this book, rendered on the server. */
   availability?: ReactNode;
@@ -176,7 +176,7 @@ export function BookOptionCard({
               title={
                 option.userHasVoted ? "Tap to remove your vote" : undefined
               }
-              onClick={() => onVote(option.id)}
+              onClick={() => onVote(option.id, !option.userHasVoted)}
               disabled={isVoting}
               className="min-w-28 flex-1 sm:flex-none"
             >

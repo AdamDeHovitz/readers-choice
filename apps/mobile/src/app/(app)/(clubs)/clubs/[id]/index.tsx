@@ -3,8 +3,10 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import { getThemeDeck } from "@readers-choice/contract/themes";
 import {
+  getMeetingPhase,
   pickFeaturedMeeting,
   pickUpcomingMeeting,
+  UP_NEXT_ACTIONS,
 } from "@readers-choice/core/meeting-schedule";
 import { themesWaiting } from "@readers-choice/core/theme-deck";
 import { useOperationQuery } from "@/api/queries";
@@ -51,9 +53,18 @@ export default function ClubHome() {
             <UpNextCard
               meeting={upcoming}
               action={
-                // The meeting screen comes next (#75); until then, a club with
-                // nothing scheduled can still help pick what's next.
-                !upcoming && (
+                upcoming ? (
+                  <Button
+                    title={UP_NEXT_ACTIONS[getMeetingPhase(upcoming)]}
+                    variant="secondary"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/meetings/[id]",
+                        params: { id: upcoming.id },
+                      })
+                    }
+                  />
+                ) : (
                   <Button
                     title="Suggest a theme"
                     variant="secondary"
