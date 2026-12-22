@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { SparklesIcon } from "lucide-react";
-import { themeShelf, themesToShow } from "@readers-choice/core/themes";
+import { themeBallot, themeShelf } from "@readers-choice/core/themes";
 import { loadPageData } from "@/app/_operations/page-data";
 import { listThemes } from "@/server/operations/themes";
 import { SuggestThemeDialog } from "@/components/themes/suggest-theme-dialog";
@@ -25,7 +25,7 @@ export default async function ThemesPage({
     { onRefused: () => redirect(`/book-clubs/${bookClubId}`) }
   );
 
-  const ballot = themesToShow(themes, "unused");
+  const ballot = themeBallot(themes);
   const shelf = themeShelf(themes);
   const upvoted = ballot.filter((theme) => theme.userHasUpvoted).length;
 

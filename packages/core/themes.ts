@@ -19,28 +19,16 @@ export function themeDeletionBlocker(
   return null;
 }
 
-/** The themes list's filter. Unused themes are the ones still up for grabs. */
-export type ThemeFilter = "unused" | "used" | "all";
-
-interface ListedTheme {
-  upvoteCount: number;
-  timesUsed: number;
-  createdAt: string | null;
-}
-
-/** The themes a filter shows, most upvoted first, then newest. */
-export function themesToShow<T extends ListedTheme>(
-  themes: readonly T[],
-  filter: ThemeFilter
-): T[] {
+/** The themes still up for a vote (no meeting used them), most upvoted first, then newest. */
+export function themeBallot<
+  T extends {
+    upvoteCount: number;
+    timesUsed: number;
+    createdAt: string | null;
+  },
+>(themes: readonly T[]): T[] {
   return themes
-    .filter((theme) =>
-      filter === "all"
-        ? true
-        : filter === "used"
-          ? theme.timesUsed > 0
-          : theme.timesUsed === 0
-    )
+    .filter((theme) => theme.timesUsed === 0)
     .sort(
       (a, b) =>
         b.upvoteCount - a.upvoteCount ||
@@ -48,12 +36,35 @@ export function themesToShow<T extends ListedTheme>(
     );
 }
 
-/** How many themes each filter shows. */
-export function countThemes(
-  themes: readonly ListedTheme[]
-): Record<ThemeFilter, number> {
-  const used = themes.filter((theme) => theme.timesUsed > 0).length;
-  return { all: themes.length, used, unused: themes.length - used };
+/** Flip the viewer's upvote on one theme, to show it before the server confirms. */
+export function withUpvoteToggled<
+  T extends { id: string; upvoteCount: number; userHasUpvoted: boolean },
+>(themes: readonly T[], themeId: string): T[] {
+  return themes.map((theme) =>
+    theme.id === themeId
+      ? {
+          ...theme,
+          userHasUpvoted: !theme.userHasUpvoted,
+          upvoteCount: theme.upvoteCount + (theme.userHasUpvoted ? -1 : 1),
+        }
+      : theme
+  );
+}
+
+/**
+ * Keep rows where the reader first saw them (`firstSeen`, theme ids in
+ * order), so a theme doesn't jump away from under their finger when an upvote
+ * reorders the list. Themes suggested since go on top, where the suggester
+ * sees theirs land.
+ */
+export function inFirstSeenOrder<T extends { id: string }>(
+  themes: readonly T[],
+  firstSeen: readonly string[]
+): T[] {
+  const position = new Map(firstSeen.map((id, index) => [id, index]));
+  return [...themes].sort(
+    (a, b) => (position.get(a.id) ?? -1) - (position.get(b.id) ?? -1)
+  );
 }
 
 interface ShelvedTheme<M> {

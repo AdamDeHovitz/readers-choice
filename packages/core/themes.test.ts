@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  countThemes,
+  inFirstSeenOrder,
   leadingThemeId,
+  themeBallot,
   themeDeletionBlocker,
   themeShelf,
-  themesToShow,
+  withUpvoteToggled,
 } from "./themes";
 
 const me = { userId: "me", isAdmin: false };
@@ -33,7 +34,7 @@ describe("themeDeletionBlocker", () => {
   });
 });
 
-describe("themesToShow and countThemes", () => {
+describe("themeBallot", () => {
   const theme = (
     id: string,
     upvoteCount: number,
@@ -55,7 +56,7 @@ describe("themesToShow and countThemes", () => {
   const ids = (list: { id: string }[]) => list.map((t) => t.id);
 
   it("shows unused themes by upvotes, then newest first", () => {
-    expect(ids(themesToShow(themes, "unused"))).toEqual([
+    expect(ids(themeBallot(themes))).toEqual([
       "new-popular",
       "old-popular",
       "undated",
@@ -63,20 +64,39 @@ describe("themesToShow and countThemes", () => {
     ]);
   });
 
-  it("filters used themes and shows everything for all", () => {
-    expect(ids(themesToShow(themes, "used"))).toEqual(["used"]);
-    expect(themesToShow(themes, "all")[0].id).toBe("used");
-    expect(themesToShow(themes, "all")).toHaveLength(5);
-  });
-
   it("doesn't reorder the input", () => {
     const before = ids(themes);
-    themesToShow(themes, "all");
+    themeBallot(themes);
     expect(ids(themes)).toEqual(before);
   });
+});
 
-  it("counts each filter", () => {
-    expect(countThemes(themes)).toEqual({ all: 5, used: 1, unused: 4 });
+describe("withUpvoteToggled", () => {
+  const themes = [
+    { id: "a", upvoteCount: 2, userHasUpvoted: true },
+    { id: "b", upvoteCount: 0, userHasUpvoted: false },
+  ];
+
+  it("adds or removes the viewer's upvote on that theme only", () => {
+    expect(withUpvoteToggled(themes, "a")).toEqual([
+      { id: "a", upvoteCount: 1, userHasUpvoted: false },
+      themes[1],
+    ]);
+    expect(withUpvoteToggled(themes, "b")).toEqual([
+      themes[0],
+      { id: "b", upvoteCount: 1, userHasUpvoted: true },
+    ]);
+  });
+});
+
+describe("inFirstSeenOrder", () => {
+  it("keeps rows in place and puts new themes on top", () => {
+    const now = [{ id: "b" }, { id: "new" }, { id: "a" }];
+    expect(inFirstSeenOrder(now, ["a", "b", "deleted"])).toEqual([
+      { id: "new" },
+      { id: "a" },
+      { id: "b" },
+    ]);
   });
 });
 

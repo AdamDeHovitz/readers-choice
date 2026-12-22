@@ -1,24 +1,17 @@
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
+import { clubTone, type ClubTone } from "@readers-choice/core/club-tone";
 import { Badge } from "@/components/ui/badge";
 import { LocalDate } from "@/components/ui/local-date";
 import { cn } from "@/lib/utils";
 
-// Each club keeps one colour (picked from its id) so clubs are easy to tell
-// apart at a glance.
-const TILE_COLORS = [
-  "bg-rust-600 text-cream-50",
-  "bg-sage-600 text-dark-900",
-  "bg-dark-700 text-cream-50",
-  "bg-rust-300 text-dark-900",
-  "bg-sage-800 text-cream-50",
-];
-
-function tileColor(id: string) {
-  let hash = 0;
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return TILE_COLORS[Math.abs(hash) % TILE_COLORS.length];
-}
+const TILE_COLORS: Record<ClubTone, string> = {
+  rust: "bg-rust-600 text-cream-50",
+  sage: "bg-sage-600 text-dark-900",
+  dark: "bg-dark-700 text-cream-50",
+  lightRust: "bg-rust-300 text-dark-900",
+  darkSage: "bg-sage-800 text-cream-50",
+};
 
 interface BookClubCardProps {
   id: string;
@@ -44,7 +37,7 @@ export function BookClubCard({
         aria-hidden
         className={cn(
           "font-display flex size-12 shrink-0 items-center justify-center rounded-xl text-xl",
-          tileColor(id)
+          TILE_COLORS[clubTone(id)]
         )}
       >
         {name.trim()[0]?.toUpperCase()}

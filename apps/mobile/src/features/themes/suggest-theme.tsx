@@ -1,40 +1,63 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { suggestTheme } from "@readers-choice/contract/themes";
+import { THEME_PITCH_MAX_LENGTH } from "@readers-choice/core/themes";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { TextField } from "@/components/text-field";
 import { space } from "@/theme";
 
-/** Suggest a theme for the club (themes.suggest). */
+/** Suggest a theme for the club (themes.suggest): a button that opens a form. */
 export function SuggestTheme({ bookClubId }: { bookClubId: string }) {
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [pitch, setPitch] = useState("");
   const suggest = useOperationMutation(suggestTheme);
 
-  function submit() {
-    suggest.mutate({ bookClubId, name }, { onSuccess: () => setName("") });
+  function close() {
+    setOpen(false);
+    setName("");
+    setPitch("");
+    suggest.reset();
+  }
+
+  if (!open) {
+    return <Button title="Suggest a theme" onPress={() => setOpen(true)} />;
   }
 
   return (
     <View style={styles.form}>
       <TextField
-        label="Suggest a theme"
+        label="Theme"
         placeholder="e.g. Unreliable narrators"
         value={name}
-        onChangeText={(text) => {
-          setName(text);
-          if (suggest.isError) suggest.reset();
-        }}
-        returnKeyType="done"
-        onSubmitEditing={submit}
+        onChangeText={setName}
+        autoFocus
+      />
+      <TextField
+        label="Your pitch"
+        hint="(optional)"
+        placeholder="Why should the club read this? Name a book or two that would fit."
+        value={pitch}
+        onChangeText={setPitch}
+        maxLength={THEME_PITCH_MAX_LENGTH}
+        multiline
       />
       {suggest.isError && <Alert message={suggest.error.message} />}
       <Button
-        title="Suggest"
-        onPress={submit}
+        title="Suggest theme"
+        onPress={() =>
+          suggest.mutate({ bookClubId, name, pitch }, { onSuccess: close })
+        }
         pending={suggest.isPending}
         disabled={!name.trim()}
+      />
+      <Button
+        title="Cancel"
+        variant="secondary"
+        onPress={close}
+        disabled={suggest.isPending}
       />
     </View>
   );

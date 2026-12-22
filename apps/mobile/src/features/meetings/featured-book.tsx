@@ -4,6 +4,7 @@ import type { Book } from "@readers-choice/contract/schemas";
 import { bookMetaLine } from "@readers-choice/core/book-meta";
 import { formatDate } from "@readers-choice/core/date-format";
 import { descriptionToPlainText } from "@readers-choice/core/sanitize-description";
+import { Section } from "@/components/section";
 import { Text } from "@/components/text";
 import { BookCover } from "@/features/books/book-cover";
 import { colors, fontFamily, palette, radius, space } from "@/theme";
@@ -25,16 +26,15 @@ export function FeaturedBook({
   const meta = bookMetaLine(book);
 
   return (
-    <View style={styles.section}>
-      <View>
-        <Text variant="bodyBold" accessibilityRole="header">
-          {label === "Upcoming" ? "Reading now" : "Last read"}
-        </Text>
-        <Text variant="caption" muted>
-          {formatDate(meeting.meetingDate, "date")}
-          {meeting.theme && ` · ${meeting.theme.name}`}
-        </Text>
-      </View>
+    <Section
+      title={label === "Upcoming" ? "Reading now" : "Last read"}
+      description={[
+        formatDate(meeting.meetingDate, "date"),
+        meeting.theme?.name,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    >
       <View style={styles.card}>
         <View style={styles.book}>
           <BookCover coverUrl={book.coverUrl} title={book.title} size="md" />
@@ -66,12 +66,11 @@ export function FeaturedBook({
           </View>
         )}
       </View>
-    </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: space[3] },
   card: {
     gap: space[4],
     backgroundColor: colors.card,

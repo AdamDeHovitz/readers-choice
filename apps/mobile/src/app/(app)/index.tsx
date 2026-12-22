@@ -1,19 +1,20 @@
-import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, StyleSheet, View } from "react-native";
 import { listMyClubs } from "@readers-choice/contract/clubs";
 import { useOperationQuery } from "@/api/queries";
 import { sessions, useSession } from "@/auth";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
-import { QueryError } from "@/components/query-error";
+import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { ClubCard } from "@/features/clubs/club-card";
-import { colors, space } from "@/theme";
+import { space } from "@/theme";
 
 /** The member's clubs (clubs.mine), like the website's dashboard. */
 export default function MyClubs() {
   const session = useSession();
   const clubs = useOperationQuery(listMyClubs, {});
+  const refreshControl = useRefreshControl(clubs);
   const firstName =
     session.status === "signedIn" ? session.user.name.split(" ")[0] : "";
 
@@ -24,13 +25,7 @@ export default function MyClubs() {
         keyExtractor={(club) => club.id}
         renderItem={({ item }) => <ClubCard club={item} />}
         contentContainerStyle={styles.list}
-        refreshControl={
-          <RefreshControl
-            refreshing={clubs.isRefetching}
-            onRefresh={() => void clubs.refetch()}
-            tintColor={colors.primary}
-          />
-        }
+        refreshControl={refreshControl}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text variant="title" accessibilityRole="header">
@@ -40,15 +35,8 @@ export default function MyClubs() {
           </View>
         }
         ListEmptyComponent={
-          clubs.isPending ? (
-            <Text muted accessibilityLiveRegion="polite">
-              Loading your clubs…
-            </Text>
-          ) : clubs.isError ? (
-            <QueryError
-              error={clubs.error}
-              retry={() => void clubs.refetch()}
-            />
+          !clubs.data ? (
+            <QueryStatus query={clubs} loading="Loading your clubs…" />
           ) : (
             <EmptyState
               title="No book clubs yet"

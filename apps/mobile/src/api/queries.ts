@@ -47,13 +47,49 @@ export function useOperationQuery<C extends OperationContract>(
   });
 }
 
+/** A change to one cached query, shown before the server confirms a write. */
+export interface OptimisticUpdate<Q extends OperationContract, Input> {
+  query: Q;
+  queryInput: InputOf<Q>;
+  update: (data: OutputOf<Q>, input: Input) => OutputOf<Q>;
+}
+
 /**
  * Call a mutation operation. On success, refetches every query whose key
- * starts with one the server reported stale.
+ * starts with one the server reported stale. With `optimistic`, the cached
+ * query changes at once, and goes back to the server's version on failure.
  */
-export function useOperationMutation<C extends OperationContract>(contract: C) {
+export function useOperationMutation<
+  C extends OperationContract,
+  Q extends OperationContract = OperationContract,
+>(contract: C, optimistic?: OptimisticUpdate<Q, InputOf<C>>) {
   const queryClient = useQueryClient();
-  return useMutation<OutputOf<C>, OperationError, InputOf<C>>({
+  const optimisticKey =
+    optimistic && queryKeyFor(optimistic.query, optimistic.queryInput);
+  return useMutation<
+    OutputOf<C>,
+    OperationError,
+    InputOf<C>,
+    OutputOf<Q> | undefined
+  >({
+    onMutate: async (input) => {
+      if (!optimistic || !optimisticKey) return undefined;
+      // A refetch already under way would overwrite the change.
+      await queryClient.cancelQueries({ queryKey: optimisticKey });
+      const before = queryClient.getQueryData<OutputOf<Q>>(optimisticKey);
+      if (before !== undefined) {
+        queryClient.setQueryData(
+          optimisticKey,
+          optimistic.update(before, input)
+        );
+      }
+      return before;
+    },
+    onError: (_error, _input, before) => {
+      if (!optimisticKey || before === undefined) return;
+      queryClient.setQueryData(optimisticKey, before);
+      void queryClient.invalidateQueries({ queryKey: optimisticKey });
+    },
     mutationFn: async (input) => {
       const response = await run(contract, input);
       await Promise.all(

@@ -7,6 +7,12 @@ import { colors, palette, radius, space } from "@/theme";
 const SIZES = {
   xs: { width: 32, height: 48, title: null },
   md: { width: 80, height: 120, title: { fontSize: 12, lines: 5 } },
+  /** As wide as its container, at a book's 2:3. */
+  fill: {
+    width: "100%",
+    aspectRatio: 2 / 3,
+    title: { fontSize: 13, lines: 6 },
+  },
 } as const;
 
 /**
@@ -23,7 +29,7 @@ export function BookCover({
   size: keyof typeof SIZES;
 }) {
   const config = SIZES[size];
-  const frame = { width: config.width, height: config.height };
+  const { title: titleStyle, ...frame } = config;
 
   if (coverUrl) {
     return (
@@ -42,14 +48,14 @@ export function BookCover({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {config.title ? (
+      {titleStyle ? (
         <Text
-          numberOfLines={config.title.lines}
+          numberOfLines={titleStyle.lines}
           style={[
             styles.title,
             {
-              fontSize: config.title.fontSize,
-              lineHeight: config.title.fontSize * 1.3,
+              fontSize: titleStyle.fontSize,
+              lineHeight: titleStyle.fontSize * 1.3,
             },
           ]}
         >

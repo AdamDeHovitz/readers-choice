@@ -3,7 +3,11 @@
 import { startTransition, useOptimistic, useState } from "react";
 import { ArrowUpIcon, Trash2Icon } from "lucide-react";
 import type { ClubTheme } from "@readers-choice/contract/themes";
-import { leadingThemeId } from "@readers-choice/core/themes";
+import {
+  inFirstSeenOrder,
+  leadingThemeId,
+  withUpvoteToggled,
+} from "@readers-choice/core/themes";
 import { deleteTheme, toggleThemeUpvote } from "@/app/actions/themes";
 import { Alert } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,32 +21,6 @@ interface ThemeBallotProps {
   themes: ClubTheme[];
 }
 
-/** Flip the viewer's upvote on one theme, before the server confirms it. */
-function withUpvoteToggled(themes: ClubTheme[], themeId: string): ClubTheme[] {
-  return themes.map((theme) =>
-    theme.id === themeId
-      ? {
-          ...theme,
-          userHasUpvoted: !theme.userHasUpvoted,
-          upvoteCount: theme.upvoteCount + (theme.userHasUpvoted ? -1 : 1),
-        }
-      : theme
-  );
-}
-
-/**
- * Keep rows where the reader first saw them, so a theme doesn't jump away
- * from under their finger when an upvote reorders the list. Themes suggested
- * since go on top, where the suggester sees theirs land.
- */
-function useStableOrder(themes: ClubTheme[]): ClubTheme[] {
-  const [order] = useState(() => themes.map((theme) => theme.id));
-  const position = new Map(order.map((id, index) => [id, index]));
-  return [...themes].sort(
-    (a, b) => (position.get(a.id) ?? -1) - (position.get(b.id) ?? -1)
-  );
-}
-
 /**
  * The themes members can still pick: upvote the ones you'd read, see who
  * suggested each and why, and delete your own.
@@ -52,9 +30,11 @@ export function ThemeBallot({ themes }: ThemeBallotProps) {
   const remove = useAction(deleteTheme);
   const [optimisticThemes, toggleOptimistic] = useOptimistic(
     themes,
-    withUpvoteToggled
+    (current: ClubTheme[], themeId: string) =>
+      withUpvoteToggled(current, themeId)
   );
-  const rows = useStableOrder(optimisticThemes);
+  const [firstSeen] = useState(() => themes.map((theme) => theme.id));
+  const rows = inFirstSeenOrder(optimisticThemes, firstSeen);
   const leaderId = leadingThemeId(optimisticThemes);
   const [deleting, setDeleting] = useState<string | null>(null);
 
