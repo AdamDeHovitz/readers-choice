@@ -22,14 +22,17 @@ import {
 
 /**
  * The cache key for a query: its contract's `cacheKey`, the same key the
- * server returns from writes that make it stale.
+ * server returns from writes that make it stale. Input the contract refuses
+ * (a link with a part missing) gets a key of its own: the query then fails
+ * with a message, instead of the screen crashing.
  */
 export function queryKeyFor<C extends OperationContract>(
   contract: C,
   input: InputOf<C>
 ): QueryKey {
-  return contract.cacheKey
-    ? contract.cacheKey(contract.input.parse(input))
+  const parsed = contract.input.safeParse(input);
+  return contract.cacheKey && parsed.success
+    ? contract.cacheKey(parsed.data)
     : [contract.name, input];
 }
 

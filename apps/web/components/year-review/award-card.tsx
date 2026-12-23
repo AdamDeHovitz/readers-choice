@@ -2,17 +2,16 @@ import type {
   YearReviewAward,
   YearReviewEntry,
 } from "@readers-choice/contract/year-review";
+import {
+  nextPlace,
+  REVEALS_LABEL,
+} from "@readers-choice/core/year-review/display";
 import { ChevronRightIcon } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { AwardControls } from "./award-controls";
-
-const REVEALS_LABEL = {
-  nominations: "Reveals who nominated which books",
-  ballots: "Reveals how members voted",
-} as const;
 
 const PLACE = ["1st", "2nd", "3rd"];
 
@@ -33,9 +32,7 @@ export function AwardCard({
   const isBook = award.kind === "book";
   // A passing mention: just the next place, all of it if tied.
   const secondPlace =
-    outcome.status === "ready"
-      ? outcome.runnersUp.filter((e) => e.place === outcome.runnersUp[0]?.place)
-      : [];
+    outcome.status === "ready" ? nextPlace(outcome.runnersUp) : [];
 
   return (
     <Card className="gap-4 px-5">

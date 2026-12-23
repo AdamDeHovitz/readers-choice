@@ -75,8 +75,12 @@ export function operationMutationOptions<C extends OperationContract, Data>(
       )
     );
 
+  // For useMutationState: a write outlives the component that started it.
+  const mutationKey = [contract.name];
+
   if (!optimistic) {
     return {
+      mutationKey,
       mutationFn: async (input) => {
         const { data, invalidate } = await run(contract, input);
         await refetch(invalidate);
@@ -111,6 +115,7 @@ export function operationMutationOptions<C extends OperationContract, Data>(
   }
 
   return {
+    mutationKey,
     scope: serial ? { id: hash } : undefined,
     mutationFn: async (input) => {
       const { data, invalidate } = await run(contract, input);

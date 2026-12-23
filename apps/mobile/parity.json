@@ -1,13 +1,5 @@
 {
   "missing": {
-    "action rankings.saveYearRankings": "Needs a rankings screen",
-    "action rankings.getIndividualBookRankings": "Needs a rankings screen",
-    "page /book-clubs/[id]/rankings": "Needs a rankings screen",
-    "page /book-clubs/[id]/global-rankings": "Needs a rankings screen",
-    "yearReview.get": "Needs a year-in-review screen",
-    "yearReview.updateAward": "Needs a year-in-review screen",
-    "yearReview.setPublished": "Needs a year-in-review screen",
-    "page /book-clubs/[id]/year-review": "Needs a year-in-review screen",
     "action calendar.getCalendarFeedToken": "Not an operation yet; needs a subscribe button on the schedule",
     "action calendar.resetCalendarFeedToken": "Not an operation yet; needs a subscribe button on the schedule",
     "action libraries.searchLibraries": "Not an operation yet; needs a library picker in Settings",
@@ -47,6 +39,9 @@
     "page /settings": "(app)/settings/index.tsx",
     "page /meetings/[id]": "(app)/(clubs)/meetings/[id]/index.tsx",
     "page /book-clubs/[id]/members": "(app)/(clubs)/clubs/[id]/members/index.tsx",
-    "page /join/[code]": "(app)/(clubs)/join/[code].tsx"
+    "page /join/[code]": "(app)/(clubs)/join/[code].tsx",
+    "page /book-clubs/[id]/rankings": "(app)/(clubs)/clubs/[id]/rankings/index.tsx",
+    "page /book-clubs/[id]/global-rankings": "(app)/(clubs)/clubs/[id]/rankings/index.tsx",
+    "page /book-clubs/[id]/year-review": "(app)/(clubs)/clubs/[id]/year-review/index.tsx"
   }
 }

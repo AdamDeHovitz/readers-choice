@@ -3,6 +3,12 @@ import { z } from "zod";
 /** A row id (Postgres uuid). Malformed ids fail here, not in the database. */
 export const rowId = z.guid("Invalid id");
 
+/** A year a club picked books in: it can log meetings from long ago. */
+export const pickYear = z.number().int().min(1).max(9999);
+
+/** A year with a year in review (UTC). */
+export const year = z.number().int().min(2000).max(2200);
+
 /** A book as both apps show it. */
 export const book = z.object({
   id: z.string(),

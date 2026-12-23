@@ -1,9 +1,7 @@
 import { z } from "zod";
 import { keys } from "./keys";
 import { defineContract } from "./operation";
-import { rowId } from "./schemas";
-
-const year = z.number().int().min(2000).max(2200);
+import { rowId, year } from "./schemas";
 
 const awardEntry = z.object({
   /** 1 for the winners; ties share a place (1, 1, 3). */

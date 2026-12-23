@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
+import { useLargeText } from "@/lib/use-large-text";
 import { colors, space } from "@/theme";
 import { BookCover } from "./book-cover";
 
@@ -16,6 +17,7 @@ export function BookLine({
   /** At the end of the row: a badge, a chevron. */
   trailing?: ReactNode;
 }) {
+  const largeText = useLargeText();
   return (
     <View style={styles.line}>
       <BookCover coverUrl={book.coverUrl} title={book.title} size="xs" />
@@ -27,7 +29,11 @@ export function BookLine({
           {book.author}
         </Text>
         {detail && (
-          <Text variant="caption" numberOfLines={1} style={styles.detail}>
+          <Text
+            variant="caption"
+            numberOfLines={largeText ? 3 : 1}
+            style={styles.detail}
+          >
             {detail}
           </Text>
         )}

@@ -11,47 +11,49 @@ import {
 } from "@/components/ui/dialog";
 import { BookCover } from "@/components/books/book-cover";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getIndividualBookRankings } from "@/app/actions/rankings";
+import { getBookReaders } from "@/app/actions/rankings";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Section } from "@/components/ui/page-header";
+import {
+  clubScore,
+  explainClubRanking,
+} from "@readers-choice/core/club-ranking";
 import type {
-  GlobalRankingBook,
-  GlobalRankings,
-  IndividualRanking,
-} from "@/server/rankings";
+  BookReader,
+  ClubRanking,
+  ClubRankingBook,
+} from "@readers-choice/contract/rankings";
 
 interface GlobalRankingsListProps {
   bookClubId: string;
-  rankings: GlobalRankings;
-  selectedYear: number;
+  ranking: ClubRanking;
 }
 
 export function GlobalRankingsList({
   bookClubId,
-  rankings,
-  selectedYear: currentYear,
+  ranking,
 }: GlobalRankingsListProps) {
-  const [selectedBook, setSelectedBook] = useState<GlobalRankingBook | null>(
+  const [selectedBook, setSelectedBook] = useState<ClubRankingBook | null>(
     null
   );
-  const [individualRankings, setIndividualRankings] = useState<
-    IndividualRanking[]
-  >([]);
+  const [individualRankings, setIndividualRankings] = useState<BookReader[]>(
+    []
+  );
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  async function handleBookClick(book: GlobalRankingBook) {
+  async function handleBookClick(book: ClubRankingBook) {
     setSelectedBook(book);
     setIsDialogOpen(true);
     setIsLoading(true);
 
     try {
-      const result = await getIndividualBookRankings(
+      const result = await getBookReaders({
         bookClubId,
-        book.bookId,
-        currentYear
-      );
-      setIndividualRankings(result.success ? result.data : []);
+        bookId: book.bookId,
+        year: ranking.year,
+      });
+      setIndividualRankings(result.success ? result.data.readers : []);
     } catch (error) {
       console.error("Error fetching individual rankings:", error);
     } finally {
@@ -59,14 +61,14 @@ export function GlobalRankingsList({
     }
   }
 
-  const { placed, tooFewReaders, members, minReaders } = rankings;
+  const { placed, tooFewReaders, members, minReaders } = ranking;
 
   return (
     <div className="space-y-6">
       {placed.length === 0 && tooFewReaders.length === 0 ? (
         <EmptyState
           icon={<TrophyIcon />}
-          title={`No rankings yet for ${currentYear}`}
+          title={`No rankings yet for ${ranking.year}`}
           description="The club ranking appears once members rank their favorite books."
         />
       ) : (
@@ -107,13 +109,7 @@ export function GlobalRankingsList({
           How it works
         </h4>
         <p className="text-dark-900 text-sm">
-          Each member&apos;s ranking gives their favorite book a score near 100
-          and their least favorite a score near 0. A book a member didn&apos;t
-          read counts as a neutral 50 from them. A book&apos;s score is the
-          average across all members who ranked, so a book isn&apos;t helped or
-          hurt by how many people read it, and each member counts the same
-          however many books they ranked. Books need at least {minReaders}{" "}
-          readers to get a place.
+          {explainClubRanking(minReaders)}
         </p>
       </div>
 
@@ -156,28 +152,28 @@ export function GlobalRankingsList({
               </div>
             ) : (
               <div className="max-h-96 space-y-3 overflow-y-auto">
-                {individualRankings.map((ranking) => (
+                {individualRankings.map((reader) => (
                   <div
-                    key={ranking.userId}
+                    key={reader.userId}
                     className="bg-cream-100 border-border flex items-center gap-3 rounded-lg border p-3"
                   >
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src={ranking.userImage || undefined} />
+                      <AvatarImage src={reader.avatarUrl || undefined} />
                       <AvatarFallback className="bg-sage-200 text-dark-900 font-medium">
-                        {ranking.userName.charAt(0).toUpperCase()}
+                        {reader.name.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
 
                     <div className="min-w-0 flex-1">
                       <p className="text-dark-900 truncate font-medium">
-                        {ranking.userName}
+                        {reader.name}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <span className="text-dark-500 text-sm">Ranked:</span>
                       <span className="font-inria text-dark-900 text-lg font-bold">
-                        #{ranking.rank}
+                        #{reader.rank}
                       </span>
                     </div>
                   </div>
@@ -197,7 +193,7 @@ function RankingRow({
   members,
   onClick,
 }: {
-  book: GlobalRankingBook;
+  book: ClubRankingBook;
   /** Omitted for books with too few readers to place. */
   place?: number;
   members: number;
@@ -229,7 +225,7 @@ function RankingRow({
             <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
               <TrophyIcon className="text-sage-700 h-4 w-4 flex-shrink-0" />
               <span className="font-inria text-dark-900 font-semibold">
-                {Math.round(book.score * 100)}
+                {clubScore(book)}
               </span>
               <span className="text-dark-500">score</span>
             </div>

@@ -18,14 +18,14 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { saveYearRankings } from "@/app/actions/rankings";
+import { saveMyRanking } from "@/app/actions/rankings";
 import { useAction } from "@/hooks/use-action";
 import { Button } from "@/components/ui/button";
 import { GripVertical } from "lucide-react";
 import Image from "next/image";
 import { Alert } from "@/components/ui/alert";
 import { LocalDate } from "@/components/ui/local-date";
-import type { YearBook } from "@/server/rankings";
+import type { YearBook } from "@readers-choice/contract/rankings";
 
 interface RankingInterfaceProps {
   bookClubId: string;
@@ -168,7 +168,7 @@ export function RankingInterface({
     run: save,
     pending: isSaving,
     error,
-  } = useAction(saveYearRankings, {
+  } = useAction(saveMyRanking, {
     refresh: false,
     onSuccess: () => setLastSaved(new Date()),
   });
@@ -184,12 +184,12 @@ export function RankingInterface({
   function update(ranked: YearBook[], unread: YearBook[]) {
     setRankedBooks(ranked);
     setUnreadBooks(unread);
-    save(
+    save({
       bookClubId,
       year,
-      ranked.map((book, index) => ({ bookId: book.id, rank: index + 1 })),
-      unread.map((book) => book.id)
-    );
+      ranking: ranked.map((book) => book.id),
+      notRead: unread.map((book) => book.id),
+    });
   }
 
   function handleDragEnd({ active, over }: DragEndEvent) {

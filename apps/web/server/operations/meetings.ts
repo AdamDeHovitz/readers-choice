@@ -32,13 +32,18 @@ export const listClubMeetings = implement(
   }
 );
 
-/** The themes list shows which meetings used each theme, so it's stale too. */
+/** Themes show the meetings that used them; rankings and awards, their picks. */
 function invalidateMeetings(
   ctx: OperationContext,
   bookClubId: string,
   meetingId?: string
 ) {
-  ctx.invalidate(keys.clubMeetings(bookClubId), keys.clubThemes(bookClubId));
+  ctx.invalidate(
+    keys.clubMeetings(bookClubId),
+    keys.clubThemes(bookClubId),
+    keys.clubRankings(bookClubId),
+    keys.clubYearReviews(bookClubId)
+  );
   if (meetingId) ctx.invalidate(keys.meeting(meetingId));
 }
 

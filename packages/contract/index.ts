@@ -5,6 +5,7 @@ import * as clubs from "./clubs";
 import * as connectedApps from "./connected-apps";
 import * as invites from "./invites";
 import * as meetings from "./meetings";
+import * as rankings from "./rankings";
 import * as themes from "./themes";
 import * as yearReview from "./year-review";
 
@@ -15,6 +16,7 @@ export const contracts = {
   connectedApps,
   invites,
   meetings,
+  rankings,
   themes,
   yearReview,
 };
