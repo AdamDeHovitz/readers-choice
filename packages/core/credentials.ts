@@ -12,3 +12,8 @@ export const MAX_PASSWORD_BYTES = 72;
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+/** How many bytes text takes as UTF-8, which is what bcrypt counts. */
+export function utf8Length(text: string): number {
+  return new TextEncoder().encode(text).length;
+}

@@ -1,14 +1,11 @@
-import * as Device from "expo-device";
-import * as Linking from "expo-linking";
+import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from "react-native";
-import { inviteUrl } from "@readers-choice/core/invite-code";
-import { API_URL } from "@/api/config";
+import { StyleSheet, View } from "react-native";
 import { sessions } from "@/auth";
+import { deviceName } from "@/auth/device-name";
 import { getGoogleIdToken, googleSignInAvailable } from "@/auth/google";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
-import { ActionRow, RowGroup } from "@/components/row-group";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
@@ -24,6 +21,7 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"password" | "google" | null>(null);
   const signingIn = useRef(false);
+  const router = useRouter();
   const invite = usePendingInvite();
 
   async function submit(method: "password" | "google") {
@@ -37,17 +35,19 @@ export default function SignIn() {
     setPending(method);
     setError(null);
     try {
-      const deviceName = Device.deviceName ?? Device.modelName ?? undefined;
       if (method === "google") {
         const idToken = await getGoogleIdToken();
         if (!idToken) return;
-        const result = await sessions.signInWithGoogle({ idToken, deviceName });
+        const result = await sessions.signInWithGoogle({
+          idToken,
+          deviceName: deviceName(),
+        });
         if (!result.success) setError(result.error);
       } else {
         const result = await sessions.signInWithPassword({
           email,
           password,
-          deviceName,
+          deviceName: deviceName(),
         });
         if (!result.success) setError(result.error);
       }
@@ -65,10 +65,7 @@ export default function SignIn() {
 
   return (
     <Screen scroll>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.page}
-      >
+      <View style={styles.page}>
         <View>
           <Text variant="eyebrow" style={styles.eyebrow}>
             Book club, sorted
@@ -120,19 +117,13 @@ export default function SignIn() {
               disabled={pending === "password"}
             />
           )}
-          <RowGroup>
-            <ActionRow
-              label="New here? Create an account"
-              external
-              onPress={() =>
-                void Linking.openURL(
-                  invite ? inviteUrl(API_URL, invite) : `${API_URL}/login`
-                )
-              }
-            />
-          </RowGroup>
+          <Button
+            title="New here? Create an account"
+            variant="secondary"
+            onPress={() => router.push("/create-account")}
+          />
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   );
 }

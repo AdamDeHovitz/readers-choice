@@ -19,7 +19,11 @@ export function Screen({
   return (
     <SafeAreaView style={styles.safeArea} edges={edges}>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
           {children}
         </ScrollView>
       ) : (

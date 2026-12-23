@@ -10,7 +10,13 @@ vi.mock("@/server/google-id-token", () => ({
   verifyGoogleIdToken: async () => state.google,
 }));
 
-import { googleSignIn, passwordSignIn, refresh, signOut } from "./auth-http";
+import {
+  googleSignIn,
+  passwordSignIn,
+  refresh,
+  register,
+  signOut,
+} from "./auth-http";
 import { verifyAccessToken } from "@/server/mobile-sessions";
 
 const post = (body: unknown, contentType = "application/json") =>
@@ -162,6 +168,87 @@ describe("passwordSignIn", () => {
     ).toBe(400);
     expect((await send(passwordSignIn, post("{"))).status).toBe(400);
     expect(calls).toHaveLength(3);
+  });
+});
+
+describe("register", () => {
+  const carol = {
+    name: " Carol ",
+    email: " Carol@Example.test ",
+    password: "password123",
+    deviceName: "iPhone",
+  };
+  const rejected = {
+    status: 401,
+    body: {
+      success: false,
+      error:
+        "Could not register with these details. If you already have an account, try signing in.",
+      code: "refused",
+    },
+  };
+
+  it("creates the account and signs in to it", async () => {
+    const account = {
+      id: "user-9",
+      name: "Carol",
+      email: "carol@example.test",
+    };
+    const { calls } = useDb([
+      allowed,
+      allowed,
+      { data: null },
+      { data: account },
+      { data: { id: "session-9" } },
+    ]);
+    const { status, body } = await send(register, post(carol));
+    expect(status).toBe(200);
+    expect(body.data.user).toEqual(account);
+    expect(await verifyAccessToken(body.data.accessToken)).toMatchObject({
+      userId: "user-9",
+    });
+    const insert = calls[3].join(" ");
+    expect(insert).toContain('"email":"carol@example.test","name":"Carol"');
+    expect(insert).not.toContain("password123");
+  });
+
+  it("gives the same answer for a taken email, a race for one, and a demo address", async () => {
+    useDb([allowed, allowed, bob()]);
+    expect(await send(register, post(carol))).toEqual(rejected);
+    useDb([
+      allowed,
+      allowed,
+      { data: null },
+      { error: { code: "23505", message: "duplicate key" } },
+    ]);
+    expect(await send(register, post(carol))).toEqual(rejected);
+    useDb([allowed, allowed]);
+    expect(
+      await send(register, post({ ...carol, email: "maya@demo.invalid" }))
+    ).toEqual(rejected);
+  });
+
+  it("checks the fields before touching accounts", async () => {
+    const { calls } = useDb([allowed, allowed, allowed]);
+    const error = async (fields: object) =>
+      (await send(register, post({ ...carol, ...fields }))).body.error;
+    expect(await error({ name: "  " })).toBe("Name is required");
+    expect(await error({ password: "short" })).toBe(
+      "Password must be at least 8 characters"
+    );
+    // 72 characters or fewer, but more than 72 bytes.
+    expect(await error({ password: "é".repeat(40) })).toBe(
+      "Password is too long"
+    );
+    expect(calls).toHaveLength(3);
+  });
+
+  it("rate-limits by IP, then by email", async () => {
+    useDb([blocked]);
+    expect((await send(register, post(carol))).status).toBe(429);
+    const { calls } = useDb([allowed, blocked]);
+    expect((await send(register, post(carol))).status).toBe(429);
+    expect(calls).toHaveLength(2);
   });
 });
 

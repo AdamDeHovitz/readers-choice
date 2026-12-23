@@ -9,6 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { queryClient } from "@/api/query-client";
 import { sessions, useSession } from "@/auth";
 import { colors } from "@/theme";
+import { stackOptions } from "@/theme/stack-options";
 import { fontFiles } from "@/theme/fonts";
 
 // Keep the splash screen up until the fonts and the saved session are
@@ -44,6 +45,15 @@ export default function RootLayout() {
             reachable while its guard holds. */}
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="(auth)/sign-in" />
+              <Stack.Screen
+                name="(auth)/create-account"
+                options={{
+                  ...stackOptions,
+                  headerShown: true,
+                  title: "Create account",
+                  headerBackTitle: "Sign in",
+                }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="(app)" />
