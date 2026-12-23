@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import type { YearReviewAward } from "@readers-choice/contract/year-review";
 import { Badge } from "@/components/badge";
 import { Text } from "@/components/text";
+import { useLargeText } from "@/lib/use-large-text";
 import { fontFamily, palette, radius, space } from "@/theme";
 import { AwardNote } from "./award-note";
 import { EditAwardButton } from "./edit-award-button";
@@ -19,6 +20,7 @@ export function YearHero({
   numbers: YearReviewAward | undefined;
   canEdit: boolean;
 }) {
+  const largeText = useLargeText();
   const outcome = numbers?.outcome;
   // For members, a bold block with nothing but the year adds little.
   if (!canEdit && outcome?.status !== "ready") return null;
@@ -52,7 +54,11 @@ export function YearHero({
       {outcome?.status === "ready" && (
         <View style={[styles.stats, numbers?.hidden && styles.faded]}>
           {outcome.winners.map((entry, index) => (
-            <View key={index} accessible style={styles.stat}>
+            <View
+              key={index}
+              accessible
+              style={[styles.stat, largeText && styles.fullWidth]}
+            >
               <Text style={[styles.bold, styles.number]}>{entry.name}</Text>
               <Text variant="caption" style={styles.soft}>
                 {entry.stat}
@@ -84,12 +90,13 @@ const styles = StyleSheet.create({
   faded: { opacity: 0.6 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: space[3] },
   stat: {
-    // Two to a row, or one when large text needs the room.
+    // Two to a row.
     flexGrow: 1,
     flexBasis: "45%",
     padding: space[3],
     backgroundColor: palette.rust[700],
     borderRadius: radius.md,
   },
+  fullWidth: { flexBasis: "100%" },
   number: { fontFamily: fontFamily.display, fontSize: 22, lineHeight: 28 },
 });
