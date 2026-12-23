@@ -171,7 +171,12 @@ export async function getPendingJoinRequests(
   }));
 }
 
-/** How many requests are waiting, for the admin's Members tab badge. */
+/**
+ * How many requests are waiting, for the admin's Members tab badge. The
+ * layouts ask before they know whether the viewer is an admin, so callers
+ * must drop the answer when they aren't. No count beats no page, so a failed
+ * query is logged and counts as none.
+ */
 export async function countPendingJoinRequests(
   db: Db,
   bookClubId: string
@@ -181,6 +186,23 @@ export async function countPendingJoinRequests(
     .select("id", { count: "exact", head: true })
     .eq("book_club_id", bookClubId)
     .eq("status", "pending");
-  if (error) throw error;
+  if (error) console.error("Counting join requests failed:", error);
+  return count ?? 0;
+}
+
+/** The same count for the club a meeting belongs to, given only the meeting. */
+export async function countPendingJoinRequestsForMeeting(
+  db: Db,
+  meetingId: string
+): Promise<number> {
+  const { count, error } = await db
+    .from("join_requests")
+    .select("id, book_clubs!inner (meetings!inner (id))", {
+      count: "exact",
+      head: true,
+    })
+    .eq("status", "pending")
+    .eq("book_clubs.meetings.id", meetingId);
+  if (error) console.error("Counting join requests failed:", error);
   return count ?? 0;
 }

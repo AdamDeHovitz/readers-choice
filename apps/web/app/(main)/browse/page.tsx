@@ -24,10 +24,11 @@ function ClubStatus({ club }: { club: BrowsableBookClub }) {
 
 export default async function BrowsePage() {
   const viewer = await getViewer();
-  const isSuperAdmin = await viewerIsSuperAdmin(viewer);
-  const bookClubs = await getBrowsableBookClubs(viewer, {
-    includeUnlisted: isSuperAdmin,
-  });
+  const superAdmin = viewerIsSuperAdmin(viewer);
+  const [isSuperAdmin, bookClubs] = await Promise.all([
+    superAdmin,
+    getBrowsableBookClubs(viewer, { includeUnlisted: superAdmin }),
+  ]);
 
   return (
     <>

@@ -4,7 +4,7 @@ import * as contract from "@readers-choice/contract/themes";
 import { themeDeck } from "@readers-choice/core/theme-deck";
 import { isClubTheme, themeDeletionBlocker } from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
-import { requireMember } from "../authz";
+import { loadForMember, requireMember } from "../authz";
 import { implement } from "../operation";
 import { starterThemes } from "../starter-themes";
 import * as themes from "../themes";
@@ -72,8 +72,9 @@ export const getThemeDeck = implement(
   contract.getThemeDeck,
   "Failed to load themes",
   async (ctx, { bookClubId }) => {
-    await requireMember(ctx.db, bookClubId, ctx.userId);
-    const list = await themes.getBookClubThemes(ctx, bookClubId);
+    const { data: list } = await loadForMember(ctx, bookClubId, () =>
+      themes.getBookClubThemes(ctx.viewer, bookClubId)
+    );
     return { cards: themeDeck(list, starterThemes) };
   }
 );
@@ -104,9 +105,12 @@ export const listThemes = implement(
   contract.listThemes,
   "Failed to load themes",
   async (ctx, { bookClubId }) => {
-    const membership = await requireMember(ctx.db, bookClubId, ctx.userId);
+    const { membership, data: list } = await loadForMember(
+      ctx,
+      bookClubId,
+      () => themes.getBookClubThemes(ctx.viewer, bookClubId)
+    );
     const member = { userId: ctx.userId, isAdmin: membership.isAdmin };
-    const list = await themes.getBookClubThemes(ctx, bookClubId);
     return {
       themes: list.filter(isClubTheme).map((theme) => ({
         ...theme,
@@ -128,7 +132,9 @@ export const getThemeSuggestions = implement(
   contract.getThemeSuggestions,
   "Failed to load themes",
   async (ctx, { bookClubId }) => {
-    await requireMember(ctx.db, bookClubId, ctx.userId);
-    return themes.getThemeSuggestions(ctx.db, bookClubId);
+    const { data } = await loadForMember(ctx, bookClubId, () =>
+      themes.getThemeSuggestions(ctx.db, bookClubId)
+    );
+    return data;
   }
 );

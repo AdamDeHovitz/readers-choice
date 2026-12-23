@@ -29,6 +29,11 @@ export default async function MeetingPage({
     redirect("/login");
   }
 
+  // Only shown while voting is open, but started now so the ballot needn't
+  // wait. A failure matters only if they're shown, where they're awaited.
+  const myLibraries = getMyLibraries(viewer);
+  myLibraries.catch(() => {});
+
   const meeting = await loadPageData(
     getMeeting,
     { meetingId: id },
@@ -42,14 +47,13 @@ export default async function MeetingPage({
   const nominationsOpen = phase === "nominating";
   const votingOpen = phase === "voting";
 
-  // Fetch the user's libraries and (once closed) results in parallel
-  const [libraries, votingResults] = await Promise.all([
-    votingOpen ? getMyLibraries(viewer) : [],
-    // Once voting closes, show results until an admin finalizes.
+  const libraries = votingOpen ? await myLibraries : [];
+
+  // Once voting closes, show results until an admin finalizes.
+  const votingResults =
     phase === "awaiting_finalization"
-      ? calculateMeetingResults(viewer.db, id, viewer.userId)
-      : null,
-  ]);
+      ? await calculateMeetingResults(viewer.db, id, viewer.userId)
+      : null;
 
   // Library availability streams in per book, so slow lookups never hold up
   // the ballot. With no libraries chosen, each book offers to set them up.

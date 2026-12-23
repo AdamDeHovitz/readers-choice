@@ -20,10 +20,10 @@ export interface MeetingContext extends MeetingSchedule {
 export const MEETING_NOT_FOUND = "Meeting not found";
 const OPTION_NOT_FOUND = "Book option not found";
 
-const MEETING_CONTEXT_COLUMNS =
+export const MEETING_CONTEXT_COLUMNS =
   "id, book_club_id, is_finalized, nomination_deadline, voting_deadline" as const;
 
-function toMeetingContext(row: {
+export function toMeetingContext(row: {
   id: string;
   book_club_id: string | null;
   is_finalized: boolean | null;

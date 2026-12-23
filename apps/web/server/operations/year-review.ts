@@ -11,7 +11,7 @@ import {
   defaultYearReviewYear,
   yearReviewBlocker,
 } from "@readers-choice/core/year-review/season";
-import { requireAdmin, requireMember } from "../authz";
+import { loadForMember, requireAdmin } from "../authz";
 import { implement } from "../operation";
 import { getBookClubYears } from "../rankings";
 import * as yearReview from "../year-review";
@@ -32,13 +32,17 @@ export const getYearReview = implement(
   contract.getYearReview,
   "Failed to load the year in review",
   async (ctx, { bookClubId, year }) => {
-    const membership = await requireMember(ctx.db, bookClubId, ctx.userId);
     requireOpen(year);
+    const {
+      membership,
+      data: [row, pickYears],
+    } = await loadForMember(ctx, bookClubId, () =>
+      Promise.all([
+        yearReview.getYearReviewRow(ctx.db, bookClubId, year),
+        getBookClubYears(ctx.db, bookClubId),
+      ])
+    );
     const canEdit = membership.isAdmin;
-    const [row, pickYears] = await Promise.all([
-      yearReview.getYearReviewRow(ctx.db, bookClubId, year),
-      getBookClubYears(ctx, bookClubId),
-    ]);
     const years = [...new Set([...pickYears, defaultYearReviewYear(), year])]
       .filter(
         (y) => yearSchema.safeParse(y).success && yearReviewBlocker(y) === null

@@ -491,10 +491,18 @@ describe("getClubMembers", () => {
     });
   });
 
-  it("refuses non-members before looking anyone up", async () => {
-    const { viewer, calls } = viewerWith([{ data: null }]);
+  it("refuses non-members, and never looks up the admin's part", async () => {
+    const { viewer, calls } = viewerWith([
+      { data: null },
+      { data: club },
+      { data: rows },
+    ]);
     const { result } = await load(viewer);
-    expect(result).toMatchObject({ success: false, code: "refused" });
-    expect(calls).toHaveLength(1);
+    expect(result).toEqual({
+      success: false,
+      error: "You must be a member of this book club",
+      code: "refused",
+    });
+    expect(JSON.stringify(calls)).not.toMatch(/join_requests|invite_links/);
   });
 });

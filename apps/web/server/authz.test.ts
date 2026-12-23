@@ -3,11 +3,54 @@ import { fakeDb } from "@/test/fake-db";
 import {
   getMembership,
   isSuperAdmin,
+  loadForMember,
   requireAdmin,
   withoutAdminPowers,
 } from "./authz";
 
 const adminRow = { data: { is_admin: true } };
+
+describe("loadForMember", () => {
+  const load = (row: object | null, read: () => Promise<string>) =>
+    loadForMember(
+      { ...fakeDb([{ data: row }]), userId: "me", name: "Me" },
+      "club-1",
+      read
+    );
+  const NOT_A_MEMBER = "You must be a member of this book club";
+
+  it("gives members the data and their membership", async () => {
+    expect(await load({ is_admin: true }, async () => "secret")).toEqual({
+      membership: { isAdmin: true },
+      data: "secret",
+    });
+  });
+
+  it("starts reading without waiting for the membership check", async () => {
+    let started = false;
+    const loading = load({ is_admin: false }, async () => {
+      started = true;
+      return "";
+    });
+    expect(started).toBe(true);
+    await loading;
+  });
+
+  it("refuses non-members, even when the read succeeds or fails first", async () => {
+    await expect(load(null, async () => "secret")).rejects.toThrow(
+      NOT_A_MEMBER
+    );
+    await expect(
+      load(null, () => Promise.reject(new Error("query failed")))
+    ).rejects.toThrow(NOT_A_MEMBER);
+  });
+
+  it("tells members when the read fails", async () => {
+    await expect(
+      load({ is_admin: false }, () => Promise.reject(new Error("query failed")))
+    ).rejects.toThrow("query failed");
+  });
+});
 
 describe("withoutAdminPowers", () => {
   it("leaves admin powers alone outside it", async () => {

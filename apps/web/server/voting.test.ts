@@ -13,6 +13,7 @@ function meetingRow(votingDeadline: string) {
     is_finalized: false,
     nomination_deadline: null,
     voting_deadline: votingDeadline,
+    tally_rules: 1,
   };
 }
 
@@ -21,6 +22,7 @@ const members = [{ user_id: "admin" }, { user_id: "member" }];
 const option = {
   id: "o1",
   books: { id: "b1", title: "Book", author: "A", cover_url: null },
+  votes: [{ user_id: "member" }],
 };
 
 /** Queued results for a meeting with one option and one approval vote. */
@@ -30,13 +32,11 @@ function results(
 ) {
   return [
     { data: meetingRow(votingDeadline) },
+    { data: [option] },
+    { data: [] },
+    { data: [] },
     { data: viewer },
     { data: members },
-    { data: [option] },
-    { data: { tally_rules: 1 } },
-    { data: [{ user_id: "member", book_option_id: "o1" }] },
-    { data: [] },
-    { data: [] },
   ];
 }
 

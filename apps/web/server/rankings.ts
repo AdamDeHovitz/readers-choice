@@ -9,14 +9,13 @@ import { validateYearRankings } from "@readers-choice/core/ballot-validation";
 import { computeClubRanking } from "@readers-choice/core/club-ranking";
 import { UserError } from "@readers-choice/core/user-error";
 import { getUtcYear, getUtcYearRange } from "@readers-choice/core/utc-year";
-import { isMember } from "./authz";
 import type { Db } from "./db";
 import { throwIfDbError } from "./errors";
 import type { Viewer } from "./viewer";
 
 /**
- * Rankings are members' personal opinions: every query here returns nothing
- * unless the viewer belongs to the club.
+ * Rankings are members' personal opinions. Callers authorize: every query
+ * here is for the club's members only.
  */
 
 /** A club's finalized picks, optionally limited to one UTC year. */
@@ -37,18 +36,24 @@ function finalizedPicks(db: Db, bookClubId: string, year?: number) {
   return query.order("meeting_date", { ascending: true });
 }
 
+type PickRow = NonNullable<
+  Awaited<ReturnType<typeof finalizedPicks>>["data"]
+>[number];
+
+/** The (UTC) years of some meetings, most recent first. */
+function yearsOf(meetings: PickRow[]): number[] {
+  const years = new Set(meetings.map((m) => getUtcYear(m.meeting_date)));
+  return [...years].sort((a, b) => b - a);
+}
+
 /** Years (UTC) in which the club finalized a pick, most recent first. */
 export async function getBookClubYears(
-  { db, userId }: Viewer,
+  db: Db,
   bookClubId: string
 ): Promise<number[]> {
-  if (!(await isMember(db, bookClubId, userId))) return [];
-
   const { data, error } = await finalizedPicks(db, bookClubId);
   if (error) throw error;
-
-  const years = new Set(data.map((m) => getUtcYear(m.meeting_date)));
-  return [...years].sort((a, b) => b - a);
+  return yearsOf(data);
 }
 
 /** The ids of books the club picked in a (UTC) year. */
@@ -62,44 +67,54 @@ export async function getYearBookIds(
   return new Set(data.flatMap((m) => m.selected_book_id ?? []));
 }
 
-/** The club's picks for a year with the viewer's ranks; ranked books first. */
-export async function getYearBooks(
+export interface MyRanking {
+  /** Null when the club hasn't picked a book yet. */
+  year: number | null;
+  /** Years (UTC) in which the club finalized a pick, most recent first. */
+  years: number[];
+  books: YearBook[];
+}
+
+/**
+ * The club's picks for a year with the viewer's ranks, ranked books first.
+ * Without picks in the `requested` year, the latest year that has some.
+ *
+ * Reads every year at once, since which one to show depends on the picks.
+ */
+export async function getMyRanking(
   { db, userId }: Viewer,
   bookClubId: string,
-  year: number
-): Promise<YearBook[]> {
-  if (!(await isMember(db, bookClubId, userId))) return [];
+  requested?: number
+): Promise<MyRanking> {
+  const [picksRes, ranksRes] = await Promise.all([
+    finalizedPicks(db, bookClubId),
+    db
+      .from("personal_rankings")
+      .select("book_id, year, rank")
+      .eq("user_id", userId)
+      .eq("book_club_id", bookClubId),
+  ]);
+  if (picksRes.error) throw picksRes.error;
+  if (ranksRes.error) throw ranksRes.error;
 
-  const { data: meetings, error } = await finalizedPicks(db, bookClubId, year);
-  if (error) throw error;
+  const years = yearsOf(picksRes.data);
+  const year = years.find((y) => y === requested) ?? years[0] ?? null;
 
   // Once each, even if the club picked a book twice that year.
-  const picks = [
-    ...new Map(
-      meetings.flatMap((m) =>
-        m.books
-          ? [[m.books.id, { book: m.books, meetingDate: m.meeting_date }]]
-          : []
-      )
-    ).values(),
-  ];
-  if (picks.length === 0) return [];
+  const picks = new Map(
+    picksRes.data.flatMap((m) =>
+      m.books && getUtcYear(m.meeting_date) === year
+        ? [[m.books.id, { book: m.books, meetingDate: m.meeting_date }]]
+        : []
+    )
+  );
+  const rankByBook = new Map(
+    ranksRes.data.flatMap((r) =>
+      r.year === year ? [[r.book_id, r.rank] as const] : []
+    )
+  );
 
-  const { data: rankings, error: rankingsError } = await db
-    .from("personal_rankings")
-    .select("book_id, rank")
-    .eq("user_id", userId)
-    .eq("book_club_id", bookClubId)
-    .eq("year", year)
-    .in(
-      "book_id",
-      picks.map((p) => p.book.id)
-    );
-  if (rankingsError) throw rankingsError;
-
-  const rankByBook = new Map(rankings.map((r) => [r.book_id, r.rank]));
-
-  return picks
+  const books = [...picks.values()]
     .map(({ book, meetingDate }) => ({
       id: book.id,
       title: book.title,
@@ -109,6 +124,7 @@ export async function getYearBooks(
       rank: rankByBook.get(book.id) ?? null,
     }))
     .sort(byRankNullsLast);
+  return { year, years, books };
 }
 
 function byRankNullsLast(
@@ -121,21 +137,17 @@ function byRankNullsLast(
   return a.rank - b.rank;
 }
 
-export type GlobalRankings = Omit<ClubRanking, "year" | "years">;
+type GlobalRankings = Omit<ClubRanking, "year" | "years">;
 
 /**
  * The club's ranking for a year (see `computeClubRanking`): each member's
  * list scored from 1 down to 0, unread books neutral, averaged over members.
  */
-export async function getGlobalRankings(
-  { db, userId }: Viewer,
+async function getGlobalRankings(
+  db: Db,
   bookClubId: string,
   year: number
 ): Promise<GlobalRankings> {
-  if (!(await isMember(db, bookClubId, userId))) {
-    return { placed: [], tooFewReaders: [], members: 0, minReaders: 0 };
-  }
-
   const { data: rows, error } = await db
     .from("personal_rankings")
     .select("user_id, book_id, rank, books (id, title, author, cover_url)")
@@ -174,12 +186,10 @@ export async function getGlobalRankings(
 }
 
 /** Years with at least one ranking, most recent first. */
-export async function getYearsWithRankings(
-  { db, userId }: Viewer,
+async function getYearsWithRankings(
+  db: Db,
   bookClubId: string
 ): Promise<number[]> {
-  if (!(await isMember(db, bookClubId, userId))) return [];
-
   const { data, error } = await db
     .from("personal_rankings")
     .select("year")
@@ -190,15 +200,41 @@ export async function getYearsWithRankings(
   return [...new Set(data.map((r) => r.year))].sort((a, b) => b - a);
 }
 
+/**
+ * The club's ranking for the `requested` year if it has rankings, else for
+ * this year, else for the latest year that does.
+ */
+export async function getClubRanking(
+  db: Db,
+  bookClubId: string,
+  requested?: number
+): Promise<ClubRanking> {
+  const thisYear = new Date().getUTCFullYear();
+  // Almost always the year to show, so read it while listing the years.
+  const likely = requested ?? thisYear;
+  const [years, likelyRanking] = await Promise.all([
+    getYearsWithRankings(db, bookClubId),
+    getGlobalRankings(db, bookClubId, likely),
+  ]);
+  const year =
+    years.find((y) => y === requested) ??
+    years.find((y) => y === thisYear) ??
+    years[0] ??
+    thisYear;
+  const ranking =
+    year === likely
+      ? likelyRanking
+      : await getGlobalRankings(db, bookClubId, year);
+  return { year, years, ...ranking };
+}
+
 /** How each member ranked one book in a year, best rank first. */
 export async function getIndividualBookRankings(
-  { db, userId }: Viewer,
+  db: Db,
   bookClubId: string,
   bookId: string,
   year: number
 ): Promise<BookReader[]> {
-  if (!(await isMember(db, bookClubId, userId))) return [];
-
   const { data, error } = await db
     .from("personal_rankings")
     .select("user_id, rank, users (name, avatar_url)")

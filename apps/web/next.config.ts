@@ -25,7 +25,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  experimental: {
+    // Going back to a page visited in the last 30 seconds shows it at once.
+    // Until then it can miss what other members just did; the reader's own
+    // changes clear it, because their actions call revalidatePath.
+    staleTimes: { dynamic: 30 },
+  },
   images: {
+    // 31 days: a cover's URL always has the same picture. This covers Google
+    // avatars too, so a new photo at an old address could take that long.
+    minimumCacheTTL: 31 * 24 * 60 * 60,
     remotePatterns: [
       {
         protocol: "https",

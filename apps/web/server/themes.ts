@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { ClubTheme } from "@readers-choice/contract/themes";
 import { findFuzzyMatch } from "@readers-choice/core/fuzzy-match";
 import type { ThemeRef } from "@readers-choice/core/theme-deck";
@@ -190,9 +191,10 @@ export type ThemeRecord = Omit<ClubTheme, "canDelete"> & {
 /**
  * Every theme row a club has, with votes and usage, newest first. That
  * includes starters nobody wants (see `isClubTheme`). Doesn't check
- * membership; the operations do.
+ * membership; the operations do. Cached per request: the Themes page shows
+ * the same rows as a deck and as a list.
  */
-export async function getBookClubThemes(
+export const getBookClubThemes = cache(async function getBookClubThemes(
   { db, userId }: Viewer,
   bookClubId: string
 ): Promise<ThemeRecord[]> {
@@ -254,7 +256,7 @@ export async function getBookClubThemes(
       })),
     };
   });
-}
+});
 
 export interface ThemeContext {
   id: string;
