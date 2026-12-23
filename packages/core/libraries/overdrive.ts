@@ -211,6 +211,11 @@ export function parseAvailability(
   return result;
 }
 
+export const FORMAT_LABEL: Record<Format, string> = {
+  ebook: "Ebook",
+  audiobook: "Audiobook",
+};
+
 /** "~5 days", "~3 weeks". */
 export function formatWait(days: number): string {
   if (days < 14) return `~${days} ${days === 1 ? "day" : "days"}`;
@@ -380,4 +385,24 @@ export function summarizeAvailability(
     };
   }
   return { kind: "waitlist", format: value.format, libraryName };
+}
+
+/** The quickest way to read a book, in words: "Wait ~3 weeks", "Ebook at NYPL". */
+export function summaryText(summary: AvailabilitySummary): {
+  headline: string;
+  /** Where; null when no library has it. */
+  detail: string | null;
+} {
+  if (summary.kind === "none") {
+    return { headline: "Not found on Libby", detail: null };
+  }
+  const detail = `${FORMAT_LABEL[summary.format]} at ${summary.libraryName}`;
+  switch (summary.kind) {
+    case "available":
+      return { headline: "Available now", detail };
+    case "wait":
+      return { headline: `Wait ${formatWait(summary.days)}`, detail };
+    case "waitlist":
+      return { headline: "Waitlist", detail };
+  }
 }

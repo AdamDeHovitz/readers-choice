@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { saveMyLibraries, searchLibraries } from "@/app/actions/libraries";
 import { useAction } from "@/hooks/use-action";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import type { ActionResult } from "@readers-choice/contract/result";
 import {
   MAX_LIBRARIES,
   type Library,
@@ -15,6 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+/** One stable function, as useDebouncedSearch needs. */
+async function search(
+  query: string
+): Promise<ActionResult<LibrarySearchResult[]>> {
+  const result = await searchLibraries({ query });
+  return result.success ? { ...result, data: result.data.libraries } : result;
+}
+
 interface LibraryPickerProps {
   initialLibraries: Library[];
 }
@@ -23,11 +32,11 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
   const inputId = useId();
   const [libraries, setLibraries] = useState(initialLibraries);
   const [query, setQuery] = useState("");
-  const search = useDebouncedSearch(query, searchLibraries);
+  const found = useDebouncedSearch(query, search);
   const saveLibraries = useAction(saveMyLibraries);
   const saving = saveLibraries.pending;
-  const searching = search.searching;
-  const error = saveLibraries.error ?? search.error;
+  const searching = found.searching;
+  const error = saveLibraries.error ?? found.error;
 
   const trimmed = query.trim();
   const full = libraries.length >= MAX_LIBRARIES;
@@ -36,7 +45,9 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
   async function save(next: Library[]) {
     const previous = libraries;
     setLibraries(next);
-    const result = await saveLibraries.run(next.map((library) => library.key));
+    const result = await saveLibraries.run({
+      keys: next.map((library) => library.key),
+    });
     if (!result.success) setLibraries(previous);
   }
 
@@ -46,7 +57,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
     setQuery("");
   }
 
-  const visibleResults = search.results;
+  const visibleResults = found.results;
 
   return (
     <div className="font-inria space-y-5">

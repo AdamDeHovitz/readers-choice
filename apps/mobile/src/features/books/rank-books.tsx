@@ -8,6 +8,8 @@ import { colors, radius, space } from "@/theme";
 
 /** Fits a two-line title and an author, at the default text size. */
 const ROW_HEIGHT = 76;
+/** And a line under them. */
+const TALL_ROW_HEIGHT = 96;
 
 /**
  * Books in order, favorite first, to drag; and the rest underneath, to add.
@@ -20,6 +22,7 @@ export function RankBooks<Item extends { id: string }>({
   titleOf,
   removeLabel,
   renderBook,
+  tall = false,
   onChange,
 }: {
   ranked: readonly Item[];
@@ -31,6 +34,8 @@ export function RankBooks<Item extends { id: string }>({
   removeLabel: (title: string) => string;
   /** The book, with `action` at the end of its row. */
   renderBook: (item: Item, action: ReactNode) => ReactNode;
+  /** Ranked books have a line under the author. */
+  tall?: boolean;
   /** The new order's ids, favorite first. */
   onChange: (ids: string[]) => void;
 }) {
@@ -43,7 +48,9 @@ export function RankBooks<Item extends { id: string }>({
         <View style={styles.group}>
           <SortableList
             items={ranked}
-            rowHeight={ROW_HEIGHT * Math.max(fontScale, 1)}
+            rowHeight={
+              (tall ? TALL_ROW_HEIGHT : ROW_HEIGHT) * Math.max(fontScale, 1)
+            }
             itemLabel={titleOf}
             onReorder={onChange}
             renderItem={(item, index) => (

@@ -9,11 +9,14 @@ import { BookCover } from "./book-cover";
 export function BookLine({
   book,
   detail,
+  extra,
   trailing,
 }: {
   book: { title: string; author: string; coverUrl: string | null };
   /** A muted line under the author. */
   detail?: string | null;
+  /** Under everything else. */
+  extra?: ReactNode;
   /** At the end of the row: a badge, a chevron. */
   trailing?: ReactNode;
 }) {
@@ -37,6 +40,7 @@ export function BookLine({
             {detail}
           </Text>
         )}
+        {extra}
       </View>
       {trailing}
     </View>

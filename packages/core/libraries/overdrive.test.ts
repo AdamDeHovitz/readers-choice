@@ -6,6 +6,7 @@ import {
   parseLibrarySearch,
   splitAuthors,
   summarizeAvailability,
+  summaryText,
   type Library,
   type LibraryAvailability,
 } from "./overdrive";
@@ -128,6 +129,25 @@ describe("describeAvailability", () => {
     expect(describeAvailability(waitlist(9))).toBe("~9 days");
     expect(describeAvailability(waitlist(20))).toBe("~3 weeks");
     expect(describeAvailability(waitlist(null))).toBe("waitlist");
+  });
+});
+
+describe("summaryText", () => {
+  const at = { format: "ebook", libraryName: "NYPL" } as const;
+
+  it("says how soon and where", () => {
+    expect(summaryText({ kind: "available", ...at })).toEqual({
+      headline: "Available now",
+      detail: "Ebook at NYPL",
+    });
+    expect(summaryText({ kind: "wait", days: 21, ...at }).headline).toBe(
+      "Wait ~3 weeks"
+    );
+    expect(summaryText({ kind: "waitlist", ...at }).headline).toBe("Waitlist");
+    expect(summaryText({ kind: "none" })).toEqual({
+      headline: "Not found on Libby",
+      detail: null,
+    });
   });
 });
 

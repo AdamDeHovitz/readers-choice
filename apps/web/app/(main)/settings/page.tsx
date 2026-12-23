@@ -4,8 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { isLocalPath } from "@readers-choice/core/local-path";
 import { loadPageData } from "@/app/_operations/page-data";
-import { getMyLibraries } from "@/server/libraries";
 import * as connectedApps from "@/server/operations/connected-apps";
+import { getMyLibraries } from "@/server/operations/libraries";
 import { getViewer } from "@/server/viewer";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ConnectedApps } from "@/components/settings/connected-apps";
@@ -30,8 +30,8 @@ export default async function SettingsPage({
     redirect("/login");
   }
 
-  const [libraries, { apps }, params] = await Promise.all([
-    getMyLibraries(viewer),
+  const [{ libraries }, { apps }, params] = await Promise.all([
+    loadPageData(getMyLibraries, {}, { onRefused: () => notFound() }),
     loadPageData(
       connectedApps.listConnectedApps,
       {},

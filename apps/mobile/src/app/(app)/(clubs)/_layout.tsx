@@ -15,6 +15,7 @@ export default function ClubsStack() {
         name="clubs/[id]/schedule"
         options={{ title: "Schedule" }}
       />
+      <Stack.Screen name="clubs/[id]/calendar" options={sheetOptions} />
       <Stack.Screen
         name="clubs/[id]/schedule-meeting"
         options={{ title: "Schedule a meeting", presentation: "modal" }}
@@ -46,6 +47,10 @@ export default function ClubsStack() {
         options={sheetOptions}
       />
       <Stack.Screen name="clubs/[id]/themes" options={{ title: "Themes" }} />
+      <Stack.Screen
+        name="libraries"
+        options={{ title: "Libraries", presentation: "modal" }}
+      />
       <Stack.Screen name="join/[code]" options={sheetOptions} />
       <Stack.Screen name="meetings/[id]/index" options={{ title: "" }} />
       <Stack.Screen

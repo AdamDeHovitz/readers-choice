@@ -4,6 +4,10 @@ import type { Nomination } from "@readers-choice/contract/meetings";
 import { Icon } from "@/components/icon";
 import { PressableLink } from "@/components/pressable-link";
 import { BookLine } from "@/features/books/book-line";
+import {
+  AvailabilityLine,
+  type Availability,
+} from "@/features/libraries/availability-line";
 import { colors, space } from "@/theme";
 
 /** A nominated book. Tapping it opens its sheet: description, note, edits. */
@@ -11,6 +15,7 @@ export function NominationRow({
   meetingId,
   nomination,
   detail = nomination.nominationNote,
+  availability,
   trailing,
   action,
 }: {
@@ -18,6 +23,8 @@ export function NominationRow({
   nomination: Nomination;
   /** A line under the author; the nominator's note by default. */
   detail?: string | null;
+  /** The member's libraries, summed up, while voting. */
+  availability?: Availability | null;
   /** Instead of the chevron. */
   trailing?: ReactNode;
   /** A control beside the row, with its own tap target. */
@@ -31,7 +38,11 @@ export function NominationRow({
           pathname: "/meetings/[id]/books/[bookOptionId]",
           params: { id: meetingId, bookOptionId: nomination.id },
         }}
-        accessibilityLabel={[`${book.title} by ${book.author}`, detail]
+        accessibilityLabel={[
+          `${book.title} by ${book.author}`,
+          detail,
+          availability?.text,
+        ]
           .filter(Boolean)
           .join(", ")}
         accessibilityHint="Shows the description"
@@ -40,6 +51,7 @@ export function NominationRow({
         <BookLine
           book={book}
           detail={detail}
+          extra={availability && <AvailabilityLine {...availability} />}
           trailing={
             trailing ??
             (!action && (

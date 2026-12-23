@@ -14,6 +14,7 @@ import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { BookHeading } from "@/features/books/book-heading";
+import { BookAvailability } from "@/features/libraries/book-availability";
 import { colors, space } from "@/theme";
 import { NoteField } from "./note-field";
 
@@ -74,6 +75,10 @@ export function NominationDetails({
             />
           )}
         </>
+      )}
+
+      {!editing && getMeetingPhase(meeting) === "voting" && (
+        <BookAvailability meetingId={meeting.id} bookOptionId={nomination.id} />
       )}
 
       {editing === "book" ? (

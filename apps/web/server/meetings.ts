@@ -56,6 +56,23 @@ export async function getMeetingContext(
   return toMeetingContext(data);
 }
 
+/** The books nominated for a meeting, by book option. */
+export async function getNominatedBooks(
+  db: Db,
+  meetingId: string
+): Promise<{ bookOptionId: string; title: string; author: string }[]> {
+  const { data, error } = await db
+    .from("book_options")
+    .select("id, books!inner (title, author)")
+    .eq("meeting_id", meetingId);
+  if (error) throw error;
+  return data.map(({ id, books }) => ({
+    bookOptionId: id,
+    title: books.title,
+    author: books.author,
+  }));
+}
+
 export interface BookOptionContext {
   id: string;
   addedBy: string | null;

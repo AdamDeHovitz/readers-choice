@@ -14,6 +14,16 @@
       "me",
       "connectedApps"
     ],
+    "myLibraries": [
+      "me",
+      "libraries"
+    ],
+    "meetingAvailability": [
+      "me",
+      "libraries",
+      "meeting",
+      "<arg1>"
+    ],
     "clubDirectory": [
       "clubs"
     ],
@@ -148,6 +158,70 @@
         },
         "required": [
           "books"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "calendar.feed",
+      "kind": "mutation",
+      "description": "Get the token for the user's own calendar feed of a club's meetings, creating one if needed. The feed is at /api/calendar/<token>.ics, and anyone with the token can read it. Members only.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookClubId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "bookClubId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "calendar.resetFeed",
+      "kind": "mutation",
+      "description": "Replace the token for the user's calendar feed of a club, so calendars using the old one stop updating. Members only.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookClubId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "bookClubId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
         ],
         "additionalProperties": false
       }
@@ -960,6 +1034,258 @@
         "required": [
           "bookClubId",
           "bookClubName"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "libraries.meetingAvailability",
+      "kind": "query",
+      "description": "See how long the wait is on Libby, at each of the user's libraries, for every book nominated for a meeting. Members only.",
+      "cacheKey": [
+        "me",
+        "libraries",
+        "meeting",
+        "<meetingId>"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "meetingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "meetingId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "bookOptionId": {
+                  "type": "string"
+                },
+                "libraries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "library": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "formats": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "format": {
+                              "type": "string",
+                              "enum": [
+                                "ebook",
+                                "audiobook"
+                              ]
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "available",
+                                "waitlist"
+                              ]
+                            },
+                            "estimatedWaitDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "format",
+                            "url",
+                            "status",
+                            "estimatedWaitDays"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "searchUrl": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "library",
+                      "formats",
+                      "searchUrl"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "bookOptionId",
+                "libraries"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "books"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "libraries.mine",
+      "kind": "query",
+      "description": "Get the public libraries the user borrows from on Libby, in their chosen order.",
+      "cacheKey": [
+        "me",
+        "libraries"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "libraries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "libraries"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "libraries.save",
+      "kind": "mutation",
+      "description": "Replace the user's libraries with these keys from libraries.search, in order. Up to 5; an empty list removes them all.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "keys"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "libraries.search",
+      "kind": "query",
+      "description": "Search the libraries that lend on Libby by name, city or ZIP code. Returns up to ten. Pass a result's key to libraries.save.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "libraries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "location": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "type",
+                "location"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "libraries"
         ],
         "additionalProperties": false
       }

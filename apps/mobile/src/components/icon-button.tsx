@@ -6,18 +6,25 @@ import { Icon, type IconName } from "./icon";
 export function IconButton({
   name,
   label,
+  disabled = false,
   onPress,
 }: {
   name: IconName;
   label: string;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        (pressed || disabled) && styles.dimmed,
+      ]}
     >
       <Icon name={name} size={26} color={colors.primary} />
     </Pressable>
@@ -31,5 +38,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  pressed: { opacity: 0.6 },
+  dimmed: { opacity: 0.6 },
 });
