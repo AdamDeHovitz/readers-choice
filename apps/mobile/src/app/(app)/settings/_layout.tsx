@@ -5,6 +5,7 @@ export default function SettingsStack() {
   return (
     <Stack screenOptions={stackOptions}>
       <Stack.Screen name="index" options={{ title: "Settings" }} />
+      <Stack.Screen name="libraries" options={{ title: "Libraries" }} />
     </Stack>
   );
 }

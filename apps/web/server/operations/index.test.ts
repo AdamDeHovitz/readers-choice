@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contracts } from "@readers-choice/contract";
-import { operations } from ".";
+import { mcpOperations, operations } from ".";
 
 describe("operations", () => {
   it("implements every contract, under the same domain and export name", () => {
@@ -21,6 +21,14 @@ describe("operations", () => {
         expect(op.contract, `${domain}.${name}`).toBe(declared);
       }
     }
+  });
+
+  it("keeps credentials and connections from AI apps", () => {
+    const offered = mcpOperations.map((op) => op.contract.name);
+    expect(offered).toContain("libraries.mine");
+    expect(
+      offered.filter((name) => /^(calendar|connectedApps)\./.test(name))
+    ).toEqual([]);
   });
 
   it("gives every operation a unique name", () => {

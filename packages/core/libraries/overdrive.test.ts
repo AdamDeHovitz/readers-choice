@@ -6,6 +6,7 @@ import {
   parseLibrarySearch,
   splitAuthors,
   summarizeAvailability,
+  summaryText,
   type Library,
   type LibraryAvailability,
 } from "./overdrive";
@@ -131,6 +132,25 @@ describe("describeAvailability", () => {
   });
 });
 
+describe("summaryText", () => {
+  const at = { format: "ebook", libraryName: "NYPL" } as const;
+
+  it("says how soon and where", () => {
+    expect(summaryText({ kind: "available", ...at })).toEqual({
+      headline: "Available now",
+      detail: "Ebook at NYPL",
+    });
+    expect(summaryText({ kind: "wait", days: 21, ...at }).headline).toBe(
+      "Wait ~3 weeks"
+    );
+    expect(summaryText({ kind: "waitlist", ...at }).headline).toBe("Waitlist");
+    expect(summaryText({ kind: "none" })).toEqual({
+      headline: "Not found on Libby",
+      detail: null,
+    });
+  });
+});
+
 describe("splitAuthors", () => {
   it("splits common co-author separators", () => {
     expect(splitAuthors("Terry Pratchett & Neil Gaiman")).toEqual([
@@ -208,6 +228,7 @@ describe("summarizeAvailability", () => {
     formats: LibraryAvailability["formats"]
   ): LibraryAvailability => ({
     library: { key: name.toLowerCase(), name },
+    checked: true,
     formats,
     searchUrl: "",
   });
@@ -288,5 +309,15 @@ describe("summarizeAvailability", () => {
     ).toEqual({ kind: "waitlist", format: "audiobook", libraryName: "NYPL" });
     expect(summarizeAvailability([at("NYPL", [])])).toEqual({ kind: "none" });
     expect(summarizeAvailability([])).toEqual({ kind: "none" });
+  });
+
+  it("doesn't call a book missing when a library didn't answer", () => {
+    const down = { ...at("Brooklyn", []), checked: false };
+    expect(summarizeAvailability([at("NYPL", []), down])).toEqual({
+      kind: "unknown",
+    });
+    expect(
+      summarizeAvailability([down, at("NYPL", [fmt("ebook", "available")])])
+    ).toMatchObject({ kind: "available" });
   });
 });

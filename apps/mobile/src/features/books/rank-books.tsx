@@ -4,10 +4,14 @@ import { IconButton } from "@/components/icon-button";
 import { RowGroup } from "@/components/row-group";
 import { SortableList } from "@/components/sortable-list";
 import { Text } from "@/components/text";
+import { useLargeText } from "@/lib/use-large-text";
 import { colors, radius, space } from "@/theme";
 
 /** Fits a two-line title and an author, at the default text size. */
 const ROW_HEIGHT = 76;
+/** And a line under them, which wraps to a second when text is large. */
+const TALL_ROW_HEIGHT = 96;
+const TALL_ROW_HEIGHT_WRAPPED = 120;
 
 /**
  * Books in order, favorite first, to drag; and the rest underneath, to add.
@@ -20,6 +24,7 @@ export function RankBooks<Item extends { id: string }>({
   titleOf,
   removeLabel,
   renderBook,
+  tall = false,
   onChange,
 }: {
   ranked: readonly Item[];
@@ -31,10 +36,14 @@ export function RankBooks<Item extends { id: string }>({
   removeLabel: (title: string) => string;
   /** The book, with `action` at the end of its row. */
   renderBook: (item: Item, action: ReactNode) => ReactNode;
+  /** Ranked books have a line under the author. */
+  tall?: boolean;
   /** The new order's ids, favorite first. */
   onChange: (ids: string[]) => void;
 }) {
   const { fontScale } = useWindowDimensions();
+  const largeText = useLargeText();
+  const tallHeight = largeText ? TALL_ROW_HEIGHT_WRAPPED : TALL_ROW_HEIGHT;
   const ids = ranked.map((item) => item.id);
 
   return (
@@ -43,7 +52,9 @@ export function RankBooks<Item extends { id: string }>({
         <View style={styles.group}>
           <SortableList
             items={ranked}
-            rowHeight={ROW_HEIGHT * Math.max(fontScale, 1)}
+            rowHeight={
+              (tall ? tallHeight : ROW_HEIGHT) * Math.max(fontScale, 1)
+            }
             itemLabel={titleOf}
             onReorder={onChange}
             renderItem={(item, index) => (

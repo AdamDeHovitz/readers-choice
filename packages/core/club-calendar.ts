@@ -84,6 +84,11 @@ export function feedHistoryStart(now: Date): Date {
   return new Date(now.getTime() - FEED_HISTORY_DAYS * 24 * 60 * 60_000);
 }
 
+/** Where a member's feed is. Anyone who has the URL can read it. */
+export function calendarFeedUrl(origin: string, token: string): string {
+  return `${origin}/api/calendar/${token}.ics`;
+}
+
 /**
  * Links that subscribe to a feed. Calendar apps fetch `webcal://` URLs over
  * HTTPS; Google's `cid` parameter opens its "add calendar" dialog.

@@ -5,6 +5,7 @@ import { splitMeetingTimeline } from "@readers-choice/core/meeting-schedule";
 import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
+import { LinkRow } from "@/components/link-row";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { Text } from "@/components/text";
 import { MeetingRow } from "@/features/meetings/meeting-row";
@@ -85,6 +86,12 @@ export default function ClubSchedule() {
                   />
                 </>
               )}
+              <LinkRow
+                href={{ pathname: "/clubs/[id]/calendar", params: { id } }}
+                icon="calendar-outline"
+                label="Add to calendar"
+                detail="Follow the club's meetings in your calendar app"
+              />
             </View>
           )}
         </>

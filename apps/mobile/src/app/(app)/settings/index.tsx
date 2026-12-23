@@ -2,13 +2,14 @@ import * as Linking from "expo-linking";
 import { ScrollView, StyleSheet } from "react-native";
 import { API_URL } from "@/api/config";
 import { sessions, useSession } from "@/auth";
+import { LinkRow } from "@/components/link-row";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { confirm } from "@/lib/confirm";
 import { space } from "@/theme";
 
-/** The member's account. The website's Settings also has
- * libraries (missing here, for now) and connected AI apps (web only). */
+/** The member's account and libraries. The website's Settings also has
+ * connected AI apps (web only). */
 export default function Settings() {
   const session = useSession();
   if (session.status !== "signedIn") return null;
@@ -34,6 +35,14 @@ export default function Settings() {
         <RowGroup>
           <ActionRow label="Sign out" destructive onPress={signOut} />
         </RowGroup>
+      </Section>
+      <Section title="Voting">
+        <LinkRow
+          href="/settings/libraries"
+          icon="library-outline"
+          label="Libraries"
+          detail="See Libby waits while you vote"
+        />
       </Section>
       <Section title="About">
         <RowGroup>

@@ -16,6 +16,9 @@ import { Text } from "@/components/text";
 import { RankBooks } from "@/features/books/rank-books";
 import { confirm } from "@/lib/confirm";
 import { colors, radius, space } from "@/theme";
+import type { Availability } from "@/features/libraries/availability-line";
+import { ChooseLibraries } from "@/features/libraries/book-availability";
+import { useAvailability } from "@/features/libraries/use-availability";
 import { NominationRow } from "./nomination-row";
 
 const METHODS = [
@@ -25,6 +28,7 @@ const METHODS = [
 
 /** The viewer's ballot while voting is open. Every change saves itself. */
 export function Ballot({ meeting }: { meeting: Meeting }) {
+  const availability = useAvailability(meeting.id);
   const method = meeting.ballot.method ?? "approval";
   const cached = { query: getMeeting, queryInput: { meetingId: meeting.id } };
   const switchMethod = useOperationMutation(setVotingMethod, {
@@ -69,16 +73,27 @@ export function Ballot({ meeting }: { meeting: Meeting }) {
       />
       {switchMethod.isError && <Alert message={switchMethod.error.message} />}
       {method === "approval" ? (
-        <ApprovalBallot meeting={meeting} />
+        <ApprovalBallot meeting={meeting} lineFor={availability.line} />
       ) : (
-        <RankedBallot meeting={meeting} />
+        <RankedBallot
+          meeting={meeting}
+          lineFor={availability.line}
+          hasLibraries={!!availability.hasLibraries}
+        />
       )}
+      {availability.hasLibraries === false && <ChooseLibraries />}
     </View>
   );
 }
 
+interface BallotProps {
+  meeting: Meeting;
+  /** How soon the member could borrow a book. */
+  lineFor: (bookOptionId: string) => Availability | null;
+}
+
 /** Vote for as many books as you like. */
-function ApprovalBallot({ meeting }: { meeting: Meeting }) {
+function ApprovalBallot({ meeting, lineFor }: BallotProps) {
   return (
     <>
       <Text variant="caption" muted>
@@ -91,6 +106,7 @@ function ApprovalBallot({ meeting }: { meeting: Meeting }) {
             key={nomination.id}
             meetingId={meeting.id}
             nomination={nomination}
+            availability={lineFor(nomination.id)}
           />
         ))}
       </RowGroup>
@@ -102,9 +118,11 @@ function ApprovalBallot({ meeting }: { meeting: Meeting }) {
 function ApprovalRow({
   meetingId,
   nomination,
+  availability,
 }: {
   meetingId: string;
   nomination: Nomination;
+  availability: Availability | null;
 }) {
   const vote = useOperationMutation(setVote, {
     query: getMeeting,
@@ -122,6 +140,7 @@ function ApprovalRow({
       <NominationRow
         meetingId={meetingId}
         nomination={nomination}
+        availability={availability}
         action={
           <VoteButton
             nomination={nomination}
@@ -174,7 +193,11 @@ function VoteButton({
 }
 
 /** Put the books you'd read in order, best first. */
-function RankedBallot({ meeting }: { meeting: Meeting }) {
+function RankedBallot({
+  meeting,
+  lineFor,
+  hasLibraries,
+}: BallotProps & { hasLibraries: boolean }) {
   const save = useOperationMutation(saveRanking, {
     query: getMeeting,
     queryInput: { meetingId: meeting.id },
@@ -204,6 +227,7 @@ function RankedBallot({ meeting }: { meeting: Meeting }) {
       <RankBooks
         ranked={ranked}
         others={unranked}
+        tall={hasLibraries}
         othersTitle="Not on your ballot"
         titleOf={(nomination) => nomination.book.title}
         removeLabel={(title) => `Take ${title} off your ranking`}
@@ -215,6 +239,7 @@ function RankedBallot({ meeting }: { meeting: Meeting }) {
             detail={
               ranking.includes(nomination.id) ? null : nomination.nominationNote
             }
+            availability={lineFor(nomination.id)}
             action={action}
           />
         )}
