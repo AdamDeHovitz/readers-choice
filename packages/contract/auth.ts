@@ -30,7 +30,12 @@ export const passwordSignIn = z.object({
  */
 export const register = z.object({
   name: z.string("Name is required").trim().min(1, "Name is required"),
-  email: z.string("Email is required").trim().min(1, "Email is required"),
+  // There's no password reset or email change, so a typo here locks them out.
+  email: z
+    .string("Email is required")
+    .trim()
+    .min(1, "Email is required")
+    .pipe(z.email("Enter a full email address, like you@example.com")),
   password: z
     .string("Password is required")
     .min(

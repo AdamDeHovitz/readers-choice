@@ -21,9 +21,13 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: "com.readerschoicellc.readerschoice",
     supportsTablet: false,
-    // Invite links (/join/<code>) open the app; the website agrees in
+    // Invite links (/join/<code>) open the app, and passwords saved for the
+    // website fill in here (and the reverse). The website agrees in
     // apps/web/app/.well-known/apple-app-site-association.
-    associatedDomains: ["applinks:readers-choice.dehovitz.com"],
+    associatedDomains: [
+      "applinks:readers-choice.dehovitz.com",
+      "webcredentials:readers-choice.dehovitz.com",
+    ],
     config: { usesNonExemptEncryption: false },
   },
   android: {

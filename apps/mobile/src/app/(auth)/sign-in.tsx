@@ -120,6 +120,7 @@ export default function SignIn() {
           <Button
             title="New here? Create an account"
             variant="secondary"
+            disabled={pending !== null}
             onPress={() => router.push("/create-account")}
           />
         </View>

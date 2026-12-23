@@ -229,10 +229,13 @@ describe("register", () => {
   });
 
   it("checks the fields before touching accounts", async () => {
-    const { calls } = useDb([allowed, allowed, allowed]);
+    const { calls } = useDb([allowed, allowed, allowed, allowed]);
     const error = async (fields: object) =>
       (await send(register, post({ ...carol, ...fields }))).body.error;
     expect(await error({ name: "  " })).toBe("Name is required");
+    expect(await error({ email: "carol" })).toBe(
+      "Enter a full email address, like you@example.com"
+    );
     expect(await error({ password: "short" })).toBe(
       "Password must be at least 8 characters"
     );
@@ -240,7 +243,19 @@ describe("register", () => {
     expect(await error({ password: "é".repeat(40) })).toBe(
       "Password is too long"
     );
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(4);
+  });
+
+  it("says the account exists when only signing in failed", async () => {
+    useDb([
+      allowed,
+      allowed,
+      { data: null },
+      { data: { id: "user-9", name: "Carol", email: "carol@example.test" } },
+      { error: { code: "XX000", message: "down" } },
+    ]);
+    const { body } = await send(register, post(carol));
+    expect(body.error).toContain("Your account was created");
   });
 
   it("rate-limits by IP, then by email", async () => {

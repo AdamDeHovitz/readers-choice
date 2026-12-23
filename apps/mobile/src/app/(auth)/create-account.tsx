@@ -35,9 +35,19 @@ export default function CreateAccount() {
     setError(null);
     try {
       const result = await sessions.register(input);
-      if (!result.success) setError(result.error);
+      if (!result.success) {
+        setError(
+          // The answer can get lost after the account was made.
+          result.code === "unavailable"
+            ? `${result.error} If trying again doesn't work, your account may already exist: go back and sign in.`
+            : result.error
+        );
+      }
     } catch {
-      setError("Couldn't create your account. Please try again.");
+      // The account exists; the keychain didn't save the sign-in.
+      setError(
+        "Your account was created, but signing in failed. Go back and sign in."
+      );
     } finally {
       submitting.current = false;
       setPending(false);

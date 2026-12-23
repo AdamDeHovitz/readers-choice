@@ -107,6 +107,24 @@ describe("createSessionManager", () => {
     });
   });
 
+  it("signs in to a new account", async () => {
+    const { sessions, calls, saved } = manager({
+      "/api/v1/auth/register": [ok(session(1))],
+    });
+    const fields = {
+      name: "Bob",
+      email: "bob@example.test",
+      password: "password123",
+    };
+    expect(await sessions.register(fields)).toEqual({
+      success: true,
+      data: undefined,
+    });
+    expect(calls[0]?.body).toEqual(fields);
+    expect(sessions.getState()).toEqual({ status: "signedIn", user });
+    expect(saved()).toEqual({ refreshToken: "refresh-1", user });
+  });
+
   it("returns a failed sign-in as-is and stays signed out", async () => {
     const wrong = {
       success: false,

@@ -1,6 +1,6 @@
 /**
  * Tells iOS which of this site's links open the iPhone app when it's
- * installed (universal links). The app claims the site in return, with
+ * installed (universal links), and that the two share saved passwords. The app claims the site in return, with
  * `associatedDomains` in apps/mobile/app.config.ts. Apple's servers fetch
  * this file, so a change can take a day to reach phones.
  */
@@ -18,5 +18,6 @@ export function GET(): Response {
         },
       ],
     },
+    webcredentials: { apps: [APP_ID] },
   });
 }

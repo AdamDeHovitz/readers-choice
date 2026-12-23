@@ -134,7 +134,15 @@ export const register = endpoint({
     const result = await registerAccount(db, { name, email, password });
     if (result.kind === "rate_limited") throw new RateLimited();
     if (result.kind === "rejected") throw new UserError(REGISTRATION_REJECTED);
-    return sessions.startSession(db, result.account, deviceName);
+    try {
+      return await sessions.startSession(db, result.account, deviceName);
+    } catch (error) {
+      // Trying again would only say the email is taken.
+      console.error("Sign-in after registering failed:", error);
+      throw new UserError(
+        "Your account was created, but signing in failed. Go back and sign in."
+      );
+    }
   },
 });
 

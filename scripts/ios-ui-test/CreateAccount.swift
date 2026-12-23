@@ -1,7 +1,8 @@
 import XCTest
 
 /// A new reader signs up in the app. Leaves the account
-/// "simulator-new@example.test": delete that user afterwards.
+/// "simulator-new@example.test": delete that user afterwards. Needs password
+/// AutoFill off (see the ios-simulator skill).
 final class CreateAccount: AppTestCase {
   func testCreateAccount() {
     app.launch()
@@ -10,17 +11,20 @@ final class CreateAccount: AppTestCase {
     expect("Your name is what other members see")
     shot("create-account")
 
-    // An email that's taken, then a password that's too short.
-    fill(name: "New Reader", email: "bob@example.test", password: "password123")
+    // Half an email, one that's taken, then a password that's too short.
+    fill(name: "New Reader", email: "bob", password: "password123")
+    expect("Enter a full email address")
+    replace("bob", with: "bob@example.test", in: app.textFields["Email"])
+    submit()
     expect("Could not register with these details")
     shot("taken")
     replace("bob@example.test", with: "simulator-new@example.test", in: app.textFields["Email"])
     replace("password123", with: "short", in: app.secureTextFields["Password"])
-    app.secureTextFields["Password"].typeText("\n")
+    submit()
     expect("Password must be at least 8 characters")
 
     replace("short", with: "password123", in: app.secureTextFields["Password"])
-    app.secureTextFields["Password"].typeText("\n")
+    submit()
     XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15), "Not signed in")
     sleep(3)
     shot("signed-up")
@@ -39,6 +43,11 @@ final class CreateAccount: AppTestCase {
     app.textFields["Email"].typeText("\n")
     type(password, into: app.secureTextFields["Password"])
     app.secureTextFields["Password"].typeText("\n")
+  }
+
+  /// The button, not the header with the same words.
+  private func submit() {
+    app.buttons.matching(identifier: "Create account").allElementsBoundByIndex.last!.tap()
   }
 
   private func replace(_ old: String, with new: String, in field: XCUIElement) {
