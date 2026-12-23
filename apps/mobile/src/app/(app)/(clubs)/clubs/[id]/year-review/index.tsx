@@ -19,6 +19,11 @@ export default function YearReview() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [year, setYear] = useState(() => defaultYearReviewYear());
   const query = useOperationQuery(getYearReview, { bookClubId: id, year });
+  // Its years keep the menu up while another year loads, or fails to.
+  const latest = useOperationQuery(getYearReview, {
+    bookClubId: id,
+    year: defaultYearReviewYear(),
+  });
   const refreshControl = useRefreshControl(query);
   const review = query.data;
   const { numbers, sections } = arrangeAwards(review?.awards ?? []);
@@ -28,7 +33,7 @@ export default function YearReview() {
       <Stack.Screen
         options={{
           unstable_headerRightItems: yearMenu(
-            review?.years ?? [],
+            (review ?? latest.data)?.years ?? [],
             year,
             setYear
           ),

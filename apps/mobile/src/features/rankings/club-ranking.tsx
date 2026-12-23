@@ -14,6 +14,7 @@ import { PlaceMark } from "@/components/place-mark";
 import { PressableLink } from "@/components/pressable-link";
 import { RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
+import { Text } from "@/components/text";
 import { BookLine } from "@/features/books/book-line";
 import { colors, space } from "@/theme";
 
@@ -52,7 +53,13 @@ export function ClubRanking({
 
   return (
     <View style={styles.page}>
-      {placed.length > 0 && rows(placed, true)}
+      <View style={styles.list}>
+        <Text variant="caption" muted>
+          Everyone&apos;s {year} rankings combined. Tap a book to see how each
+          member ranked it.
+        </Text>
+        {placed.length > 0 && rows(placed, true)}
+      </View>
       {tooFewReaders.length > 0 && (
         <Section
           title="Not enough readers"
@@ -114,6 +121,7 @@ function ClubRankingRow({
 
 const styles = StyleSheet.create({
   page: { gap: space[8] },
+  list: { gap: space[3] },
   row: {
     flexDirection: "row",
     alignItems: "center",

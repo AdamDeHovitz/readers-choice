@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { keys } from "./keys";
 import { defineContract } from "./operation";
-import { rowId, year } from "./schemas";
+import { pickYear, rowId } from "./schemas";
 
 const yearBook = z.object({
   id: z.string(),
@@ -20,12 +20,12 @@ export const getMyRanking = defineContract({
   kind: "query",
   description:
     "Get the books a club picked in a year with the user's own rank for each, ranked books first. Leave year out for the most recent one. Members only.",
-  input: z.object({ bookClubId: rowId, year: year.optional() }),
+  input: z.object({ bookClubId: rowId, year: pickYear.optional() }),
   output: z.object({
     /** The year shown; null when the club hasn't picked a book yet. */
-    year: year.nullable(),
+    year: pickYear.nullable(),
     /** Years the club picked books in, most recent first. */
-    years: z.array(year),
+    years: z.array(pickYear),
     books: z.array(yearBook),
   }),
   cacheKey: ({ bookClubId, year }) =>
@@ -40,7 +40,7 @@ export const saveMyRanking = defineContract({
     "Replace the user's own ranking of the books a club picked in a year: the ids of the books they read, favorite first, and of the ones they didn't read. Members only.",
   input: z.object({
     bookClubId: rowId,
-    year,
+    year: pickYear,
     /** Favorite first. */
     ranking: z.array(rowId),
     notRead: z.array(rowId),
@@ -67,11 +67,11 @@ export const getClubRanking = defineContract({
   kind: "query",
   description:
     "Get a club's combined ranking of a year's books, best first, worked out from every member's own ranking. Leave year out for this year, or the most recent one with rankings. Members only.",
-  input: z.object({ bookClubId: rowId, year: year.optional() }),
+  input: z.object({ bookClubId: rowId, year: pickYear.optional() }),
   output: z.object({
-    year,
+    year: pickYear,
     /** Years with rankings, most recent first. */
-    years: z.array(year),
+    years: z.array(pickYear),
     /** Best first. */
     placed: z.array(clubRankingBook),
     /** Books too few members read to get a place. */
@@ -99,7 +99,7 @@ export const getBookReaders = defineContract({
   kind: "query",
   description:
     "See how each member of a club ranked one book in a year, highest first. Members only.",
-  input: z.object({ bookClubId: rowId, bookId: rowId, year }),
+  input: z.object({ bookClubId: rowId, bookId: rowId, year: pickYear }),
   output: z.object({ readers: z.array(bookReader) }),
   cacheKey: ({ bookClubId, bookId, year }) =>
     keys.clubRankingsView(bookClubId, bookId, year),

@@ -1,6 +1,9 @@
-import { year } from "@readers-choice/contract/schemas";
+import type { z } from "zod";
 
-/** The year in a page's `?year=`, or undefined if it's missing or isn't one. */
-export function parseYear(param: string | undefined): number | undefined {
-  return year.safeParse(Number(param)).data;
+/** The year in a page's `?year=`, or undefined if it's missing or not allowed. */
+export function parseYear(
+  param: string | undefined,
+  allowed: z.ZodType<number>
+): number | undefined {
+  return allowed.safeParse(Number(param)).data;
 }

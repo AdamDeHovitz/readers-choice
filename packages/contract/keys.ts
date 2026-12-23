@@ -37,6 +37,8 @@ export const keys = {
   /** One view of them, for one year ("latest" when the client didn't say). */
   clubRankingsView: (clubId: string, view: string, year?: number) =>
     ["club", clubId, "rankings", view, String(year ?? "latest")] as const,
+  /** Every year of a club's year in review. */
+  clubYearReviews: (clubId: string) => ["club", clubId, "yearReview"] as const,
   /** A club's year in review for one year. */
   clubYearReview: (clubId: string, year: number) =>
     ["club", clubId, "yearReview", String(year)] as const,

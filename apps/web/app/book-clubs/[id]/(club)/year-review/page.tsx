@@ -7,6 +7,7 @@ import {
   yearReviewBlocker,
 } from "@readers-choice/core/year-review/season";
 import { arrangeAwards } from "@readers-choice/core/year-review/display";
+import { year as yearSchema } from "@readers-choice/contract/schemas";
 import { parseYear } from "@/lib/parse-year";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getYearReview } from "@/server/operations/year-review";
@@ -32,7 +33,7 @@ export default async function YearReviewPage({
     params,
     searchParams,
   ]);
-  const year = parseYear(yearParam) ?? defaultYearReviewYear();
+  const year = parseYear(yearParam, yearSchema) ?? defaultYearReviewYear();
 
   // This year opens in November; future years never. Fall back to the
   // default year, which is always open.

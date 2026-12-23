@@ -6,6 +6,7 @@ import {
 } from "@readers-choice/contract/rankings";
 import { useOperationQuery } from "@/api/queries";
 import { Avatar } from "@/components/avatar";
+import { EmptyState } from "@/components/empty-state";
 import { FormScreen } from "@/components/form-screen";
 import { PlaceMark } from "@/components/place-mark";
 import { QueryStatus } from "@/components/query-status";
@@ -39,7 +40,10 @@ export default function BookReaders() {
     <FormScreen>
       {book && <BookLine book={book} />}
       <QueryStatus query={query} loading="Loading rankings…" />
-      {query.data && (
+      {query.data?.readers.length === 0 && (
+        <EmptyState title={`Nobody has ranked this book for ${year}`} />
+      )}
+      {query.data && query.data.readers.length > 0 && (
         <Section title={`How members ranked it in ${year}`}>
           <RowGroup>
             {query.data.readers.map((reader) => (

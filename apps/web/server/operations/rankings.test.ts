@@ -70,6 +70,42 @@ describe("getMyRanking", () => {
     });
   });
 
+  it("works for a club with a meeting from before 2000", async () => {
+    const old = { data: [pick(A, "1998-05-01")] };
+    const { viewer } = viewerWith([
+      member,
+      member,
+      old,
+      member,
+      old,
+      { data: [] },
+    ]);
+    const { result } = await executeOperation(rankings.getMyRanking, viewer, {
+      bookClubId: CLUB,
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: { year: 1998, years: [1998] },
+    });
+  });
+
+  it("lists a book picked twice in a year once", async () => {
+    const twice = { data: [pick(A, "2026-03-01"), pick(A, "2026-09-01")] };
+    const { viewer } = viewerWith([
+      member,
+      member,
+      twice,
+      member,
+      twice,
+      { data: [] },
+    ]);
+    const { result } = await executeOperation(rankings.getMyRanking, viewer, {
+      bookClubId: CLUB,
+    });
+    expect(result).toMatchObject({ data: { books: [{ id: A }] } });
+    expect(result.success && result.data.books).toHaveLength(1);
+  });
+
   it("has no year when the club hasn't picked a book", async () => {
     const { viewer } = viewerWith([member, member, { data: [] }]);
     const { result } = await executeOperation(rankings.getMyRanking, viewer, {

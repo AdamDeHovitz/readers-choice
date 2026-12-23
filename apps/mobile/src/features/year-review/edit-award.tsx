@@ -26,10 +26,16 @@ export function EditAward({
   award: YearReviewAward;
   onSaved: () => void;
 }) {
-  const customTitle = award.title === award.defaultTitle ? "" : award.title;
-  const [shown, setShown] = useState(!award.hidden);
-  const [title, setTitle] = useState(customTitle);
-  const [note, setNote] = useState(award.note ?? "");
+  // What the form opened with. `award` can refetch underneath it, and a
+  // change another admin made since then isn't this one's to undo.
+  const [opened] = useState(() => ({
+    hidden: award.hidden,
+    title: award.title === award.defaultTitle ? "" : award.title,
+    note: award.note ?? "",
+  }));
+  const [shown, setShown] = useState(!opened.hidden);
+  const [title, setTitle] = useState(opened.title);
+  const [note, setNote] = useState(opened.note);
   const save = useOperationMutation(updateYearReviewAward);
 
   return (
@@ -83,9 +89,9 @@ export function EditAward({
               bookClubId,
               year,
               awardKey: award.key,
-              ...(shown === award.hidden && { hidden: !shown }),
-              ...(title.trim() !== customTitle && { title }),
-              ...(note.trim() !== (award.note ?? "") && { note }),
+              ...(shown === opened.hidden && { hidden: !shown }),
+              ...(title.trim() !== opened.title && { title }),
+              ...(note.trim() !== opened.note && { note }),
             },
             { onSuccess: onSaved }
           )

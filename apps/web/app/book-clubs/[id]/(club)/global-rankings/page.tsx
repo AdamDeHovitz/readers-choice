@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { loadPageData } from "@/app/_operations/page-data";
+import { pickYear } from "@readers-choice/contract/schemas";
 import { parseYear } from "@/lib/parse-year";
 import { getClubRanking } from "@/server/operations/rankings";
 import { GlobalRankingsList } from "@/components/rankings/global-rankings-list";
@@ -21,7 +22,7 @@ export default async function GlobalRankingsPage({
   ]);
   const ranking = await loadPageData(
     getClubRanking,
-    { bookClubId: id, year: parseYear(yearParam) },
+    { bookClubId: id, year: parseYear(yearParam, pickYear) },
     { onRefused: () => redirect(`/book-clubs/${id}`) }
   );
 

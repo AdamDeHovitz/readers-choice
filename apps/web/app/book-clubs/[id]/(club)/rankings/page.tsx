@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { TrophyIcon } from "lucide-react";
 import { loadPageData } from "@/app/_operations/page-data";
+import { pickYear } from "@readers-choice/contract/schemas";
 import { parseYear } from "@/lib/parse-year";
 import { getMyRanking } from "@/server/operations/rankings";
 import { RankingsContainer } from "@/components/rankings/rankings-container";
@@ -23,7 +24,7 @@ export default async function RankingsPage({
   ]);
   const { year, years, books } = await loadPageData(
     getMyRanking,
-    { bookClubId, year: parseYear(yearParam) },
+    { bookClubId, year: parseYear(yearParam, pickYear) },
     { onRefused: () => redirect(`/book-clubs/${bookClubId}`) }
   );
 

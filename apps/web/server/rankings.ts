@@ -73,9 +73,16 @@ export async function getYearBooks(
   const { data: meetings, error } = await finalizedPicks(db, bookClubId, year);
   if (error) throw error;
 
-  const picks = meetings.flatMap((m) =>
-    m.books ? [{ book: m.books, meetingDate: m.meeting_date }] : []
-  );
+  // Once each, even if the club picked a book twice that year.
+  const picks = [
+    ...new Map(
+      meetings.flatMap((m) =>
+        m.books
+          ? [[m.books.id, { book: m.books, meetingDate: m.meeting_date }]]
+          : []
+      )
+    ).values(),
+  ];
   if (picks.length === 0) return [];
 
   const { data: rankings, error: rankingsError } = await db

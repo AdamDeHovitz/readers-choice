@@ -127,6 +127,8 @@ const meetingContext = {
 const staleKeys = [
   ["club", CLUB, "meetings"],
   ["club", CLUB, "themes"],
+  ["club", CLUB, "rankings"],
+  ["club", CLUB, "yearReview"],
 ];
 
 describe("meeting writes are for admins", () => {

@@ -63,6 +63,11 @@
       "<arg2>",
       "<arg3>"
     ],
+    "clubYearReviews": [
+      "club",
+      "<arg1>",
+      "yearReview"
+    ],
     "clubYearReview": [
       "club",
       "<arg1>",
@@ -2339,8 +2344,8 @@
           },
           "year": {
             "type": "integer",
-            "minimum": 2000,
-            "maximum": 2200
+            "minimum": 1,
+            "maximum": 9999
           }
         },
         "required": [
@@ -2414,8 +2419,8 @@
           },
           "year": {
             "type": "integer",
-            "minimum": 2000,
-            "maximum": 2200
+            "minimum": 1,
+            "maximum": 9999
           }
         },
         "required": [
@@ -2428,15 +2433,15 @@
         "properties": {
           "year": {
             "type": "integer",
-            "minimum": 2000,
-            "maximum": 2200
+            "minimum": 1,
+            "maximum": 9999
           },
           "years": {
             "type": "array",
             "items": {
               "type": "integer",
-              "minimum": 2000,
-              "maximum": 2200
+              "minimum": 1,
+              "maximum": 9999
             }
           },
           "placed": {
@@ -2571,8 +2576,8 @@
           },
           "year": {
             "type": "integer",
-            "minimum": 2000,
-            "maximum": 2200
+            "minimum": 1,
+            "maximum": 9999
           }
         },
         "required": [
@@ -2587,8 +2592,8 @@
             "anyOf": [
               {
                 "type": "integer",
-                "minimum": 2000,
-                "maximum": 2200
+                "minimum": 1,
+                "maximum": 9999
               },
               {
                 "type": "null"
@@ -2599,8 +2604,8 @@
             "type": "array",
             "items": {
               "type": "integer",
-              "minimum": 2000,
-              "maximum": 2200
+              "minimum": 1,
+              "maximum": 9999
             }
           },
           "books": {
@@ -2674,8 +2679,8 @@
           },
           "year": {
             "type": "integer",
-            "minimum": 2000,
-            "maximum": 2200
+            "minimum": 1,
+            "maximum": 9999
           },
           "ranking": {
             "type": "array",

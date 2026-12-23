@@ -1,5 +1,6 @@
 import "server-only";
 import { keys } from "@readers-choice/contract/keys";
+import { year as yearSchema } from "@readers-choice/contract/schemas";
 import * as contract from "@readers-choice/contract/year-review";
 import { UserError } from "@readers-choice/core/user-error";
 import {
@@ -39,7 +40,9 @@ export const getYearReview = implement(
       getBookClubYears(ctx, bookClubId),
     ]);
     const years = [...new Set([...pickYears, defaultYearReviewYear(), year])]
-      .filter((y) => yearReviewBlocker(y) === null)
+      .filter(
+        (y) => yearSchema.safeParse(y).success && yearReviewBlocker(y) === null
+      )
       .sort((a, b) => b - a);
 
     if (!canEdit && !row.publishedAt) {
