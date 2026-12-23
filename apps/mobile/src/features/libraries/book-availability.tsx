@@ -107,10 +107,13 @@ function FormatRow({
       <Icon name={FORMAT_ICON[format.format]} color={colors.mutedForeground} />
       <View style={[styles.status, largeText && styles.stacked]}>
         <Text style={!largeText && styles.label}>{label}</Text>
-        <Badge
-          label={status[0].toUpperCase() + status.slice(1)}
-          variant={available ? "active" : "default"}
-        />
+        {/* In a View, since a Badge aligns itself to the top. */}
+        <View>
+          <Badge
+            label={status[0].toUpperCase() + status.slice(1)}
+            variant={available ? "active" : "default"}
+          />
+        </View>
       </View>
       <Icon name="open-outline" size={18} color={colors.mutedForeground} />
     </Pressable>

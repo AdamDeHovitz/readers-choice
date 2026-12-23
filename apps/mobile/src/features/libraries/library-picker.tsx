@@ -58,15 +58,27 @@ export function LibraryPicker({ behindTabs }: { behindTabs?: boolean }) {
 
   return (
     <FormScreen behindTabs={behindTabs}>
-      <Text muted>
-        While you vote, each book shows how long the wait is on Libby at your
-        libraries. No library card needed.
-      </Text>
       <QueryStatus query={mine} loading="Loading your libraries…" />
       {add.isError && <Alert message={add.error.message} />}
       {remove.isError && <Alert message={remove.error.message} />}
       {libraries && (
         <>
+          {/* Search comes first, so the keyboard leaves room for results. */}
+          {libraries.length < MAX_LIBRARIES ? (
+            <AddLibrary
+              added={libraries}
+              onAdd={({ key, name }) => {
+                names.current.set(key, name);
+                add.mutate({ key });
+                announce(`${name} added`);
+              }}
+            />
+          ) : (
+            <Text variant="caption" muted>
+              You can add up to {MAX_LIBRARIES} libraries. Remove one to add
+              another.
+            </Text>
+          )}
           <Section title="Your libraries">
             {libraries.length > 0 ? (
               <RowGroup>
@@ -86,25 +98,14 @@ export function LibraryPicker({ behindTabs }: { behindTabs?: boolean }) {
             ) : (
               <EmptyState
                 title="No libraries yet"
-                description="Search below to add one."
+                description="Search above to add one."
               />
             )}
           </Section>
-          {libraries.length < MAX_LIBRARIES ? (
-            <AddLibrary
-              added={libraries}
-              onAdd={({ key, name }) => {
-                names.current.set(key, name);
-                add.mutate({ key });
-                announce(`${name} added`);
-              }}
-            />
-          ) : (
-            <Text variant="caption" muted>
-              You can add up to {MAX_LIBRARIES} libraries. Remove one to add
-              another.
-            </Text>
-          )}
+          <Text variant="caption" muted>
+            While you vote, each book shows how long the wait is on Libby at
+            your libraries. No library card needed.
+          </Text>
         </>
       )}
     </FormScreen>

@@ -18,9 +18,22 @@ class AppTestCase: XCTestCase {
     expect(label)
     // A closing sheet or keyboard can still cover it, and swallow the tap. So
     // can iOS's offer to save the password, which shows up late.
-    for _ in 0..<10 where !element(label).isHittable { declineSavingPassword() }
+    for _ in 0..<10 where !element(label).isHittable {
+      declineSavingPassword()
+      // At large text sizes it can be further down, or behind the tab bar or keyboard.
+      let keyboard = app.keyboards.firstMatch
+      let bottom = keyboard.exists ? keyboard.frame.minY : app.frame.maxY - 100
+      if element(label).frame.maxY > bottom { scrollDown(from: bottom - 20) }
+    }
     wait(element(label), "hittable == true", "\"\(label)\" is covered")
     element(label).tap()
+  }
+
+  /// Scroll by dragging up from a height on screen, clear of what's below it.
+  private func scrollDown(from y: CGFloat) {
+    let start = app.coordinate(withNormalizedOffset: .zero)
+      .withOffset(CGVector(dx: app.frame.midX, dy: y))
+    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
   }
 
   /// Type into a field once it has focus; earlier keystrokes get lost.
