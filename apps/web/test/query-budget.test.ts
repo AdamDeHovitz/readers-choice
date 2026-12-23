@@ -144,6 +144,14 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
     rounds: 3,
     queries: 3,
   },
+  // Checks membership before it counts against the rate limit, a write.
+  "libraries.meetingAvailability": {
+    input: { meetingId: MEETING },
+    rounds: 3,
+    queries: 5,
+  },
+  "libraries.mine": { input: {}, rounds: 1, queries: 1 },
+  "libraries.search": { input: { query: "" }, rounds: 0, queries: 0 },
   "meetings.get": { input: { meetingId: MEETING }, rounds: 2, queries: 5 },
   "meetings.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 4 },
   "meetings.results": { input: { meetingId: MEETING }, rounds: 2, queries: 6 },
