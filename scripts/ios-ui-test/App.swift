@@ -20,20 +20,21 @@ class AppTestCase: XCTestCase {
     // can iOS's offer to save the password, which shows up late.
     for _ in 0..<10 where !element(label).isHittable {
       declineSavingPassword()
-      // At large text sizes it can be further down, or behind the tab bar or keyboard.
+      // At large text sizes it can be off screen, or behind the tab bar or keyboard.
       let keyboard = app.keyboards.firstMatch
       let bottom = keyboard.exists ? keyboard.frame.minY : app.frame.maxY - 100
-      if element(label).frame.maxY > bottom { scrollDown(from: bottom - 20) }
+      if element(label).frame.maxY > bottom { drag(from: bottom - 20, by: -200) }
+      if element(label).frame.minY < 130 { drag(from: 200, by: 200) }
     }
     wait(element(label), "hittable == true", "\"\(label)\" is covered")
     element(label).tap()
   }
 
-  /// Scroll by dragging up from a height on screen, clear of what's below it.
-  private func scrollDown(from y: CGFloat) {
+  /// Scroll by dragging from a height on screen: up (negative) to go down the page.
+  private func drag(from y: CGFloat, by distance: CGFloat) {
     let start = app.coordinate(withNormalizedOffset: .zero)
       .withOffset(CGVector(dx: app.frame.midX, dy: y))
-    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
+    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
   }
 
   /// Type into a field once it has focus; earlier keystrokes get lost.

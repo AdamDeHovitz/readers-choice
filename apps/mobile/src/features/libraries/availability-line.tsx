@@ -2,6 +2,7 @@ import { StyleSheet, View } from "react-native";
 import type { Format } from "@readers-choice/core/libraries/overdrive";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
+import { useLargeText } from "@/lib/use-large-text";
 import { colors, palette, space } from "@/theme";
 
 export const FORMAT_ICON: Record<Format, IconName> = {
@@ -29,6 +30,7 @@ export function AvailabilityLine({
   format,
   available,
 }: Availability) {
+  const largeText = useLargeText();
   const color = available ? palette.sage[800] : colors.mutedForeground;
   return (
     <View style={styles.line}>
@@ -39,7 +41,7 @@ export function AvailabilityLine({
       />
       <Text
         variant="caption"
-        numberOfLines={1}
+        numberOfLines={largeText ? 2 : 1}
         style={[styles.text, { color }]}
       >
         {headline}
