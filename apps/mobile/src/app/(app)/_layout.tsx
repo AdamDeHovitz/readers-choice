@@ -1,8 +1,10 @@
 import { NativeTabs } from "expo-router/native-tabs";
+import { useOpenPendingInvite } from "@/features/invites/use-pending-invite";
 import { colors } from "@/theme";
 
 /** The app's top level: the website's app tabs, as iOS's own tab bar. */
 export default function AppTabs() {
+  useOpenPendingInvite();
   return (
     <NativeTabs tintColor={colors.primary}>
       <NativeTabs.Trigger name="(clubs)">

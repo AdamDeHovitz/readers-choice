@@ -50,6 +50,50 @@ export const browseClubs = defineContract({
   cacheKey: () => keys.clubDirectory(),
 });
 
+const clubMember = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  avatarUrl: z.string().nullable(),
+  isAdmin: z.boolean(),
+  joinedAt: z.string().nullable(),
+});
+export type ClubMember = z.output<typeof clubMember>;
+
+const pendingJoinRequest = z.object({
+  userId: z.string(),
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  /** The requester's note to the admins. */
+  message: z.string().nullable(),
+  requestedAt: z.string(),
+});
+export type PendingJoinRequest = z.output<typeof pendingJoinRequest>;
+
+export const getClubMembers = defineContract({
+  name: "clubs.members",
+  kind: "query",
+  description:
+    "List a club's members, longest-standing first, with each one's user id, name, email and whether they're an admin. Members only. Admins also get the pending requests to join, who can join, and whether the club has an invite link that works.",
+  input: z.object({ bookClubId: rowId }),
+  output: z.object({
+    club: z.object({ id: z.string(), name: z.string() }),
+    members: z.array(clubMember),
+    /** What only admins see and manage; null for everyone else. */
+    admin: z
+      .object({
+        joinPolicy: z.enum(JOIN_POLICIES),
+        /** Oldest first. */
+        requests: z.array(pendingJoinRequest),
+        /** Someone holding an old invite link could still join with it. */
+        inviteActive: z.boolean(),
+      })
+      .nullable(),
+  }),
+  cacheKey: ({ bookClubId }) => keys.clubMembers(bookClubId),
+});
+export type ClubMembers = z.output<typeof getClubMembers.output>;
+
 export const createClub = defineContract({
   name: "clubs.create",
   kind: "mutation",

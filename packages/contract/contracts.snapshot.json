@@ -4,6 +4,12 @@
       "me",
       "clubs"
     ],
+    "invite": [
+      "me",
+      "clubs",
+      "invite",
+      "<arg1>"
+    ],
     "connectedApps": [
       "me",
       "connectedApps"
@@ -14,6 +20,11 @@
     "club": [
       "club",
       "<arg1>"
+    ],
+    "clubMembers": [
+      "club",
+      "<arg1>",
+      "members"
     ],
     "clubMeetings": [
       "club",
@@ -394,6 +405,165 @@
       }
     },
     {
+      "name": "clubs.members",
+      "kind": "query",
+      "description": "List a club's members, longest-standing first, with each one's user id, name, email and whether they're an admin. Members only. Admins also get the pending requests to join, who can join, and whether the club has an invite link that works.",
+      "cacheKey": [
+        "club",
+        "<bookClubId>",
+        "members"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookClubId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "required": [
+          "bookClubId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "club": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "avatarUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "isAdmin": {
+                  "type": "boolean"
+                },
+                "joinedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "email",
+                "avatarUrl",
+                "isAdmin",
+                "joinedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "admin": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "joinPolicy": {
+                    "type": "string",
+                    "enum": [
+                      "invite_only",
+                      "request",
+                      "open"
+                    ]
+                  },
+                  "requests": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "userId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "message": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "requestedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "name",
+                        "avatarUrl",
+                        "message",
+                        "requestedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "inviteActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "joinPolicy",
+                  "requests",
+                  "inviteActive"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "club",
+          "members",
+          "admin"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "clubs.mine",
       "kind": "query",
       "description": "List the book clubs the user belongs to, most recently joined first, with each club's id and whether the user is an admin there.",
@@ -688,6 +858,57 @@
       },
       "output": {
         "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "invites.get",
+      "kind": "query",
+      "description": "Look up the club an invite code admits to, and whether the user is already a member, before joining with invites.join.",
+      "cacheKey": [
+        "me",
+        "clubs",
+        "invite",
+        "<code>"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookClubId": {
+            "type": "string"
+          },
+          "bookClubName": {
+            "type": "string"
+          },
+          "bookClubDescription": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isMember": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bookClubId",
+          "bookClubName",
+          "bookClubDescription",
+          "isMember"
+        ],
+        "additionalProperties": false
       }
     },
     {

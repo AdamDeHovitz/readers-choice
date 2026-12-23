@@ -10,7 +10,7 @@ import { useAction } from "@/hooks/use-action";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LocalDate } from "@/components/ui/local-date";
-import type { PendingJoinRequest } from "@/server/join-requests";
+import type { PendingJoinRequest } from "@readers-choice/contract/clubs";
 
 interface JoinRequestListProps {
   bookClubId: string;

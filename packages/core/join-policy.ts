@@ -51,3 +51,10 @@ export const JOIN_POLICY_COPY: Record<
     description: "Listed in Browse. Anyone can join right away.",
   },
 };
+
+/** Next to "Open": choosing it also admits everyone waiting. Null if nobody is. */
+export function openAdmitsWaiting(pendingRequests: number): string | null {
+  if (pendingRequests === 0) return null;
+  const people = pendingRequests === 1 ? "person" : "people";
+  return `Also lets in the ${pendingRequests} ${people} waiting on a request.`;
+}

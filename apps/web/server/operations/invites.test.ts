@@ -106,3 +106,41 @@ describe("createInviteLink", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+describe("getInvite", () => {
+  const load = (viewer: Viewer) =>
+    executeOperation(invites.getInvite, viewer, { code: "abcdefgh" });
+
+  it("names the club, and says whether the viewer is in it", async () => {
+    const { viewer } = viewerWith([allowed, activeInvite, { data: null }]);
+    expect((await load(viewer)).result).toEqual({
+      success: true,
+      data: {
+        bookClubId: CLUB,
+        bookClubName: "Seed Club",
+        bookClubDescription: null,
+        isMember: false,
+      },
+    });
+  });
+
+  it("answers the same for unknown and turned-off codes", async () => {
+    const off = { data: { ...activeInvite.data, is_active: false } };
+    const [unknown, inactive] = await Promise.all(
+      [{ data: null }, off].map(
+        async (invite) =>
+          (await load(viewerWith([allowed, invite]).viewer)).result
+      )
+    );
+    expect(unknown).toMatchObject({ success: false, code: "refused" });
+    expect(inactive).toEqual(unknown);
+  });
+
+  it("refuses after too many lookups, before trying the code", async () => {
+    const { viewer, calls } = viewerWith([{ data: false }]);
+    expect((await load(viewer)).result).toMatchObject({
+      error: "Too many attempts. Try again later.",
+    });
+    expect(calls).toHaveLength(1);
+  });
+});

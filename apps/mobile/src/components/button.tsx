@@ -4,6 +4,8 @@ import {
   StyleSheet,
   View,
   type PressableProps,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import { colors, radius, space } from "@/theme";
 import { Icon, type IconName } from "./icon";
@@ -17,13 +19,16 @@ export function Button({
   icon,
   accessibilityState,
   disabled,
+  style,
   ...props
-}: Omit<PressableProps, "children"> & {
+}: Omit<PressableProps, "children" | "style"> & {
   title: string;
   variant?: "primary" | "secondary";
   /** Shows a spinner and blocks presses while an action runs. */
   pending?: boolean;
   icon?: IconName;
+  /** For layout, e.g. to share a row. */
+  style?: StyleProp<ViewStyle>;
 }) {
   const inactive = disabled || pending;
   const primary = variant === "primary";
@@ -41,6 +46,7 @@ export function Button({
         styles.base,
         primary ? styles.primary : styles.secondary,
         (pressed || inactive) && styles.dimmed,
+        style,
       ]}
       {...props}
     >

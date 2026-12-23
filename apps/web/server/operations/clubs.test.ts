@@ -1,6 +1,7 @@
 import { keys } from "@readers-choice/contract/keys";
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "@/test/fake-db";
+import { withoutAdminPowers } from "../authz";
 import { executeOperation } from "../operation";
 import type { Viewer } from "../viewer";
 import * as clubs from "./clubs";
@@ -418,6 +419,81 @@ describe("removeMember", () => {
       userId: ME,
       resetInvites: true,
     });
+    expect(result).toMatchObject({ success: false, code: "refused" });
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("getClubMembers", () => {
+  const club = {
+    id: CLUB,
+    name: "Seed Club",
+    description: null,
+    join_policy: "request",
+  };
+  const row = (id: string, name: string, is_admin: boolean) => ({
+    user_id: id,
+    is_admin,
+    joined_at: null,
+    users: { id, name, email: `${name}@example.test`, avatar_url: null },
+  });
+  const rows = [row(ME, "me", true), row(OTHER, "dave", false)];
+  const requests = [
+    {
+      message: "Hi",
+      created_at: "2026-01-01T00:00:00Z",
+      users: { id: "r1", name: "Rae", avatar_url: null },
+    },
+  ];
+  const load = (viewer: Viewer) =>
+    executeOperation(clubs.getClubMembers, viewer, { bookClubId: CLUB });
+
+  it("gives admins the requests, who can join, and whether a link works", async () => {
+    const { viewer } = viewerWith([
+      admin,
+      { data: club },
+      { data: rows },
+      { data: requests },
+      { data: [{ id: "i1" }] },
+    ]);
+    const { result } = await load(viewer);
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        club: { id: CLUB, name: "Seed Club" },
+        members: [{ name: "me" }, { name: "dave" }],
+        admin: {
+          joinPolicy: "request",
+          requests: [{ userId: "r1", message: "Hi" }],
+          inviteActive: true,
+        },
+      },
+    });
+  });
+
+  it("shows members who's in the club, and never looks up the admin's part", async () => {
+    const { viewer, calls } = viewerWith([
+      member,
+      { data: club },
+      { data: rows },
+    ]);
+    const { result } = await load(viewer);
+    expect(result).toMatchObject({ success: true, data: { admin: null } });
+    expect(JSON.stringify(calls)).not.toMatch(/join_requests|invite_links/);
+  });
+
+  it("treats an admin's AI app without admin powers as a member", async () => {
+    const { viewer } = viewerWith([admin, { data: club }, { data: rows }]);
+    const { result } = await withoutAdminPowers(() => load(viewer));
+    expect(result.result).toMatchObject({
+      success: true,
+      data: { admin: null },
+    });
+  });
+
+  it("refuses non-members before looking anyone up", async () => {
+    const { viewer, calls } = viewerWith([{ data: null }]);
+    const { result } = await load(viewer);
     expect(result).toMatchObject({ success: false, code: "refused" });
     expect(calls).toHaveLength(1);
   });

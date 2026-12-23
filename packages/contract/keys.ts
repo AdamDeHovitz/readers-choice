@@ -10,12 +10,16 @@
 export const keys = {
   /** The signed-in member's clubs. */
   myClubs: () => ["me", "clubs"] as const,
+  /** An invite, and whether the user is in its club: stale whenever `myClubs` is. */
+  invite: (code: string) => ["me", "clubs", "invite", code] as const,
   /** Apps the signed-in user connected through the MCP server. */
   connectedApps: () => ["me", "connectedApps"] as const,
   /** The clubs anyone can find and join or ask to join. */
   clubDirectory: () => ["clubs"] as const,
   /** Everything about one club: its details, members, requests, meetings. */
   club: (clubId: string) => ["club", clubId] as const,
+  /** Who's in a club, and for admins, who's asking and how people join. */
+  clubMembers: (clubId: string) => ["club", clubId, "members"] as const,
   /** A club's meetings: its home and schedule. */
   clubMeetings: (clubId: string) => ["club", clubId, "meetings"] as const,
   /** One meeting: its nominations, the viewer's ballot and its results. */

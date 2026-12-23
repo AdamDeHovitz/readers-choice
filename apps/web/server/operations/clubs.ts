@@ -2,9 +2,9 @@ import "server-only";
 import * as contract from "@readers-choice/contract/clubs";
 import { keys } from "@readers-choice/contract/keys";
 import { UserError } from "@readers-choice/core/user-error";
-import { isSuperAdmin, requireAdmin } from "../authz";
+import { isSuperAdmin, requireAdmin, requireMember } from "../authz";
 import * as clubs from "../clubs";
-import { deactivateAllInvites } from "../invites";
+import { deactivateAllInvites, hasActiveInvite } from "../invites";
 import * as joinRequests from "../join-requests";
 import { implement } from "../operation";
 import { consumeRateLimit, type RateLimitRule } from "../rate-limit";
@@ -21,6 +21,29 @@ export const browseClubs = implement(
   contract.browseClubs,
   "Failed to load clubs",
   async (ctx) => ({ clubs: await clubs.getBrowsableBookClubs(ctx) })
+);
+
+export const getClubMembers = implement(
+  contract.getClubMembers,
+  "Failed to load the club's members",
+  async (ctx, { bookClubId }) => {
+    // Decides what's shown, not the lookup below: an AI app connected without
+    // admin powers must not see requests either (authz.ts).
+    const { isAdmin } = await requireMember(ctx.db, bookClubId, ctx.userId);
+    const [club, requests, inviteActive] = await Promise.all([
+      clubs.getBookClubDetails(ctx.viewer, bookClubId),
+      isAdmin ? joinRequests.getPendingJoinRequests(ctx.db, bookClubId) : [],
+      isAdmin ? hasActiveInvite(ctx.db, bookClubId) : false,
+    ]);
+    if (!club) throw new UserError("Book club not found");
+    return {
+      club,
+      members: club.members,
+      admin: isAdmin
+        ? { joinPolicy: club.joinPolicy, requests, inviteActive }
+        : null,
+    };
+  }
 );
 
 export const createClub = implement(

@@ -3,13 +3,14 @@
 import { CheckIcon } from "lucide-react";
 import {
   JOIN_POLICIES,
+  JOIN_POLICY_COPY,
+  openAdmitsWaiting,
   type JoinPolicy,
 } from "@readers-choice/core/join-policy";
 import { setJoinPolicy } from "@/app/actions/book-clubs";
 import { useAction } from "@/hooks/use-action";
 import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
-import { JOIN_POLICY_COPY } from "@readers-choice/core/join-policy";
 
 interface JoinPolicySettingProps {
   bookClubId: string;
@@ -40,6 +41,10 @@ export function JoinPolicySetting({
       >
         {JOIN_POLICIES.map((policy) => {
           const selected = policy === joinPolicy;
+          const admits =
+            policy === "open" &&
+            !selected &&
+            openAdmitsWaiting(pendingRequestCount);
           return (
             <li key={policy}>
               <button
@@ -57,15 +62,11 @@ export function JoinPolicySetting({
                   <span className="text-muted-foreground block text-sm">
                     {JOIN_POLICY_COPY[policy].description}
                   </span>
-                  {policy === "open" &&
-                    !selected &&
-                    pendingRequestCount > 0 && (
-                      <span className="text-dark-500 mt-1 block text-xs">
-                        Also lets in the {pendingRequestCount}{" "}
-                        {pendingRequestCount === 1 ? "person" : "people"}{" "}
-                        waiting on a request.
-                      </span>
-                    )}
+                  {admits && (
+                    <span className="text-dark-500 mt-1 block text-xs">
+                      {admits}
+                    </span>
+                  )}
                 </span>
                 <span
                   aria-hidden

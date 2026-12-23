@@ -1,4 +1,5 @@
 import "server-only";
+import type { PendingJoinRequest } from "@readers-choice/contract/clubs";
 import type { JoinPolicy } from "@readers-choice/core/join-policy";
 import { canRequestAgainAt } from "@readers-choice/core/join-policy";
 import { UserError } from "@readers-choice/core/user-error";
@@ -145,14 +146,6 @@ export function toViewerJoinRequest(
   return againAt > now
     ? { status: "cooldown", canRequestAgainAt: againAt.toISOString() }
     : { status: "none" };
-}
-
-export interface PendingJoinRequest {
-  userId: string;
-  name: string;
-  avatarUrl: string | null;
-  message: string | null;
-  requestedAt: string;
 }
 
 /** A club's pending requests, oldest first. Callers check the viewer is an admin. */
