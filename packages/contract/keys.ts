@@ -14,6 +14,11 @@ export const keys = {
   invite: (code: string) => ["me", "clubs", "invite", code] as const,
   /** Apps the signed-in user connected through the MCP server. */
   connectedApps: () => ["me", "connectedApps"] as const,
+  /** The libraries the signed-in member borrows from. */
+  myLibraries: () => ["me", "libraries"] as const,
+  /** A meeting's books at those libraries: stale whenever `myLibraries` is. */
+  meetingAvailability: (meetingId: string) =>
+    ["me", "libraries", "meeting", meetingId] as const,
   /** The clubs anyone can find and join or ask to join. */
   clubDirectory: () => ["clubs"] as const,
   /** Everything about one club: its details, members, requests, meetings. */

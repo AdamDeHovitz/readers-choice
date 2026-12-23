@@ -68,8 +68,6 @@ export const deleteTheme = serverAction(themes.deleteTheme);
 - `packages/contract/index.ts` and `apps/web/server/operations/index.ts` list every domain; a test fails if a contract has no implementation.
 - `packages/contract/contracts.snapshot.json` is the public API as JSON Schema, checked by `packages/contract/snapshot.test.ts`. A diff there is an API change, and installed mobile apps keep calling the old shape: adding an operation, an optional input field or an output field is safe; renaming or removing anything, or tightening an input, needs a new operation name. Update it with `npx vitest run -u packages/contract`.
 
-Domains not yet moved to operations still write the action body inline with `runAction` (`apps/web/server/action.ts`): same error handling, positional arguments, and `revalidatePath` in the action. Move a domain over when you change it. ESLint only allows `runAction` in the files listed in `eslint.config.mjs`; remove a file's line once it's migrated, and never add one.
-
 ## Mobile sign-in
 
 The web signs in with NextAuth (session cookie). The mobile app signs in at `POST /api/v1/auth/{password,register,google,refresh,sign-out}` (`apps/web/app/_operations/auth-http.ts`; request schemas and the `Session` shape in `packages/contract/auth.ts`) and calls operations with `Authorization: Bearer <accessToken>`.
@@ -84,7 +82,7 @@ The web signs in with NextAuth (session cookie). The mobile app signs in at `POS
 
 ## MCP server and OAuth
 
-AI apps (Claude, ChatGPT, VS Code, …) reach the site through the MCP server at `POST /api/mcp` (`apps/web/app/_operations/mcp.ts`), a third transport for operations beside server actions and `/api/v1`. Every operation is a tool (`clubs.join` → `clubs_join`, described by the contract's `description`), dispatched through `executeOperation`, so authorization, input parsing and output filtering are the same as on the other transports. `mcpOperations` (`apps/web/server/operations/index.ts`) leaves out `connectedApps` (an app must not manage its own access), `clubs.delete`, `meetings.delete` and `meetings.finalize` (irreversible). The endpoint is stateless (MCP 2026-07-28 through `@modelcontextprotocol/server`'s `createMcpHandler`, with 2025-era clients served by its stateless fallback) and never reads cookies.
+AI apps (Claude, ChatGPT, VS Code, …) reach the site through the MCP server at `POST /api/mcp` (`apps/web/app/_operations/mcp.ts`), a third transport for operations beside server actions and `/api/v1`. Every operation is a tool (`clubs.join` → `clubs_join`, described by the contract's `description`), dispatched through `executeOperation`, so authorization, input parsing and output filtering are the same as on the other transports. `mcpOperations` (`apps/web/server/operations/index.ts`) leaves out `connectedApps` (an app must not manage its own access), `calendar` (a feed token is a password for the schedule), `clubs.delete`, `meetings.delete` and `meetings.finalize` (irreversible). The endpoint is stateless (MCP 2026-07-28 through `@modelcontextprotocol/server`'s `createMcpHandler`, with 2025-era clients served by its stateless fallback) and never reads cookies.
 
 The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); the SDK only covers the resource-server side.
 
@@ -100,7 +98,7 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 
 - **Content:** `apps/web/server/demo/catalog.json` lists the members and 16 monthly themes with their books. `buildDemoClub` (`server/demo/build.ts`) turns it into rows for a given day: a year of finalized meetings, one open for voting and one for nominations, ballots, theme votes and yearly rankings. Dates are relative to today; the months rotate once per calendar month. Each pick is the real tally's winner.
 - **Refresh:** a daily Vercel Cron calls `GET /api/demo-club` (needs `CRON_SECRET`), which rebuilds the club in one transaction (`replace_demo_club`). The function refuses to touch any club, account or book not flagged `is_demo`. Locally: `npm run demo:refresh` while `npm run dev:local` runs; the e2e setup project does the same.
-- **Read-only:** everyone shares one account, so its writes are refused (`refuseDemoWrites`, `server/demo/guard.ts`): mutations in `executeOperation`, every `runAction` not marked `"query"`, and OAuth consent. A new write path must call it too. The sample members have no password or Google id and `.invalid` emails, so nobody can sign in as them.
+- **Read-only:** everyone shares one account, so its writes are refused (`refuseDemoWrites`, `server/demo/guard.ts`): mutations in `executeOperation`, and OAuth consent. A new write path must call it too. The sample members have no password or Google id and `.invalid` emails, so nobody can sign in as them.
 
 ## Theme deck
 

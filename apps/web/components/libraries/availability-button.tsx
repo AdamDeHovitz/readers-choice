@@ -22,7 +22,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   describeAvailability,
-  formatWait,
+  FORMAT_LABEL,
+  summaryText,
   type AvailabilitySummary,
   type Format,
   type LibraryAvailability,
@@ -36,30 +37,17 @@ interface AvailabilityButtonProps {
 }
 
 const FORMAT_ICON = { ebook: BookOpenIcon, audiobook: HeadphonesIcon };
-const FORMAT_LABEL = { ebook: "Ebook", audiobook: "Audiobook" };
 
 /** Headline + detail: the quickest way to read this book. */
-function summaryText(
-  summary: AvailabilitySummary,
-  configured: boolean
-): { headline: string; detail: string } {
+function buttonText(summary: AvailabilitySummary, configured: boolean) {
   if (!configured) {
     return {
       headline: "Check libraries",
       detail: "Add yours to see Libby waits",
     };
   }
-  if (summary.kind === "none") {
-    return { headline: "Not found on Libby", detail: "Search your libraries" };
-  }
-  const where = `${FORMAT_LABEL[summary.format]} at ${summary.libraryName}`;
-  if (summary.kind === "available") {
-    return { headline: "Available now", detail: where };
-  }
-  if (summary.kind === "wait") {
-    return { headline: `Wait ${formatWait(summary.days)}`, detail: where };
-  }
-  return { headline: "Waitlist", detail: where };
+  const { headline, detail } = summaryText(summary);
+  return { headline, detail: detail ?? "Search your libraries" };
 }
 
 export function AvailabilityButton({
@@ -71,13 +59,13 @@ export function AvailabilityButton({
   const settingsHref = `/settings?returnTo=${encodeURIComponent(pathname)}`;
   const configured = results !== null;
 
-  const { headline, detail } = summaryText(summary, configured);
+  const { headline, detail } = buttonText(summary, configured);
   const Icon =
-    configured && summary.kind !== "none"
+    configured && "format" in summary
       ? FORMAT_ICON[summary.format]
       : LibraryIcon;
   const tone =
-    !configured || summary.kind === "none"
+    !configured || !("format" in summary)
       ? "border-dark-900/15 bg-card text-dark-700 hover:bg-cream-50"
       : summary.kind === "available"
         ? "border-sage-700/50 bg-sage-200 text-dark-900 hover:bg-sage-300"
@@ -193,7 +181,10 @@ function LibraryResult({ result }: { result: LibraryAvailability }) {
           className="border-dark-900/15 font-inria text-dark-600 hover:bg-cream-50 bg-card flex items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 text-sm"
         >
           <SearchIcon className="text-dark-500 size-4 shrink-0" aria-hidden />
-          <span className="flex-1">Not found. Search the catalog</span>
+          <span className="flex-1">
+            {result.checked ? "Not found." : "Couldn't check."} Search the
+            catalog
+          </span>
           <ArrowUpRightIcon className="text-dark-500 size-4" aria-hidden />
         </a>
       )}

@@ -1,5 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Stack, useRouter } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { keys } from "@readers-choice/contract/keys";
 import { deleteMeeting, type Meeting } from "@readers-choice/contract/meetings";
 import { getMeetingPhase } from "@readers-choice/core/meeting-schedule";
 import { useOperationMutation } from "@/api/queries";
@@ -17,8 +19,16 @@ import { colors, space } from "@/theme";
 /** One meeting (meetings.get): nominate, vote, see the results, pick the book. */
 export default function MeetingScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const query = useMeeting();
-  const refreshControl = useRefreshControl(query);
+  const refreshControl = useRefreshControl(query, {
+    // The ballot shows each book's wait at the member's libraries.
+    refetch: () =>
+      queryClient.refetchQueries({
+        queryKey: keys.myLibraries(),
+        type: "active",
+      }),
+  });
   const remove = useOperationMutation(deleteMeeting);
   const meeting = query.data;
   // Once deleted, it can't be found, which isn't news on the way out.

@@ -7,6 +7,7 @@ import { QueryError } from "./query-error";
 import { Text } from "./text";
 
 type Query = UseQueryResult<unknown, OperationError>;
+type Refetchable = { refetch: () => Promise<unknown> };
 
 /**
  * How a screen's query is doing: loading, or failed with a way to retry.
@@ -39,7 +40,7 @@ export function QueryStatus({
  * for the reader's own pull: background refetches (after an answer, or on
  * returning to the app) shouldn't shove the content down.
  */
-export function useRefreshControl(...queries: Query[]) {
+export function useRefreshControl(...queries: Refetchable[]) {
   const [refreshing, setRefreshing] = useState(false);
   return (
     <RefreshControl

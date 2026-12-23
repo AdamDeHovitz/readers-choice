@@ -16,7 +16,7 @@ export function isDemoVisitor(userId: string | null | undefined): boolean {
 /**
  * The demo is read-only: everyone shares one account, so one visitor's
  * changes would show up for the next. Every write path calls this:
- * mutations in executeOperation, runAction, and OAuth consent.
+ * mutations in executeOperation, and OAuth consent.
  */
 export function refuseDemoWrites(userId: string): void {
   if (isDemoVisitor(userId)) throw new UserError(DEMO_READ_ONLY_MESSAGE);

@@ -1,9 +1,11 @@
 import "server-only";
 import type { Operation } from "../operation";
 import * as books from "./books";
+import * as calendar from "./calendar";
 import * as clubs from "./clubs";
 import * as connectedApps from "./connected-apps";
 import * as invites from "./invites";
+import * as libraries from "./libraries";
 import * as meetings from "./meetings";
 import * as rankings from "./rankings";
 import * as themes from "./themes";
@@ -17,9 +19,11 @@ import * as yearReview from "./year-review";
  */
 export const operations = {
   books,
+  calendar,
   clubs,
   connectedApps,
   invites,
+  libraries,
   meetings,
   rankings,
   themes,
@@ -30,13 +34,18 @@ export const operations = {
  * What the MCP server doesn't offer as tools:
  * - connectedApps: an app connected over OAuth must not see or revoke
  *   connections, its own included.
+ * - calendar: a feed's token is a password for the club's schedule, and
+ *   resetting it breaks the calendars that use it.
  * - clubs.delete, meetings.delete and meetings.finalize: irreversible, and
  *   the AI driving them reads text any club member wrote (theme names,
  *   descriptions), which could tell it to.
  * - clubs.members: it has every member's email address, which they shared
  *   with their club, not with whichever AI apps its members connect.
  */
-const NOT_FOR_MCP = new Set<keyof typeof operations>(["connectedApps"]);
+const NOT_FOR_MCP = new Set<keyof typeof operations>([
+  "calendar",
+  "connectedApps",
+]);
 const OPERATIONS_NOT_FOR_MCP = new Set([
   "clubs.delete",
   "clubs.members",

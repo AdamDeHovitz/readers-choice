@@ -17,7 +17,15 @@ export function revalidateKeys(keys: readonly InvalidationKey[]): void {
 export function pathsFor(key: InvalidationKey): string[] {
   switch (key[0]) {
     case "me":
-      return key[1] === "connectedApps" ? ["/settings"] : ["/dashboard"];
+      switch (key[1]) {
+        case "clubs":
+          return ["/dashboard"];
+        case "connectedApps":
+          return ["/settings"];
+        case "libraries":
+          // Meetings show each book's wait at them.
+          return ["/settings", "/meetings"];
+      }
     case "clubs":
       return ["/browse"];
     case "meeting":

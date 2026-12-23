@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { CalendarPlusIcon, CheckIcon, CopyIcon } from "lucide-react";
-import {
-  getCalendarFeedToken,
-  resetCalendarFeedToken,
-} from "@/app/actions/calendar";
+import { getCalendarFeed, resetCalendarFeed } from "@/app/actions/calendar";
 import { useAction } from "@/hooks/use-action";
-import { calendarSubscribeLinks } from "@readers-choice/core/club-calendar";
+import {
+  calendarFeedUrl,
+  calendarSubscribeLinks,
+} from "@readers-choice/core/club-calendar";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,11 +34,11 @@ export function SubscribeCalendarDialog({
   const [token, setToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const load = useAction(getCalendarFeedToken, {
+  const load = useAction(getCalendarFeed, {
     refresh: false,
     onSuccess: ({ token }) => setToken(token),
   });
-  const reset = useAction(resetCalendarFeedToken, {
+  const reset = useAction(resetCalendarFeed, {
     refresh: false,
     onSuccess: ({ token }) => {
       setToken(token);
@@ -49,7 +49,7 @@ export function SubscribeCalendarDialog({
 
   const feedUrl =
     typeof window !== "undefined" && token
-      ? `${window.location.origin}/api/calendar/${token}.ics`
+      ? calendarFeedUrl(window.location.origin, token)
       : "";
   const links = feedUrl ? calendarSubscribeLinks(feedUrl) : null;
 
@@ -63,7 +63,7 @@ export function SubscribeCalendarDialog({
   function handleOpenChange(newOpen: boolean) {
     setOpen(newOpen);
     if (newOpen) {
-      load.run(bookClubId);
+      load.run({ bookClubId });
     } else {
       setToken(null);
       setCopied(false);
@@ -150,7 +150,7 @@ export function SubscribeCalendarDialog({
                 <div className="flex gap-2">
                   <Button
                     variant="destructive"
-                    onClick={() => reset.run(bookClubId)}
+                    onClick={() => reset.run({ bookClubId })}
                     disabled={reset.pending}
                   >
                     Reset link
