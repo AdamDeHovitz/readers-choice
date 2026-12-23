@@ -115,30 +115,36 @@ export interface BrowsableBookClub {
 /**
  * The clubs Browse lists, newest first: listed clubs (open or taking
  * requests) plus the viewer's own. `includeUnlisted` (super admins, who
- * moderate every club) lists invite-only clubs too.
+ * moderate every club) lists invite-only clubs too; it may still be loading.
  */
 export async function getBrowsableBookClubs(
   viewer: Viewer | null,
-  { includeUnlisted = false } = {}
+  {
+    includeUnlisted = false,
+  }: { includeUnlisted?: boolean | Promise<boolean> } = {}
 ): Promise<BrowsableBookClub[]> {
   const db = viewer?.db ?? createAdminClient();
   const none = Promise.resolve({ data: [], error: null });
 
-  const [clubsResult, membershipsResult, requestsResult] = await Promise.all([
-    db
-      .from("book_clubs")
-      .select("id, name, description, created_at, join_policy, members(count)")
-      .order("created_at", { ascending: false }),
-    viewer
-      ? db.from("members").select("book_club_id").eq("user_id", viewer.userId)
-      : none,
-    viewer
-      ? db
-          .from("join_requests")
-          .select("book_club_id, status, message, decided_at")
-          .eq("user_id", viewer.userId)
-      : none,
-  ]);
+  const [clubsResult, membershipsResult, requestsResult, listUnlisted] =
+    await Promise.all([
+      db
+        .from("book_clubs")
+        .select(
+          "id, name, description, created_at, join_policy, members(count)"
+        )
+        .order("created_at", { ascending: false }),
+      viewer
+        ? db.from("members").select("book_club_id").eq("user_id", viewer.userId)
+        : none,
+      viewer
+        ? db
+            .from("join_requests")
+            .select("book_club_id, status, message, decided_at")
+            .eq("user_id", viewer.userId)
+        : none,
+      includeUnlisted,
+    ]);
   if (clubsResult.error) throw clubsResult.error;
   if (membershipsResult.error) throw membershipsResult.error;
   if (requestsResult.error) throw requestsResult.error;
@@ -156,7 +162,7 @@ export async function getBrowsableBookClubs(
   return clubsResult.data
     .filter(
       (club) =>
-        includeUnlisted || isListed(club.join_policy) || memberOf.has(club.id)
+        listUnlisted || isListed(club.join_policy) || memberOf.has(club.id)
     )
     .map((club) => ({ club, request: requests.get(club.id) }))
     .map(({ club, request }) => ({

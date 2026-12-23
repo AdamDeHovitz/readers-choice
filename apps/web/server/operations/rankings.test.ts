@@ -29,30 +29,45 @@ describe("who can see rankings", () => {
     [rankings.getMyRanking, {}],
     [rankings.getClubRanking, {}],
     [rankings.getBookReaders, { bookId: A, year: 2026 }],
-    [rankings.saveMyRanking, { year: 2026, ranking: [A], notRead: [] }],
-  ] as const)(
-    "refuses non-members before reading anything",
-    async (op, input) => {
-      const { viewer, calls } = viewerWith([{ data: null }]);
-      const { result } = await executeOperation(op as never, viewer, {
-        bookClubId: CLUB,
-        ...input,
-      });
-      expect(result).toMatchObject({ success: false, code: "refused" });
-      expect(calls).toHaveLength(1);
-    }
-  );
+  ] as const)("refuses non-members", async (op, input) => {
+    const rows = { data: [] };
+    const { viewer } = viewerWith([{ data: null }, rows, rows]);
+    const { result } = await executeOperation(op as never, viewer, {
+      bookClubId: CLUB,
+      ...input,
+    });
+    expect(result).toEqual({
+      success: false,
+      error: "You must be a member of this book club",
+      code: "refused",
+    });
+  });
+
+  it("refuses to save a non-member's ranking before reading anything", async () => {
+    const { viewer, calls } = viewerWith([{ data: null }]);
+    const { result } = await executeOperation(rankings.saveMyRanking, viewer, {
+      bookClubId: CLUB,
+      year: 2026,
+      ranking: [A],
+      notRead: [],
+    });
+    expect(result).toMatchObject({ success: false, code: "refused" });
+    expect(calls).toHaveLength(1);
+  });
 });
 
 describe("getMyRanking", () => {
   it("shows the latest year by default, ranked books first", async () => {
     const { viewer } = viewerWith([
       member,
-      member,
       { data: [pick(OTHER, "2025-02-01"), ...picks.data] },
-      member,
-      picks,
-      { data: [{ book_id: B, rank: 1 }] },
+      {
+        data: [
+          { book_id: B, year: 2026, rank: 1 },
+          // Another year's rank for the same book doesn't count here.
+          { book_id: A, year: 2025, rank: 1 },
+        ],
+      },
     ]);
     const { result } = await executeOperation(rankings.getMyRanking, viewer, {
       bookClubId: CLUB,
@@ -72,14 +87,7 @@ describe("getMyRanking", () => {
 
   it("works for a club with a meeting from before 2000", async () => {
     const old = { data: [pick(A, "1998-05-01")] };
-    const { viewer } = viewerWith([
-      member,
-      member,
-      old,
-      member,
-      old,
-      { data: [] },
-    ]);
+    const { viewer } = viewerWith([member, old, { data: [] }]);
     const { result } = await executeOperation(rankings.getMyRanking, viewer, {
       bookClubId: CLUB,
     });
@@ -91,14 +99,7 @@ describe("getMyRanking", () => {
 
   it("lists a book picked twice in a year once", async () => {
     const twice = { data: [pick(A, "2026-03-01"), pick(A, "2026-09-01")] };
-    const { viewer } = viewerWith([
-      member,
-      member,
-      twice,
-      member,
-      twice,
-      { data: [] },
-    ]);
+    const { viewer } = viewerWith([member, twice, { data: [] }]);
     const { result } = await executeOperation(rankings.getMyRanking, viewer, {
       bookClubId: CLUB,
     });
@@ -107,13 +108,62 @@ describe("getMyRanking", () => {
   });
 
   it("has no year when the club hasn't picked a book", async () => {
-    const { viewer } = viewerWith([member, member, { data: [] }]);
+    const { viewer } = viewerWith([member, { data: [] }, { data: [] }]);
     const { result } = await executeOperation(rankings.getMyRanking, viewer, {
       bookClubId: CLUB,
     });
     expect(result).toMatchObject({
       data: { year: null, years: [], books: [] },
     });
+  });
+});
+
+describe("getClubRanking", () => {
+  const ranked = (year: number, title: string) => ({
+    user_id: ME,
+    book_id: A,
+    rank: 1,
+    year,
+    books: { id: A, title, author: "Someone", cover_url: null },
+  });
+  const read = async (results: Parameters<typeof fakeDb>[0], year?: number) => {
+    const { viewer, calls } = viewerWith([member, ...results]);
+    const { result } = await executeOperation(rankings.getClubRanking, viewer, {
+      bookClubId: CLUB,
+      year,
+    });
+    if (!result.success) throw new Error(result.error);
+    const { placed, tooFewReaders } = result.data;
+    const titles = [...placed, ...tooFewReaders].map((book) => book.title);
+    return { ...result.data, titles, calls };
+  };
+
+  it("shows the year asked for", async () => {
+    const { year, titles, calls } = await read(
+      [
+        { data: [{ year: 2024 }, { year: 2025 }] },
+        { data: [ranked(2024, "From 2024")] },
+      ],
+      2024
+    );
+    expect(year).toBe(2024);
+    expect(titles).toEqual(["From 2024"]);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("falls back to the latest year with rankings, and shows that year's", async () => {
+    const { year, years, titles, calls } = await read(
+      [
+        { data: [{ year: 2001 }, { year: 2003 }] },
+        { data: [] },
+        { data: [ranked(2003, "From 2003")] },
+      ],
+      2002
+    );
+    expect(year).toBe(2003);
+    expect(years).toEqual([2003, 2001]);
+    expect(titles).toEqual(["From 2003"]);
+    expect(calls[3]).toContain('eq("year", 2003)');
   });
 });
 

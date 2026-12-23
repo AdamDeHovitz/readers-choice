@@ -47,14 +47,18 @@ describe("listClubMeetings", () => {
     },
   };
 
-  it("refuses non-members before reading the club", async () => {
-    const { viewer, calls } = viewerWith([{ data: null }]);
+  it("refuses non-members", async () => {
+    const { viewer } = viewerWith([
+      { data: null },
+      club,
+      members,
+      { data: [meetingRow] },
+    ]);
     expect((await list(viewer)).result).toEqual({
       success: false,
       error: "You must be a member of this book club",
       code: "refused",
     });
-    expect(calls).toHaveLength(1);
   });
 
   it("returns the club, its meetings, and whether the viewer may schedule", async () => {

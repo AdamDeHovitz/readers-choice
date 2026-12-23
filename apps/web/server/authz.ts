@@ -1,5 +1,6 @@
 import "server-only";
 import { AsyncLocalStorage } from "async_hooks";
+import { cache } from "react";
 import type { Db } from "./db";
 import type { Viewer } from "./viewer";
 import { UserError } from "@readers-choice/core/user-error";
@@ -39,20 +40,32 @@ function adminPowerCounts(hasPower: boolean): boolean {
   return false;
 }
 
-/** The user's membership in a club, or null if they aren't a member. */
-export async function getMembership(
+/**
+ * Cached per page, whose reads each check membership. The raw row, because
+ * whether admin powers count depends on the caller.
+ */
+const getMemberRow = cache(async function getMemberRow(
   db: Db,
   bookClubId: string,
   userId: string
-): Promise<Membership | null> {
+) {
   const { data, error } = await db
     .from("members")
     .select("is_admin")
     .eq("book_club_id", bookClubId)
     .eq("user_id", userId)
     .maybeSingle();
-
   if (error) throw error;
+  return data;
+});
+
+/** The user's membership in a club, or null if they aren't a member. */
+export async function getMembership(
+  db: Db,
+  bookClubId: string,
+  userId: string
+): Promise<Membership | null> {
+  const data = await getMemberRow(db, bookClubId, userId);
   return data ? { isAdmin: adminPowerCounts(data.is_admin === true) } : null;
 }
 
@@ -74,6 +87,28 @@ export async function requireMember(
   const membership = await getMembership(db, bookClubId, userId);
   if (!membership) throw new UserError(message);
   return membership;
+}
+
+/**
+ * Read club data for a member. The reads start alongside the membership
+ * check, which saves a trip to the database, but nobody else ever gets the
+ * result: a non-member is always refused, even if `read` fails first.
+ *
+ * Only for reads any member may see. Check first (`requireMember`,
+ * `requireAdmin`) before a write, or before reading what only admins see.
+ */
+export async function loadForMember<T>(
+  { db, userId }: Viewer,
+  bookClubId: string,
+  read: () => Promise<T>
+): Promise<{ membership: Membership; data: T }> {
+  const [membership, data] = await Promise.allSettled([
+    requireMember(db, bookClubId, userId),
+    read(),
+  ]);
+  if (membership.status === "rejected") throw membership.reason;
+  if (data.status === "rejected") throw data.reason;
+  return { membership: membership.value, data: data.value };
 }
 
 /** Throws a UserError with `message` unless the user is a club admin. */

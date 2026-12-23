@@ -83,32 +83,50 @@ export async function calculateMeetingResults(
   meetingId: string,
   userId: string
 ): Promise<VotingResults | null> {
-  const meeting = await getMeetingContext(db, meetingId);
-
-  const viewer = await requireMember(
-    db,
-    meeting.bookClubId,
-    userId,
-    MEETING_NOT_FOUND
-  );
+  // Everything the meeting's id finds, then what its club's id does.
+  const [meeting, optionsRes, rulesRes, rankedRes, prefsRes] =
+    await Promise.all([
+      getMeetingContext(db, meetingId),
+      db
+        .from("book_options")
+        .select(
+          "id, books!inner (id, title, author, cover_url), votes (user_id)"
+        )
+        .eq("meeting_id", meetingId)
+        .order("id", { ascending: true }),
+      db
+        .from("meetings")
+        .select("tally_rules")
+        .eq("id", meetingId)
+        .maybeSingle(),
+      db
+        .from("meeting_ranked_votes")
+        .select("user_id, book_option_id, rank")
+        .eq("meeting_id", meetingId),
+      db
+        .from("meeting_voting_preferences")
+        .select("user_id, voting_method")
+        .eq("meeting_id", meetingId),
+    ]);
+  const [viewer, membersRes] = await Promise.all([
+    requireMember(db, meeting.bookClubId, userId, MEETING_NOT_FOUND),
+    db.from("members").select("user_id").eq("book_club_id", meeting.bookClubId),
+  ]);
   if (!isVotingClosed(meeting) && !viewer.isAdmin) return null;
 
-  const { data: members, error: membersError } = await db
-    .from("members")
-    .select("user_id")
-    .eq("book_club_id", meeting.bookClubId);
-  if (membersError) throw membersError;
+  if (optionsRes.error) throw optionsRes.error;
+  if (rulesRes.error) throw rulesRes.error;
+  if (rankedRes.error) throw rankedRes.error;
+  if (prefsRes.error) throw prefsRes.error;
+  if (membersRes.error) throw membersRes.error;
+  // Deleted since its context was read, a moment ago.
+  if (!rulesRes.data) throw new UserError(MEETING_NOT_FOUND);
 
+  const options = optionsRes.data;
+  const tallyRules = toTallyRules(rulesRes.data.tally_rules);
   const memberIds = new Set(
-    members.flatMap((m) => (m.user_id ? [m.user_id] : []))
+    membersRes.data.flatMap((m) => (m.user_id ? [m.user_id] : []))
   );
-
-  const { data: options, error: optionsError } = await db
-    .from("book_options")
-    .select("id, books!inner (id, title, author, cover_url)")
-    .eq("meeting_id", meetingId)
-    .order("id", { ascending: true });
-  if (optionsError) throw optionsError;
 
   const bookDetails = options.map((option) => ({
     bookOptionId: option.id,
@@ -121,30 +139,11 @@ export async function calculateMeetingResults(
 
   const optionIds = bookDetails.map((b) => b.bookOptionId);
 
-  const [rulesRes, approvalRes, rankedRes, prefsRes] = await Promise.all([
-    db.from("meetings").select("tally_rules").eq("id", meetingId).single(),
-    db
-      .from("votes")
-      .select("user_id, book_option_id")
-      .in("book_option_id", optionIds),
-    db
-      .from("meeting_ranked_votes")
-      .select("user_id, book_option_id, rank")
-      .eq("meeting_id", meetingId),
-    db
-      .from("meeting_voting_preferences")
-      .select("user_id, voting_method")
-      .eq("meeting_id", meetingId),
-  ]);
-  if (rulesRes.error) throw rulesRes.error;
-  const tallyRules = toTallyRules(rulesRes.data.tally_rules);
-  if (approvalRes.error) throw approvalRes.error;
-  if (rankedRes.error) throw rankedRes.error;
-  if (prefsRes.error) throw prefsRes.error;
-
   const { approvalBallots, rankedBallots } = buildMeetingBallots({
-    approvalVotes: approvalRes.data.flatMap(({ user_id, book_option_id }) =>
-      user_id && book_option_id ? [{ user_id, book_option_id }] : []
+    approvalVotes: options.flatMap((option) =>
+      option.votes.flatMap(({ user_id }) =>
+        user_id ? [{ user_id, book_option_id: option.id }] : []
+      )
     ),
     rankedVotes: rankedRes.data,
     preferences: prefsRes.data.flatMap(({ user_id, voting_method }) =>

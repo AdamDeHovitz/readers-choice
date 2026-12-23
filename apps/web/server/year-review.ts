@@ -97,8 +97,9 @@ export async function setYearReviewPublished(
  * Everything the awards read for a club's year (UTC): current members, the
  * year's meetings with their nominations and ballots, and year rankings.
  * Meetings still taking votes are left out, so the review never reveals
- * anything about a vote in progress. Votes load per meeting so no query
- * nears the API's row limit.
+ * anything about a vote in progress. Votes are joined to their meeting or
+ * nomination, so the API's row limit applies to each one's votes and not to
+ * the whole year's.
  */
 export async function loadYearReviewInput(
   db: Db,
@@ -119,7 +120,10 @@ export async function loadYearReviewInput(
          themes (submitted_by),
          picked:books!meetings_selected_book_id_fkey (id, title, cover_url, page_count),
          book_options (id, added_by, created_at, page_count_override,
-           books!inner (id, title, author, cover_url, page_count))`
+           books!inner (id, title, author, cover_url, page_count),
+           votes (user_id, created_at)),
+         meeting_ranked_votes (user_id, book_option_id, rank, created_at),
+         meeting_voting_preferences (user_id, voting_method)`
       )
       .eq("book_club_id", bookClubId)
       .gte("meeting_date", start)
@@ -147,82 +151,59 @@ export async function loadYearReviewInput(
       votingDeadline: m.voting_deadline,
     })
   );
-  const meetings = await Promise.all(
-    closed.map(async (meeting): Promise<YearMeeting> => {
-      const optionIds = meeting.book_options.map((o) => o.id);
-      const [approvalRes, rankedRes, prefsRes] = await Promise.all([
-        optionIds.length > 0
-          ? db
-              .from("votes")
-              .select("user_id, book_option_id, created_at")
-              .in("book_option_id", optionIds)
-          : { data: [], error: null },
-        db
-          .from("meeting_ranked_votes")
-          .select("user_id, book_option_id, rank, created_at")
-          .eq("meeting_id", meeting.id),
-        db
-          .from("meeting_voting_preferences")
-          .select("user_id, voting_method")
-          .eq("meeting_id", meeting.id),
-      ]);
-      if (approvalRes.error) throw approvalRes.error;
-      if (rankedRes.error) throw rankedRes.error;
-      if (prefsRes.error) throw prefsRes.error;
-
-      const approvalVotes = approvalRes.data.flatMap(
-        ({ user_id, book_option_id, created_at }) =>
-          user_id && book_option_id
-            ? [{ user_id, book_option_id, created_at }]
-            : []
-      );
-      const { approvalBallots, rankedBallots } = buildMeetingBallots({
-        approvalVotes,
-        rankedVotes: rankedRes.data,
-        preferences: prefsRes.data.flatMap(({ user_id, voting_method }) =>
+  const meetings = closed.map((meeting): YearMeeting => {
+    const approvalVotes = meeting.book_options.flatMap((option) =>
+      option.votes.flatMap(({ user_id, created_at }) =>
+        user_id ? [{ user_id, book_option_id: option.id, created_at }] : []
+      )
+    );
+    const { approvalBallots, rankedBallots } = buildMeetingBallots({
+      approvalVotes,
+      rankedVotes: meeting.meeting_ranked_votes,
+      preferences: meeting.meeting_voting_preferences.flatMap(
+        ({ user_id, voting_method }) =>
           isVotingMethod(voting_method) ? [{ user_id, voting_method }] : []
-        ),
-        memberIds,
-      });
+      ),
+      memberIds,
+    });
 
-      const counted = new Set(
-        [...approvalBallots, ...rankedBallots].map((b) => b.odId)
-      );
-      const lastVoteAt = new Map<string, string>();
-      for (const { user_id, created_at } of [
-        ...approvalVotes,
-        ...rankedRes.data,
-      ]) {
-        if (!created_at || !counted.has(user_id)) continue;
-        const seen = lastVoteAt.get(user_id);
-        if (!seen || Date.parse(created_at) > Date.parse(seen)) {
-          lastVoteAt.set(user_id, created_at);
-        }
+    const counted = new Set(
+      [...approvalBallots, ...rankedBallots].map((b) => b.odId)
+    );
+    const lastVoteAt = new Map<string, string>();
+    for (const { user_id, created_at } of [
+      ...approvalVotes,
+      ...meeting.meeting_ranked_votes,
+    ]) {
+      if (!created_at || !counted.has(user_id)) continue;
+      const seen = lastVoteAt.get(user_id);
+      if (!seen || Date.parse(created_at) > Date.parse(seen)) {
+        lastVoteAt.set(user_id, created_at);
       }
+    }
 
-      return {
-        id: meeting.id,
-        meetingDate: meeting.meeting_date,
-        votingDeadline: meeting.voting_deadline,
-        tallyRules: toTallyRules(meeting.tally_rules),
-        pick: yearPick(meeting),
-        themeSubmittedBy: meeting.themes?.submitted_by ?? null,
-        options: meeting.book_options.map((o) => ({
-          optionId: o.id,
-          bookId: o.books.id,
-          title: o.books.title,
-          author: o.books.author,
-          coverUrl: o.books.cover_url,
-          pageCount: o.page_count_override ?? o.books.page_count,
-          addedBy: o.added_by,
-          createdAt: o.created_at,
-        })),
-        approvalBallots,
-        rankedBallots,
-        lastVoteAt: [...lastVoteAt].map(([userId, at]) => ({ userId, at })),
-      };
-    })
-  );
+    return {
+      id: meeting.id,
+      meetingDate: meeting.meeting_date,
+      votingDeadline: meeting.voting_deadline,
+      tallyRules: toTallyRules(meeting.tally_rules),
+      pick: yearPick(meeting),
+      themeSubmittedBy: meeting.themes?.submitted_by ?? null,
+      options: meeting.book_options.map((o) => ({
+        optionId: o.id,
+        bookId: o.books.id,
+        title: o.books.title,
+        author: o.books.author,
+        coverUrl: o.books.cover_url,
+        pageCount: o.page_count_override ?? o.books.page_count,
+        addedBy: o.added_by,
+        createdAt: o.created_at,
+      })),
+      approvalBallots,
+      rankedBallots,
+      lastVoteAt: [...lastVoteAt].map(([userId, at]) => ({ userId, at })),
+    };
+  });
 
   return {
     year,

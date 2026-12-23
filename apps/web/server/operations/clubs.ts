@@ -2,7 +2,7 @@ import "server-only";
 import * as contract from "@readers-choice/contract/clubs";
 import { keys } from "@readers-choice/contract/keys";
 import { UserError } from "@readers-choice/core/user-error";
-import { isSuperAdmin, requireAdmin, requireMember } from "../authz";
+import { isSuperAdmin, loadForMember, requireAdmin } from "../authz";
 import * as clubs from "../clubs";
 import { deactivateAllInvites, hasActiveInvite } from "../invites";
 import * as joinRequests from "../join-requests";
@@ -27,11 +27,15 @@ export const getClubMembers = implement(
   contract.getClubMembers,
   "Failed to load the club's members",
   async (ctx, { bookClubId }) => {
-    // Decides what's shown, not the lookup below: an AI app connected without
-    // admin powers must not see requests either (authz.ts).
-    const { isAdmin } = await requireMember(ctx.db, bookClubId, ctx.userId);
-    const [club, requests, inviteActive] = await Promise.all([
-      clubs.getBookClubDetails(ctx.viewer, bookClubId),
+    // The membership decides what's shown, not the club lookup: an AI app
+    // connected without admin powers must not see requests either (authz.ts).
+    const {
+      membership: { isAdmin },
+      data: club,
+    } = await loadForMember(ctx, bookClubId, () =>
+      clubs.getBookClubDetails(ctx.viewer, bookClubId)
+    );
+    const [requests, inviteActive] = await Promise.all([
       isAdmin ? joinRequests.getPendingJoinRequests(ctx.db, bookClubId) : [],
       isAdmin ? hasActiveInvite(ctx.db, bookClubId) : false,
     ]);

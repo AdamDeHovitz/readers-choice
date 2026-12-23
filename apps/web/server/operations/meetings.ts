@@ -2,7 +2,7 @@ import "server-only";
 import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/meetings";
 import { UserError } from "@readers-choice/core/user-error";
-import { requireAdmin, requireMember } from "../authz";
+import { loadForMember, requireAdmin } from "../authz";
 import { saveBook } from "../books";
 import { getBookClubDetails } from "../clubs";
 import { optionalText } from "../input";
@@ -17,12 +17,16 @@ export const listClubMeetings = implement(
   contract.listClubMeetings,
   "Failed to load meetings",
   async (ctx, { bookClubId }) => {
-    const membership = await requireMember(ctx.db, bookClubId, ctx.userId);
-    const [club, list] = await Promise.all([
-      // Cached per request: on the web, the club layout already loaded it.
-      getBookClubDetails(ctx.viewer, bookClubId),
-      meetings.getBookClubMeetings(ctx.db, bookClubId),
-    ]);
+    const {
+      membership,
+      data: [club, list],
+    } = await loadForMember(ctx, bookClubId, () =>
+      Promise.all([
+        // Cached per request: on the web, the club layout already loaded it.
+        getBookClubDetails(ctx.viewer, bookClubId),
+        meetings.getBookClubMeetings(ctx.db, bookClubId),
+      ])
+    );
     if (!club) throw new UserError("Book club not found");
     return {
       club: { id: club.id, name: club.name },

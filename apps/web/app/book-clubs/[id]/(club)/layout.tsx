@@ -17,11 +17,15 @@ export default async function BookClubLayout({
   params: Promise<{ id: string }>;
 }) {
   const [viewer, { id }] = await Promise.all([getViewer(), params]);
-  const bookClub = await getBookClubDetails(viewer, id);
+  // Counted alongside, so an admin's page doesn't wait on the badge.
+  const [bookClub, joinRequestCount] = await Promise.all([
+    getBookClubDetails(viewer, id),
+    viewer ? countPendingJoinRequests(viewer.db, id) : 0,
+  ]);
 
   if (viewer && bookClub?.currentUserIsMember) {
     const pendingJoinRequests = bookClub.currentUserIsAdmin
-      ? await countPendingJoinRequests(viewer.db, id)
+      ? joinRequestCount
       : 0;
     return (
       <AppShell

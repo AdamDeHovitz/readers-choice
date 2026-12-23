@@ -26,6 +26,8 @@ Monorepo: `apps/web` (the Next.js site, which also serves `/api/v1` for mobile a
 
 `apps/web/app/` (pages, `"use server"` actions) → `apps/web/server/` (all data access, `server-only`) → `packages/contract/` (operation schemas and types, shared with mobile) → `packages/core/` (pure logic). ESLint enforces the direction. Pages read through `getViewer()` and `apps/web/server/` queries. Writes are operations: a contract in `packages/contract/`, an implementation in `apps/web/server/operations/` that authorizes, calls `apps/web/server/` and invalidates keys, and a one-line `serverAction(...)` in `apps/web/app/actions/`. Contracts declare input and output schemas; failures carry an `ErrorCode`. `packages/contract/contracts.snapshot.json` is the public API: never rename or remove an operation, or tighten its input, since installed mobile apps still call it. Domains not yet migrated use `runAction` (ESLint allows it only in the listed files); move them when you touch them (#75). Throw `UserError` for messages users should see. Details and an "adding a feature" walkthrough: `docs/architecture.md`.
 
+Send a page's queries together, never one per row. `apps/web/test/query-budget.test.ts` holds each page and query operation to a number of database round trips; add new ones there. See "Speed" in `docs/architecture.md`.
+
 Every website feature is also in the mobile app, or listed in `apps/mobile/parity.json` with a reason (a test checks). Prefer building both in the same PR; list it as `missing` only when the app lacks something bigger it needs, such as a whole screen.
 
 ## Don't break production

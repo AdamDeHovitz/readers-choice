@@ -49,6 +49,7 @@ const oneMeetingYear = [
             added_by: "me",
             created_at: "2026-02-01T12:00:00Z",
             page_count_override: null,
+            votes: [{ user_id: "me", created_at: "2026-02-10T12:00:00Z" }],
             books: {
               id: "book",
               title: "Piranesi",
@@ -58,20 +59,11 @@ const oneMeetingYear = [
             },
           },
         ],
+        meeting_ranked_votes: [],
+        meeting_voting_preferences: [],
       },
     ],
   },
-  { data: [] },
-  {
-    data: [
-      {
-        user_id: "me",
-        book_option_id: "option",
-        created_at: "2026-02-10T12:00:00Z",
-      },
-    ],
-  },
-  { data: [] },
   { data: [] },
 ];
 /** loadYearReviewInput for a club with no meetings this year. */
@@ -90,7 +82,7 @@ afterEach(() => {
 
 describe("getYearReview", () => {
   it("refuses non-members", async () => {
-    const { viewer, remaining } = viewerWith([notMember]);
+    const { viewer, remaining } = viewerWith([notMember, published, noPicks]);
     const { result } = await executeOperation(
       yearReview.getYearReview,
       viewer,
@@ -105,7 +97,7 @@ describe("getYearReview", () => {
 
   it("keeps the current year closed until November", async () => {
     vi.setSystemTime(new Date("2027-01-10T12:00:00Z"));
-    const { viewer, remaining } = viewerWith([admin]);
+    const { viewer, remaining } = viewerWith([]);
     const { result } = await executeOperation(
       yearReview.getYearReview,
       viewer,
@@ -124,7 +116,7 @@ describe("getYearReview", () => {
 
   it("lets admins open and publish a past year at any time", async () => {
     vi.setSystemTime(new Date("2027-03-10T12:00:00Z"));
-    const read = viewerWith([admin, draft, admin, { data: [] }, ...emptyYear]);
+    const read = viewerWith([admin, draft, noPicks, ...emptyYear]);
     const { result } = await executeOperation(
       yearReview.getYearReview,
       read.viewer,
@@ -144,7 +136,7 @@ describe("getYearReview", () => {
   });
 
   it("refuses a future year", async () => {
-    const { viewer } = viewerWith([admin]);
+    const { viewer } = viewerWith([]);
     const { result } = await executeOperation(
       yearReview.getYearReview,
       viewer,
@@ -157,7 +149,7 @@ describe("getYearReview", () => {
   });
 
   it("shows members nothing, and computes nothing, before it's published", async () => {
-    const { viewer, remaining } = viewerWith([member, draft, member, noPicks]);
+    const { viewer, remaining } = viewerWith([member, draft, noPicks]);
     const { result } = await executeOperation(
       yearReview.getYearReview,
       viewer,
@@ -180,7 +172,7 @@ describe("getYearReview", () => {
   });
 
   it("shows admins the whole draft, including awards without enough data", async () => {
-    const { viewer } = viewerWith([admin, draft, admin, noPicks, ...emptyYear]);
+    const { viewer } = viewerWith([admin, draft, noPicks, ...emptyYear]);
     const { result } = await executeOperation(
       yearReview.getYearReview,
       viewer,
@@ -201,13 +193,7 @@ describe("getYearReview", () => {
   });
 
   it("gives members no edit rights and no unready awards once published", async () => {
-    const { viewer } = viewerWith([
-      member,
-      published,
-      member,
-      noPicks,
-      ...emptyYear,
-    ]);
+    const { viewer } = viewerWith([member, published, noPicks, ...emptyYear]);
     const { result } = await executeOperation(
       yearReview.getYearReview,
       viewer,
@@ -234,7 +220,6 @@ describe("getYearReview", () => {
           award_settings: { "year-in-numbers": { hidden: true } },
         },
       },
-      member,
       noPicks,
       ...oneMeetingYear,
     ]);

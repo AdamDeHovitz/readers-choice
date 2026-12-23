@@ -1,7 +1,7 @@
 import "server-only";
 import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/rankings";
-import { requireMember } from "../authz";
+import { loadForMember, requireMember } from "../authz";
 import { implement } from "../operation";
 import * as rankings from "../rankings";
 
@@ -9,12 +9,10 @@ export const getMyRanking = implement(
   contract.getMyRanking,
   "Failed to load your ranking",
   async (ctx, { bookClubId, year: requested }) => {
-    await requireMember(ctx.db, bookClubId, ctx.userId);
-    const years = await rankings.getBookClubYears(ctx, bookClubId);
-    const year = years.find((y) => y === requested) ?? years[0] ?? null;
-    const books =
-      year === null ? [] : await rankings.getYearBooks(ctx, bookClubId, year);
-    return { year, years, books };
+    const { data } = await loadForMember(ctx, bookClubId, () =>
+      rankings.getMyRanking(ctx, bookClubId, requested)
+    );
+    return data;
   }
 );
 
@@ -48,19 +46,10 @@ export const getClubRanking = implement(
   contract.getClubRanking,
   "Failed to load the club's ranking",
   async (ctx, { bookClubId, year: requested }) => {
-    await requireMember(ctx.db, bookClubId, ctx.userId);
-    const years = await rankings.getYearsWithRankings(ctx, bookClubId);
-    const thisYear = new Date().getUTCFullYear();
-    const year =
-      years.find((y) => y === requested) ??
-      years.find((y) => y === thisYear) ??
-      years[0] ??
-      thisYear;
-    return {
-      year,
-      years,
-      ...(await rankings.getGlobalRankings(ctx, bookClubId, year)),
-    };
+    const { data } = await loadForMember(ctx, bookClubId, () =>
+      rankings.getClubRanking(ctx.db, bookClubId, requested)
+    );
+    return data;
   }
 );
 
@@ -68,14 +57,9 @@ export const getBookReaders = implement(
   contract.getBookReaders,
   "Failed to load rankings",
   async (ctx, { bookClubId, bookId, year }) => {
-    await requireMember(ctx.db, bookClubId, ctx.userId);
-    return {
-      readers: await rankings.getIndividualBookRankings(
-        ctx,
-        bookClubId,
-        bookId,
-        year
-      ),
-    };
+    const { data: readers } = await loadForMember(ctx, bookClubId, () =>
+      rankings.getIndividualBookRankings(ctx.db, bookClubId, bookId, year)
+    );
+    return { readers };
   }
 );
