@@ -29,15 +29,16 @@ export default async function MeetingPage({
     redirect("/login");
   }
 
-  const [meeting, libraries] = await Promise.all([
-    loadPageData(
-      getMeeting,
-      { meetingId: id },
-      { onRefused: () => redirect("/dashboard") }
-    ),
-    // Only shown while voting is open, but then the ballot needn't wait.
-    getMyLibraries(viewer),
-  ]);
+  // Only shown while voting is open, but started now so the ballot needn't
+  // wait. A failure matters only if they're shown, where they're awaited.
+  const myLibraries = getMyLibraries(viewer);
+  myLibraries.catch(() => {});
+
+  const meeting = await loadPageData(
+    getMeeting,
+    { meetingId: id },
+    { onRefused: () => redirect("/dashboard") }
+  );
 
   const { nominationDeadline, votingDeadline } = meeting;
 
@@ -45,6 +46,8 @@ export default async function MeetingPage({
   const phase = getMeetingPhase(meeting);
   const nominationsOpen = phase === "nominating";
   const votingOpen = phase === "voting";
+
+  const libraries = votingOpen ? await myLibraries : [];
 
   // Once voting closes, show results until an admin finalizes.
   const votingResults =

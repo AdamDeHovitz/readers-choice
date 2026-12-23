@@ -28,7 +28,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // Going back to a page visited in the last 30 seconds shows it at once.
     // Until then it can miss what other members just did; the reader's own
-    // changes always clear it (revalidatePath in app/_operations/).
+    // changes clear it, because their actions call revalidatePath.
     staleTimes: { dynamic: 30 },
   },
   images: {

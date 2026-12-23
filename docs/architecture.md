@@ -144,7 +144,7 @@ What a reader waits for is mostly trips to the database, one after another. The 
 - **Ask for everything at once.** Send queries together with `Promise.all`, or join in the `select()`. For data any member may see, `loadForMember` (`apps/web/server/authz.ts`) reads while it checks membership, and always refuses a non-member. Writes, and reads only admins may see, still check first.
 - **Never query per row.** The year in review once sent three queries per meeting.
 - **Share lookups.** Wrap a query that a layout and its page both need in React's `cache()`, and pass it `ctx.viewer`. This works on pages only, not for `/api/v1` or MCP.
-- **The budget.** `apps/web/test/query-budget.test.ts` runs every page and query operation on sample data and checks how many rounds of queries each one takes. It fails when a number changes, when more rows mean more queries, or when a new page or operation has no budget.
+- **The budget.** `apps/web/test/query-budget.test.ts` runs every page and query operation on sample data and checks how many rounds of queries each one takes. It fails when a number changes, when more rows mean more queries, or when a new page or operation has no budget. It finds async components in what a page returns, but not ones that only appear inside a non-async component.
 - **Browser cache.** A page visited in the last 30 seconds shows again without a request (`staleTimes` in `apps/web/next.config.ts`), so another member's change can take that long to appear. The reader's own changes clear it, as long as the write invalidates its keys.
 
 ## Tests

@@ -13,6 +13,7 @@ function meetingRow(votingDeadline: string) {
     is_finalized: false,
     nomination_deadline: null,
     voting_deadline: votingDeadline,
+    tally_rules: 1,
   };
 }
 
@@ -31,7 +32,6 @@ function results(
 ) {
   return [
     { data: meetingRow(votingDeadline) },
-    { data: { tally_rules: 1 } },
     { data: [option] },
     { data: [] },
     { data: [] },

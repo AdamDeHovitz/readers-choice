@@ -1,5 +1,6 @@
 import { globSync } from "node:fs";
 import path from "node:path";
+import { isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { operations } from "@/server/operations";
 import { executeOperation, type Operation } from "@/server/operation";
@@ -33,7 +34,7 @@ interface Budget {
 interface PageBudget {
   /** Opening the page from a tab: its layout is already on screen. */
   tab: Budget;
-  /** Loading the URL: the layout first, then the page. */
+  /** Loading the URL: the page and its layouts, which render in parallel. */
   load: Budget;
   /** Which stage the sample meetings are in; finalized by default. */
   phase?: SamplePhase;
@@ -56,31 +57,38 @@ const PAGES: Record<string, PageBudget | PageBudget[]> = {
   },
   "book-clubs/[id]/(club)/global-rankings/page.tsx": {
     tab: { rounds: 1, queries: 3 },
-    load: { rounds: 2, queries: 6 },
+    load: { rounds: 1, queries: 6 },
   },
   "book-clubs/[id]/(club)/members/page.tsx": {
     tab: { rounds: 2, queries: 5 },
-    load: { rounds: 3, queries: 6 },
-  },
-  "book-clubs/[id]/(club)/page.tsx": {
-    tab: { rounds: 2, queries: 5 },
     load: { rounds: 2, queries: 6 },
   },
+  "book-clubs/[id]/(club)/page.tsx": [
+    {
+      tab: { rounds: 2, queries: 5 },
+      load: { rounds: 2, queries: 6 },
+    },
+    {
+      visitor: true,
+      tab: { rounds: 2, queries: 3 },
+      load: { rounds: 2, queries: 4 },
+    },
+  ],
   "book-clubs/[id]/(club)/rankings/page.tsx": {
     tab: { rounds: 1, queries: 3 },
-    load: { rounds: 2, queries: 6 },
+    load: { rounds: 1, queries: 6 },
   },
   "book-clubs/[id]/(club)/schedule/page.tsx": {
     tab: { rounds: 1, queries: 4 },
-    load: { rounds: 2, queries: 5 },
+    load: { rounds: 1, queries: 5 },
   },
   "book-clubs/[id]/(club)/themes/page.tsx": {
     tab: { rounds: 1, queries: 2 },
-    load: { rounds: 2, queries: 5 },
+    load: { rounds: 1, queries: 5 },
   },
   "book-clubs/[id]/(club)/year-review/page.tsx": {
     tab: { rounds: 2, queries: 6 },
-    load: { rounds: 3, queries: 9 },
+    load: { rounds: 2, queries: 9 },
   },
   "book-clubs/[id]/(fullscreen)/year-review/present/page.tsx": {
     tab: { rounds: 2, queries: 6 },
@@ -95,22 +103,22 @@ const PAGES: Record<string, PageBudget | PageBudget[]> = {
     {
       phase: "nominating",
       tab: { rounds: 2, queries: 6 },
-      load: { rounds: 3, queries: 7 },
+      load: { rounds: 2, queries: 7 },
     },
     {
       phase: "voting",
       tab: { rounds: 2, queries: 6 },
-      load: { rounds: 3, queries: 7 },
+      load: { rounds: 2, queries: 7 },
     },
     {
       phase: "closed",
-      tab: { rounds: 4, queries: 12 },
-      load: { rounds: 5, queries: 13 },
+      tab: { rounds: 4, queries: 11 },
+      load: { rounds: 4, queries: 12 },
     },
     {
       phase: "finalized",
       tab: { rounds: 2, queries: 6 },
-      load: { rounds: 3, queries: 7 },
+      load: { rounds: 2, queries: 7 },
     },
   ],
 };
@@ -138,7 +146,7 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
   },
   "meetings.get": { input: { meetingId: MEETING }, rounds: 2, queries: 5 },
   "meetings.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 4 },
-  "meetings.results": { input: { meetingId: MEETING }, rounds: 2, queries: 7 },
+  "meetings.results": { input: { meetingId: MEETING }, rounds: 2, queries: 6 },
   "rankings.book": {
     input: { bookClubId: CLUB, bookId: BOOK, year: 2026 },
     rounds: 1,
@@ -159,6 +167,7 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
 const mocks = vi.hoisted(() => ({
   viewer: null as unknown,
   forget: [] as (() => void)[],
+  remember: true,
 }));
 
 vi.mock("@/auth", () => ({ auth: vi.fn(), signIn: vi.fn() }));
@@ -166,7 +175,8 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/server/viewer", () => ({ getViewer: async () => mocks.viewer }));
 
 // Outside a server render React's cache() does nothing. Give it the memory
-// it has on a page, so a lookup the layout and page share counts once.
+// it has on a page, so a lookup the layout and page share counts once. The
+// operations run without it, as they do for the mobile app.
 vi.mock("react", async (importOriginal) => {
   const cache = <A extends unknown[], R>(fn: (...args: A) => R) => {
     let calls: { args: A; result: R }[] = [];
@@ -177,7 +187,7 @@ vi.mock("react", async (importOriginal) => {
           call.args.length === args.length &&
           call.args.every((arg, i) => Object.is(arg, args[i]))
       );
-      if (seen) return seen.result;
+      if (seen && mocks.remember) return seen.result;
       const result = fn(...args);
       calls.push({ args, result });
       return result;
@@ -190,10 +200,13 @@ beforeEach(() => {
   // In season for the year in review.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-05T12:00:00Z"));
+  // Library lookups fail soft; keep them off the network.
+  vi.stubGlobal("fetch", () => Promise.reject(new Error("offline")));
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 type Scenario = Pick<PageBudget, "phase" | "visitor">;
@@ -236,8 +249,32 @@ async function expectBudget(
 const APP = path.resolve(__dirname, "../app");
 
 type Component = (props: object) => Promise<unknown>;
-const load = async (file: string): Promise<Component> =>
-  (await import(path.join(APP, file))).default;
+
+/** A page or layout, along with the async components in what it returns. */
+const load = async (file: string): Promise<Component> => {
+  const component: Component = (await import(path.join(APP, file))).default;
+  return async (props) => renderAsync(await component(props));
+};
+
+/**
+ * Run the async components in a tree, wherever they're passed: they query
+ * too. One that only appears inside a non-async component isn't found.
+ */
+async function renderAsync(node: unknown): Promise<void> {
+  if (Array.isArray(node)) {
+    await Promise.all(node.map(renderAsync));
+  } else if (isValidElement<object>(node)) {
+    const { type, props } = node;
+    const isAsync =
+      typeof type === "function" && type.constructor.name === "AsyncFunction";
+    await (isAsync
+      ? renderAsync(await (type as Component)(props))
+      : renderAsync(Object.values(props)));
+  } else if (node && Object.getPrototypeOf(node) === Object.prototype) {
+    // Elements passed in a record, like each ballot book's availability.
+    await renderAsync(Object.values(node));
+  }
+}
 
 const props = () => ({
   params: Promise.resolve({
@@ -261,7 +298,9 @@ describe("pages", () => {
   const cases = Object.entries(PAGES).flatMap(([file, budgets]) =>
     [budgets].flat().map((budget) => ({
       file,
-      name: [file, budget.phase].filter(Boolean).join(", "),
+      name: [file, budget.phase, budget.visitor && "visitor"]
+        .filter(Boolean)
+        .join(", "),
       ...budget,
     }))
   );
@@ -274,9 +313,7 @@ describe("pages", () => {
     await expectBudget(
       full,
       async () => {
-        // React renders a page only once its layouts have finished.
-        for (const layout of layouts) await layout(props());
-        await page(props());
+        await Promise.all([...layouts, page].map((part) => part(props())));
       },
       { phase, visitor }
     );
@@ -292,6 +329,13 @@ function layoutsAbove(page: string): string[] {
 }
 
 describe("query operations", () => {
+  beforeEach(() => {
+    mocks.remember = false;
+  });
+  afterEach(() => {
+    mocks.remember = true;
+  });
+
   const queries = Object.values(operations)
     .flatMap((domain) => Object.values(domain) as Operation[])
     .filter((op) => op.contract.kind === "query");
