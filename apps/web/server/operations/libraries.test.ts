@@ -55,33 +55,24 @@ describe("searchLibraries", () => {
   });
 });
 
-describe("saveMyLibraries", () => {
-  const save = (
-    viewer: ReturnType<typeof viewerWith>["viewer"],
-    ...libraryKeys: string[]
-  ) =>
-    executeOperation(libraries.saveMyLibraries, viewer, { keys: libraryKeys });
+describe("addLibrary and removeLibrary", () => {
+  const add = (viewer: ReturnType<typeof viewerWith>["viewer"], key: string) =>
+    executeOperation(libraries.addLibrary, viewer, { key });
 
-  it("refuses keys that aren't libraries', and too many", async () => {
+  it("refuses a key that isn't a library's before asking OverDrive", async () => {
+    const fetch = overdrive(() => Response.json({}));
     const { viewer, calls } = viewerWith([]);
-    expect((await save(viewer, "../etc")).result).toMatchObject({
+    expect((await add(viewer, "../etc")).result).toMatchObject({
       error: "Please choose libraries from the search results.",
     });
-    expect((await save(viewer, ..."abcdef")).result).toMatchObject({
-      error: "You can add up to 5 libraries.",
-    });
     expect(calls).toHaveLength(0);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("saves OverDrive's name for a new library, once each", async () => {
+  it("keeps the others, and saves OverDrive's name for the new one", async () => {
     overdrive(() => Response.json({ name: "Brooklyn Public", status: "Live" }));
     const { viewer, calls } = viewerWith([saved, {}]);
-    const { result, invalidated } = await save(
-      viewer,
-      "nypl",
-      "brooklyn",
-      "nypl"
-    );
+    const { result, invalidated } = await add(viewer, "brooklyn");
     expect(result).toMatchObject({ success: true });
     expect(calls[1][0]).toContain(
       JSON.stringify([
@@ -92,13 +83,35 @@ describe("saveMyLibraries", () => {
     expect(invalidated).toEqual([keys.myLibraries()]);
   });
 
-  it("changes nothing if a library isn't on Libby", async () => {
+  it("changes nothing for one already there, one too many, or one that isn't on Libby", async () => {
     overdrive(() => new Response(null, { status: 404 }));
-    const { viewer, calls } = viewerWith([saved]);
-    expect((await save(viewer, "nowhere")).result).toMatchObject({
-      error: "One of those libraries isn't available on Libby.",
+    const again = viewerWith([saved]);
+    expect((await add(again.viewer, "nypl")).result.success).toBe(true);
+    expect(again.calls).toHaveLength(1);
+
+    const five = [..."abcde"].map((key) => ({ library_key: key, name: key }));
+    const full = viewerWith([{ data: five }]);
+    expect((await add(full.viewer, "f")).result).toMatchObject({
+      error: "You can add up to 5 libraries.",
     });
-    expect(calls).toHaveLength(1);
+    expect(full.calls).toHaveLength(1);
+
+    const unknown = viewerWith([saved]);
+    expect((await add(unknown.viewer, "nowhere")).result).toMatchObject({
+      error: "That library isn't available on Libby.",
+    });
+    expect(unknown.calls).toHaveLength(1);
+  });
+
+  it("removes one without needing OverDrive", async () => {
+    const fetch = overdrive(() => Response.json({}));
+    const { viewer, calls } = viewerWith([saved, {}]);
+    const { result } = await executeOperation(libraries.removeLibrary, viewer, {
+      key: "nypl",
+    });
+    expect(result).toMatchObject({ success: true });
+    expect(calls[1][0]).toContain('"p_libraries":[]');
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
 
@@ -125,7 +138,7 @@ describe("getMeetingAvailability", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("links to the catalog when OverDrive is down", async () => {
+  it("says so, and links to the catalog, when OverDrive is down", async () => {
     overdrive(() => {
       throw new Error("down");
     });
@@ -134,6 +147,7 @@ describe("getMeetingAvailability", () => {
       { data: { is_admin: false } },
       saved,
       { data: [{ id: OPTION, books: { title: "Dune", author: "Herbert" } }] },
+      { data: true },
     ]);
     const { result } = await executeOperation(
       libraries.getMeetingAvailability,
@@ -149,6 +163,7 @@ describe("getMeetingAvailability", () => {
             libraries: [
               {
                 library: { key: "nypl", name: "New York Public" },
+                checked: false,
                 formats: [],
                 searchUrl:
                   "https://nypl.overdrive.com/search?query=Dune%20Herbert",

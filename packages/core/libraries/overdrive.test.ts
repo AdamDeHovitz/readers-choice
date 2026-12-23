@@ -228,6 +228,7 @@ describe("summarizeAvailability", () => {
     formats: LibraryAvailability["formats"]
   ): LibraryAvailability => ({
     library: { key: name.toLowerCase(), name },
+    checked: true,
     formats,
     searchUrl: "",
   });
@@ -308,5 +309,15 @@ describe("summarizeAvailability", () => {
     ).toEqual({ kind: "waitlist", format: "audiobook", libraryName: "NYPL" });
     expect(summarizeAvailability([at("NYPL", [])])).toEqual({ kind: "none" });
     expect(summarizeAvailability([])).toEqual({ kind: "none" });
+  });
+
+  it("doesn't call a book missing when a library didn't answer", () => {
+    const down = { ...at("Brooklyn", []), checked: false };
+    expect(summarizeAvailability([at("NYPL", []), down])).toEqual({
+      kind: "unknown",
+    });
+    expect(
+      summarizeAvailability([down, at("NYPL", [fmt("ebook", "available")])])
+    ).toMatchObject({ kind: "available" });
   });
 });

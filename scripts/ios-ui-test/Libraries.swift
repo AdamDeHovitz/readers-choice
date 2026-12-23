@@ -99,6 +99,9 @@ final class Libraries: AppTestCase {
     tap("Add to Apple Calendar")
     let calendar = XCUIApplication(bundleIdentifier: "com.apple.mobilecal")
     XCTAssertTrue(calendar.wait(for: .runningForeground, timeout: 15), "Calendar didn't open")
+    // Calendar's own welcome screen covers the offer the first time.
+    let welcome = calendar.buttons["Continue"]
+    if welcome.waitForExistence(timeout: 5) { welcome.tap() }
     sleep(3)
     shot("apple-calendar")
   }

@@ -1,10 +1,12 @@
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import { AccessibilityInfo, StyleSheet, View } from "react-native";
 import {
+  addLibrary,
   getMyLibraries,
-  saveMyLibraries,
+  removeLibrary,
   searchLibraries,
 } from "@readers-choice/contract/libraries";
+import type { OutputOf } from "@readers-choice/contract/operation";
 import {
   MAX_LIBRARIES,
   type Library,
@@ -22,25 +24,47 @@ import { TextField } from "@/components/text-field";
 import { useDebounced } from "@/lib/use-debounced";
 import { space } from "@/theme";
 
+/** The rows change without a word otherwise. */
+const announce = (message: string) =>
+  AccessibilityInfo.announceForAccessibility(message);
+
 /** Shorter searches match too much to be useful. */
 const MIN_LENGTH = 2;
 
+type Mine = OutputOf<typeof getMyLibraries>;
+
 /** The libraries the member borrows from. Every change saves itself. */
-export function LibraryPicker() {
+export function LibraryPicker({ behindTabs }: { behindTabs?: boolean }) {
   const mine = useOperationQuery(getMyLibraries, {});
-  const save = useOperationMutation(saveMyLibraries);
   const libraries = mine.data?.libraries;
-  const saveKeys = (next: readonly Library[]) =>
-    save.mutate({ keys: next.map((library) => library.key) });
+  // Names for the libraries being added, to show before the server answers.
+  const names = useRef(new Map<string, string>());
+  const cached = { query: getMyLibraries, queryInput: {}, serial: true };
+  const add = useOperationMutation(addLibrary, {
+    ...cached,
+    update: (data: Mine, { key }) => ({
+      libraries: [
+        ...data.libraries.filter((library) => library.key !== key),
+        { key, name: names.current.get(key) ?? key },
+      ],
+    }),
+  });
+  const remove = useOperationMutation(removeLibrary, {
+    ...cached,
+    update: (data: Mine, { key }) => ({
+      libraries: data.libraries.filter((library) => library.key !== key),
+    }),
+  });
 
   return (
-    <FormScreen>
+    <FormScreen behindTabs={behindTabs}>
       <Text muted>
         While you vote, each book shows how long the wait is on Libby at your
         libraries. No library card needed.
       </Text>
       <QueryStatus query={mine} loading="Loading your libraries…" />
-      {save.isError && <Alert message={save.error.message} />}
+      {add.isError && <Alert message={add.error.message} />}
+      {remove.isError && <Alert message={remove.error.message} />}
       {libraries && (
         <>
           <Section title="Your libraries">
@@ -52,10 +76,10 @@ export function LibraryPicker() {
                     name={library.name}
                     icon="remove-circle-outline"
                     label={`Remove ${library.name}`}
-                    disabled={save.isPending}
-                    onPress={() =>
-                      saveKeys(libraries.filter((l) => l.key !== library.key))
-                    }
+                    onPress={() => {
+                      remove.mutate({ key: library.key });
+                      announce(`${library.name} removed`);
+                    }}
                   />
                 ))}
               </RowGroup>
@@ -69,8 +93,11 @@ export function LibraryPicker() {
           {libraries.length < MAX_LIBRARIES ? (
             <AddLibrary
               added={libraries}
-              saving={save.isPending}
-              onAdd={(library) => saveKeys([...libraries, library])}
+              onAdd={({ key, name }) => {
+                names.current.set(key, name);
+                add.mutate({ key });
+                announce(`${name} added`);
+              }}
             />
           ) : (
             <Text variant="caption" muted>
@@ -87,11 +114,9 @@ export function LibraryPicker() {
 /** Search Libby's directory (libraries.search). */
 function AddLibrary({
   added,
-  saving,
   onAdd,
 }: {
   added: readonly Library[];
-  saving: boolean;
   onAdd: (library: Library) => void;
 }) {
   const [text, setText] = useState("");
@@ -140,7 +165,7 @@ function AddLibrary({
                   .join(" · ")}
                 icon={has ? "checkmark-circle" : "add-circle"}
                 label={has ? `${library.name}, added` : `Add ${library.name}`}
-                disabled={has || saving}
+                disabled={has}
                 onPress={() => onAdd(library)}
               />
             );
@@ -156,7 +181,7 @@ function LibraryRow({
   detail,
   icon,
   label,
-  disabled,
+  disabled = false,
   onPress,
 }: {
   name: string;
@@ -164,7 +189,7 @@ function LibraryRow({
   /** The button at the end of the row. */
   icon: "add-circle" | "checkmark-circle" | "remove-circle-outline";
   label: string;
-  disabled: boolean;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   return (

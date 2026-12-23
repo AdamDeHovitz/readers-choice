@@ -1039,6 +1039,26 @@
       }
     },
     {
+      "name": "libraries.add",
+      "kind": "mutation",
+      "description": "Add a library to the end of the user's list, by its key from libraries.search. They can have up to 5.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
       "name": "libraries.meetingAvailability",
       "kind": "query",
       "description": "See how long the wait is on Libby, at each of the user's libraries, for every book nominated for a meeting. Members only.",
@@ -1095,6 +1115,9 @@
                         ],
                         "additionalProperties": false
                       },
+                      "checked": {
+                        "type": "boolean"
+                      },
                       "formats": {
                         "type": "array",
                         "items": {
@@ -1145,6 +1168,7 @@
                     },
                     "required": [
                       "library",
+                      "checked",
                       "formats",
                       "searchUrl"
                     ],
@@ -1210,22 +1234,19 @@
       }
     },
     {
-      "name": "libraries.save",
+      "name": "libraries.remove",
       "kind": "mutation",
-      "description": "Replace the user's libraries with these keys from libraries.search, in order. Up to 5; an empty list removes them all.",
+      "description": "Take a library off the user's list, by its key.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
-          "keys": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "key": {
+            "type": "string"
           }
         },
         "required": [
-          "keys"
+          "key"
         ]
       },
       "output": {

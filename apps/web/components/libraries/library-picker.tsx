@@ -1,7 +1,11 @@
 "use client";
 
 import { useId, useState } from "react";
-import { saveMyLibraries, searchLibraries } from "@/app/actions/libraries";
+import {
+  addLibrary,
+  removeLibrary,
+  searchLibraries,
+} from "@/app/actions/libraries";
 import { useAction } from "@/hooks/use-action";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
 import type { ActionResult } from "@readers-choice/contract/result";
@@ -33,28 +37,39 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
   const [libraries, setLibraries] = useState(initialLibraries);
   const [query, setQuery] = useState("");
   const found = useDebouncedSearch(query, search);
-  const saveLibraries = useAction(saveMyLibraries);
-  const saving = saveLibraries.pending;
+  const adding = useAction(addLibrary);
+  const removing = useAction(removeLibrary);
+  const saving = adding.pending || removing.pending;
   const searching = found.searching;
-  const error = saveLibraries.error ?? found.error;
+  const error = adding.error ?? removing.error ?? found.error;
 
   const trimmed = query.trim();
   const full = libraries.length >= MAX_LIBRARIES;
 
   /** Show the new list immediately; restore the old one if saving fails. */
-  async function save(next: Library[]) {
+  async function change(
+    next: Library[],
+    save: () => Promise<ActionResult<void>>
+  ) {
     const previous = libraries;
     setLibraries(next);
-    const result = await saveLibraries.run({
-      keys: next.map((library) => library.key),
-    });
+    const result = await save();
     if (!result.success) setLibraries(previous);
   }
 
-  function add(library: LibrarySearchResult) {
-    if (full || libraries.some((saved) => saved.key === library.key)) return;
-    save([...libraries, { key: library.key, name: library.name }]);
+  function add({ key, name }: LibrarySearchResult) {
+    if (full || libraries.some((saved) => saved.key === key)) return;
+    removing.reset();
+    void change([...libraries, { key, name }], () => adding.run({ key }));
     setQuery("");
+  }
+
+  function remove({ key }: Library) {
+    adding.reset();
+    void change(
+      libraries.filter((saved) => saved.key !== key),
+      () => removing.run({ key })
+    );
   }
 
   const visibleResults = found.results;
@@ -84,9 +99,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() =>
-                    save(libraries.filter((saved) => saved.key !== library.key))
-                  }
+                  onClick={() => remove(library)}
                   disabled={saving}
                   aria-label={`Remove ${library.name}`}
                   className="text-dark-500 hover:text-rust-600 h-8 px-2"
@@ -121,6 +134,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
             <Input
               id={inputId}
               type="search"
+              maxLength={100}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Library name, city, or ZIP code"

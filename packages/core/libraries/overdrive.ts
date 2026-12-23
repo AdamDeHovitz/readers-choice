@@ -45,6 +45,8 @@ export interface FormatAvailability {
 
 export interface LibraryAvailability {
   library: Library;
+  /** False if OverDrive didn't answer, so `formats` says nothing. */
+  checked: boolean;
   formats: FormatAvailability[];
   /** Catalog search for this book, shown when no edition matched. */
   searchUrl: string;
@@ -147,10 +149,12 @@ export function parseAvailability(
 ): LibraryAvailability {
   const result: LibraryAvailability = {
     library,
+    checked: false,
     formats: [],
     searchUrl: librarySearchUrl(library, title, author),
   };
   if (!isRecord(payload) || !Array.isArray(payload.items)) return result;
+  result.checked = true;
 
   const best = new Map<Format, FormatAvailability>();
   for (const item of payload.items as unknown[]) {
@@ -343,7 +347,10 @@ export type AvailabilitySummary =
   | { kind: "available"; format: Format; libraryName: string }
   | { kind: "wait"; format: Format; libraryName: string; days: number }
   | { kind: "waitlist"; format: Format; libraryName: string }
-  | { kind: "none" };
+  /** No library has it. */
+  | { kind: "none" }
+  /** None found, but a library didn't answer. */
+  | { kind: "unknown" };
 
 /**
  * Picks the quickest way to get the book: available now beats the shortest
@@ -370,7 +377,9 @@ export function summarizeAvailability(
       }
     }
   }
-  if (!best) return { kind: "none" };
+  if (!best) {
+    return { kind: results.every((r) => r.checked) ? "none" : "unknown" };
+  }
 
   const { value, libraryName } = best;
   if (value.status === "available") {
@@ -390,11 +399,14 @@ export function summarizeAvailability(
 /** The quickest way to read a book, in words: "Wait ~3 weeks", "Ebook at NYPL". */
 export function summaryText(summary: AvailabilitySummary): {
   headline: string;
-  /** Where; null when no library has it. */
+  /** Where; null when no library is known to have it. */
   detail: string | null;
 } {
   if (summary.kind === "none") {
     return { headline: "Not found on Libby", detail: null };
+  }
+  if (summary.kind === "unknown") {
+    return { headline: "Couldn't check Libby", detail: null };
   }
   const detail = `${FORMAT_LABEL[summary.format]} at ${summary.libraryName}`;
   switch (summary.kind) {

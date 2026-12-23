@@ -13,7 +13,9 @@ import { QueryStatus } from "@/components/query-status";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { Text } from "@/components/text";
+import { useLargeText } from "@/lib/use-large-text";
 import { colors, space } from "@/theme";
+import { FORMAT_ICON } from "./availability-line";
 import { useAvailability } from "./use-availability";
 
 /** Where to borrow a nominated book, library by library. Links open Libby. */
@@ -24,8 +26,10 @@ export function BookAvailability({
   meetingId: string;
   bookOptionId: string;
 }) {
-  const { hasLibraries, lookup, at } = useAvailability(meetingId);
-  if (hasLibraries === undefined) return null;
+  const { mine, hasLibraries, lookup, at } = useAvailability(meetingId);
+  if (hasLibraries === undefined) {
+    return <QueryStatus query={mine} loading="Loading your libraries…" />;
+  }
   if (!hasLibraries) return <ChooseLibraries />;
   return (
     <Section
@@ -72,7 +76,7 @@ function AtLibrary({ result }: { result: LibraryAvailability }) {
           ))
         ) : (
           <ActionRow
-            label="Not found. Search the catalog"
+            label={`${result.checked ? "Not found." : "Couldn't check."} Search the catalog`}
             external
             onPress={() => void Linking.openURL(result.searchUrl)}
           />
@@ -89,6 +93,7 @@ function FormatRow({
   format: FormatAvailability;
   libraryName: string;
 }) {
+  const largeText = useLargeText();
   const available = format.status === "available";
   const status = describeAvailability(format);
   const label = FORMAT_LABEL[format.format];
@@ -99,15 +104,14 @@ function FormatRow({
       onPress={() => void Linking.openURL(format.url)}
       style={({ pressed }) => [styles.format, pressed && styles.pressed]}
     >
-      <Icon
-        name={format.format === "ebook" ? "book-outline" : "headset-outline"}
-        color={colors.mutedForeground}
-      />
-      <Text style={styles.label}>{label}</Text>
-      <Badge
-        label={status[0].toUpperCase() + status.slice(1)}
-        variant={available ? "active" : "default"}
-      />
+      <Icon name={FORMAT_ICON[format.format]} color={colors.mutedForeground} />
+      <View style={[styles.status, largeText && styles.stacked]}>
+        <Text style={!largeText && styles.label}>{label}</Text>
+        <Badge
+          label={status[0].toUpperCase() + status.slice(1)}
+          variant={available ? "active" : "default"}
+        />
+      </View>
       <Icon name="open-outline" size={18} color={colors.mutedForeground} />
     </Pressable>
   );
@@ -121,7 +125,10 @@ const styles = StyleSheet.create({
     gap: space[3],
     minHeight: 48,
     paddingHorizontal: space[4],
+    paddingVertical: space[2],
   },
+  status: { flex: 1, flexDirection: "row", alignItems: "center" },
+  stacked: { flexDirection: "column", alignItems: "flex-start" },
   pressed: { backgroundColor: colors.muted },
   label: { flex: 1 },
 });

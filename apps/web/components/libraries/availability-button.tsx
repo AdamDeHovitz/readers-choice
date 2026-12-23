@@ -61,11 +61,11 @@ export function AvailabilityButton({
 
   const { headline, detail } = buttonText(summary, configured);
   const Icon =
-    configured && summary.kind !== "none"
+    configured && "format" in summary
       ? FORMAT_ICON[summary.format]
       : LibraryIcon;
   const tone =
-    !configured || summary.kind === "none"
+    !configured || !("format" in summary)
       ? "border-dark-900/15 bg-card text-dark-700 hover:bg-cream-50"
       : summary.kind === "available"
         ? "border-sage-700/50 bg-sage-200 text-dark-900 hover:bg-sage-300"
@@ -181,7 +181,10 @@ function LibraryResult({ result }: { result: LibraryAvailability }) {
           className="border-dark-900/15 font-inria text-dark-600 hover:bg-cream-50 bg-card flex items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 text-sm"
         >
           <SearchIcon className="text-dark-500 size-4 shrink-0" aria-hidden />
-          <span className="flex-1">Not found. Search the catalog</span>
+          <span className="flex-1">
+            {result.checked ? "Not found." : "Couldn't check."} Search the
+            catalog
+          </span>
           <ArrowUpRightIcon className="text-dark-500 size-4" aria-hidden />
         </a>
       )}

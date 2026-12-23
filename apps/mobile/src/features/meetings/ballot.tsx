@@ -75,7 +75,11 @@ export function Ballot({ meeting }: { meeting: Meeting }) {
       {method === "approval" ? (
         <ApprovalBallot meeting={meeting} lineFor={availability.line} />
       ) : (
-        <RankedBallot meeting={meeting} lineFor={availability.line} />
+        <RankedBallot
+          meeting={meeting}
+          lineFor={availability.line}
+          hasLibraries={!!availability.hasLibraries}
+        />
       )}
       {availability.hasLibraries === false && <ChooseLibraries />}
     </View>
@@ -189,7 +193,11 @@ function VoteButton({
 }
 
 /** Put the books you'd read in order, best first. */
-function RankedBallot({ meeting, lineFor }: BallotProps) {
+function RankedBallot({
+  meeting,
+  lineFor,
+  hasLibraries,
+}: BallotProps & { hasLibraries: boolean }) {
   const save = useOperationMutation(saveRanking, {
     query: getMeeting,
     queryInput: { meetingId: meeting.id },
@@ -219,7 +227,7 @@ function RankedBallot({ meeting, lineFor }: BallotProps) {
       <RankBooks
         ranked={ranked}
         others={unranked}
-        tall={ranked.some(({ id }) => lineFor(id))}
+        tall={hasLibraries}
         othersTitle="Not on your ballot"
         titleOf={(nomination) => nomination.book.title}
         removeLabel={(title) => `Take ${title} off your ranking`}

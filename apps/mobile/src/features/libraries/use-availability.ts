@@ -30,23 +30,24 @@ export function useAvailability(meetingId: string) {
           ?.libraries
       : undefined;
   return {
+    mine,
     /** Undefined until it's known. */
     hasLibraries,
     lookup,
     /** For a ballot row; null when there's nothing to say. */
     line: (bookOptionId: string): Availability | null => {
+      if (!hasLibraries) return null;
       const results = at(bookOptionId);
       if (results) {
         const summary = summarizeAvailability(results);
-        const { headline, detail } = summaryText(summary);
         return {
-          text: detail ? `${headline} · ${detail}` : headline,
+          ...summaryText(summary),
+          format: "format" in summary ? summary.format : undefined,
           available: summary.kind === "available",
         };
       }
-      return hasLibraries && lookup.isLoading
-        ? { text: "Checking your libraries…", available: false }
-        : null;
+      if (lookup.isLoading) return { headline: "Checking Libby…" };
+      return lookup.isError ? { headline: "Couldn't check Libby" } : null;
     },
     at,
   };

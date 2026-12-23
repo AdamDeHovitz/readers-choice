@@ -32,9 +32,11 @@ export function SubscribeCalendar({ bookClubId }: { bookClubId: string }) {
     mutate({ bookClubId });
   }, [mutate, bookClubId]);
 
-  const token = (reset.data ?? feed.data)?.token;
+  // A reset that failed may still have replaced the link, so handleReset asks
+  // for the current one again: never offer one that might be dead.
+  const settled = !feed.isPending && !reset.isPending;
+  const token = settled ? (reset.data ?? feed.data)?.token : undefined;
   const url = token && calendarFeedUrl(API_URL, token);
-  const inactive = !url || reset.isPending;
 
   async function subscribe() {
     if (!url) return;
@@ -53,7 +55,8 @@ export function SubscribeCalendar({ bookClubId }: { bookClubId: string }) {
         "Calendars using the current link stop updating, and you'll need to subscribe again.",
       confirmLabel: "Reset link",
     });
-    if (sure) reset.mutate({ bookClubId });
+    if (!sure) return;
+    reset.mutate({ bookClubId }, { onError: () => mutate({ bookClubId }) });
   }
 
   return (
@@ -74,19 +77,20 @@ export function SubscribeCalendar({ bookClubId }: { bookClubId: string }) {
         <Button
           title="Add to Apple Calendar"
           icon="calendar-outline"
-          disabled={inactive}
+          pending={!settled}
+          disabled={!url}
           onPress={() => void subscribe()}
         />
       </Section>
       <Section
         title="Google or Outlook"
-        description="Google Calendar only adds calendars on a computer. Send yourself the link, then in Google Calendar choose Other calendars, then From URL."
+        description="Google Calendar only adds calendars on a computer. Send yourself the link, then choose Other calendars, From URL. In Outlook, choose Add calendar, Subscribe from web."
       >
         <Button
           title="Share link"
           icon="share-outline"
           variant="secondary"
-          disabled={inactive}
+          disabled={!url}
           onPress={() => {
             if (!url) return;
             void Share.share(
@@ -105,7 +109,6 @@ export function SubscribeCalendar({ bookClubId }: { bookClubId: string }) {
           <ActionRow
             label="Reset my calendar link"
             destructive
-            disabled={reset.isPending}
             onPress={() => void handleReset()}
           />
         </RowGroup>

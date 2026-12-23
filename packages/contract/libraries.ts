@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { MAX_LIBRARIES } from "@readers-choice/core/libraries/overdrive";
+import {
+  isLibraryKey,
+  MAX_LIBRARIES,
+} from "@readers-choice/core/libraries/overdrive";
 import { keys } from "./keys";
 import { defineContract } from "./operation";
 import { rowId } from "./schemas";
@@ -25,7 +28,12 @@ export const searchLibraries = defineContract({
   kind: "query",
   description:
     "Search the libraries that lend on Libby by name, city or ZIP code. Returns up to ten. Pass a result's key to libraries.save.",
-  input: z.object({ query: z.string().trim().max(100) }),
+  input: z.object({
+    query: z
+      .string()
+      .trim()
+      .max(100, "Search for a library name, city or ZIP code."),
+  }),
   output: z.object({
     libraries: z.array(
       library.extend({
@@ -38,11 +46,23 @@ export const searchLibraries = defineContract({
   }),
 });
 
-export const saveMyLibraries = defineContract({
-  name: "libraries.save",
+const libraryKey = z.string().refine(isLibraryKey, {
+  message: "Please choose libraries from the search results.",
+});
+
+export const addLibrary = defineContract({
+  name: "libraries.add",
   kind: "mutation",
-  description: `Replace the user's libraries with these keys from libraries.search, in order. Up to ${MAX_LIBRARIES}; an empty list removes them all.`,
-  input: z.object({ keys: z.array(z.string()) }),
+  description: `Add a library to the end of the user's list, by its key from libraries.search. They can have up to ${MAX_LIBRARIES}.`,
+  input: z.object({ key: libraryKey }),
+  output: z.void(),
+});
+
+export const removeLibrary = defineContract({
+  name: "libraries.remove",
+  kind: "mutation",
+  description: "Take a library off the user's list, by its key.",
+  input: z.object({ key: libraryKey }),
   output: z.void(),
 });
 
@@ -60,6 +80,8 @@ export const getMeetingAvailability = defineContract({
         libraries: z.array(
           z.object({
             library,
+            /** False if the library couldn't be reached, so `formats` says nothing. */
+            checked: z.boolean(),
             /** Editions to borrow; empty if the library has none. */
             formats: z.array(
               z.object({

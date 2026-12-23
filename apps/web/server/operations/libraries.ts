@@ -3,7 +3,7 @@ import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/libraries";
 import {
   getBookAvailability,
-  isLibraryKey,
+  lookupLibrary,
   MAX_LIBRARIES,
   searchLibraryDirectory,
 } from "@readers-choice/core/libraries/overdrive";
@@ -17,6 +17,13 @@ import { consumeRateLimit, type RateLimitRule } from "../rate-limit";
 // Each search proxies a request to Libby's directory; keep that polite.
 const SEARCH_LIMIT: RateLimitRule = {
   scope: "library-search:user",
+  limit: 30,
+  windowSeconds: 60,
+};
+
+// Each check is a request per book and library. Opening a meeting makes one.
+const AVAILABILITY_LIMIT: RateLimitRule = {
+  scope: "library-availability:user",
   limit: 30,
   windowSeconds: 60,
 };
@@ -39,22 +46,34 @@ export const searchLibraries = implement(
   }
 );
 
-export const saveMyLibraries = implement(
-  contract.saveMyLibraries,
-  "Couldn't save your libraries. Please try again.",
-  async (ctx, input) => {
-    if (!input.keys.every(isLibraryKey)) {
-      throw new UserError("Please choose libraries from the search results.");
-    }
-    const unique = [...new Set(input.keys)];
-    if (unique.length > MAX_LIBRARIES) {
+export const addLibrary = implement(
+  contract.addLibrary,
+  "Couldn't add the library. Please try again.",
+  async (ctx, { key }) => {
+    const mine = await libraries.getMyLibraries(ctx.viewer);
+    if (mine.some((library) => library.key === key)) return;
+    if (mine.length >= MAX_LIBRARIES) {
       throw new UserError(`You can add up to ${MAX_LIBRARIES} libraries.`);
     }
-    const resolved = await libraries.resolveLibraries(ctx.viewer, unique);
-    if (!resolved) {
-      throw new UserError("One of those libraries isn't available on Libby.");
+    // OverDrive's name for it, never one from the client.
+    const library = await lookupLibrary(key);
+    if (!library) {
+      throw new UserError("That library isn't available on Libby.");
     }
-    await libraries.setMyLibraries(ctx.viewer, resolved);
+    await libraries.setMyLibraries(ctx.viewer, [...mine, library]);
+    ctx.invalidate(keys.myLibraries());
+  }
+);
+
+export const removeLibrary = implement(
+  contract.removeLibrary,
+  "Couldn't remove the library. Please try again.",
+  async (ctx, { key }) => {
+    const mine = await libraries.getMyLibraries(ctx.viewer);
+    await libraries.setMyLibraries(
+      ctx.viewer,
+      mine.filter((library) => library.key !== key)
+    );
     ctx.invalidate(keys.myLibraries());
   }
 );
@@ -66,10 +85,14 @@ export const getMeetingAvailability = implement(
   async ({ db, userId, viewer }, { meetingId }) => {
     const { bookClubId } = await getMeetingContext(db, meetingId);
     await requireMember(db, bookClubId, userId);
-    const [mine, books] = await Promise.all([
+    const [mine, books, allowed] = await Promise.all([
       libraries.getMyLibraries(viewer),
       getNominatedBooks(db, meetingId),
+      consumeRateLimit(db, AVAILABILITY_LIMIT, userId),
     ]);
+    if (!allowed) {
+      throw new UserError("Too many library checks. Try again in a minute.");
+    }
     return {
       books: await Promise.all(
         books.map(async ({ bookOptionId, title, author }) => ({

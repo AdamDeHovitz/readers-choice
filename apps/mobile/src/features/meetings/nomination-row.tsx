@@ -41,7 +41,8 @@ export function NominationRow({
         accessibilityLabel={[
           `${book.title} by ${book.author}`,
           detail,
-          availability?.text,
+          availability?.headline,
+          availability?.detail,
         ]
           .filter(Boolean)
           .join(", ")}
