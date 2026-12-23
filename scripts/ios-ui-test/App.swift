@@ -37,6 +37,15 @@ class AppTestCase: XCTestCase {
     start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
   }
 
+  /// Swipe a sheet away. The first swipes may only scroll it, or halve it.
+  func closeSheet(showing label: String) {
+    for _ in 0..<5 where element(label).exists {
+      app.swipeDown(velocity: .fast)
+      sleep(1)
+    }
+    XCTAssertFalse(element(label).exists, "The sheet with \"\(label)\" is still open")
+  }
+
   /// Type into a field once it has focus; earlier keystrokes get lost.
   func type(_ text: String, into field: XCUIElement) {
     wait(field, "hittable == true", "\(field) is covered")

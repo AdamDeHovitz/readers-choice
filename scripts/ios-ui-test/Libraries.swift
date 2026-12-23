@@ -47,8 +47,7 @@ final class Libraries: AppTestCase {
     shot("picker-over-sheet")
     app.navigationBars.buttons["Done"].tap()
     expect("At your libraries")
-    app.swipeDown(velocity: .fast)
-    app.swipeDown(velocity: .fast)
+    closeSheet(showing: "At your libraries")
 
     // Ranked rows have a fixed height, with room for the line.
     tap("Rank them")
