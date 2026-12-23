@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  MAX_PASSWORD_BYTES,
+  MIN_PASSWORD_LENGTH,
+  utf8Length,
+} from "@readers-choice/core/credentials";
 
 /**
  * Mobile sign-in (#75). Not operations: these run before there's a viewer,
@@ -19,6 +24,30 @@ export const passwordSignIn = z.object({
   deviceName,
 });
 
+/**
+ * A new account with a password. The website's form posts the same fields to
+ * /api/auth/register; the app's endpoint also signs the new member in.
+ */
+export const register = z.object({
+  name: z.string("Name is required").trim().min(1, "Name is required"),
+  // There's no password reset or email change, so a typo here locks them out.
+  email: z
+    .string("Email is required")
+    .trim()
+    .min(1, "Email is required")
+    .pipe(z.email("Enter a full email address, like you@example.com")),
+  password: z
+    .string("Password is required")
+    .min(
+      MIN_PASSWORD_LENGTH,
+      `Password must be at least ${MIN_PASSWORD_LENGTH} characters`
+    )
+    .refine((password) => utf8Length(password) <= MAX_PASSWORD_BYTES, {
+      error: "Password is too long",
+    }),
+  deviceName,
+});
+
 /** An ID token from native Google Sign-In. */
 export const googleSignIn = z.object({
   idToken: z.string().min(1),
@@ -30,6 +59,7 @@ export const refreshSession = z.object({ refreshToken: z.string().min(1) });
 export const signOut = z.object({ refreshToken: z.string().min(1) });
 
 export type PasswordSignIn = z.input<typeof passwordSignIn>;
+export type Register = z.input<typeof register>;
 export type GoogleSignIn = z.input<typeof googleSignIn>;
 export type RefreshSession = z.input<typeof refreshSession>;
 export type SignOut = z.input<typeof signOut>;
@@ -47,6 +77,7 @@ export interface Session {
 /** Paths, relative to the site origin. */
 export const authPaths = {
   password: "/api/v1/auth/password",
+  register: "/api/v1/auth/register",
   google: "/api/v1/auth/google",
   refresh: "/api/v1/auth/refresh",
   signOut: "/api/v1/auth/sign-out",

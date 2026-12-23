@@ -42,6 +42,8 @@ scripts/ios-sim.sh test scripts/ios-ui-test/Schedule.swift
 
 Write flows like `Schedule.swift`: subclass `AppTestCase` (`scripts/ios-ui-test/App.swift`), which has `signIn`, `tap`, `expect` and `shot`. Elements are found by accessibility label, so a control you can't find is probably one VoiceOver can't either. Screenshots go to the folder the command prints, or to `SHOTS`. Keep a flow only if it's worth rerunning, and have it undo what it writes.
 
+iOS's strong-password offer swallows a test's typing in a new-password field. Turn it off once in your Simulator: `xcrun simctl spawn "$SIM" defaults write com.apple.WebUI AutoFillPasswords -bool NO`.
+
 To compare with the website, screenshot the same page with Playwright at 402×874 as the same seed user.
 
 ## Look inside a TestFlight build

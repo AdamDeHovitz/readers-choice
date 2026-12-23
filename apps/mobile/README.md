@@ -92,6 +92,9 @@ profile must include Associated Domains. EAS turns that on in a build where
 you're signed in to Apple; if a build fails on that entitlement, turn it on for
 the App ID in Apple's developer portal and build again.
 
+The same pairing lets iOS suggest and save passwords for the website in the app
+(`webcredentials`).
+
 The Simulator can't check the website's side. Test the rest with the app's own
 scheme: `xcrun simctl openurl booted readerschoice://join/<code>`.
 

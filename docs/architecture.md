@@ -72,7 +72,7 @@ Domains not yet moved to operations still write the action body inline with `run
 
 ## Mobile sign-in
 
-The web signs in with NextAuth (session cookie). The mobile app signs in at `POST /api/v1/auth/{password,google,refresh,sign-out}` (`apps/web/app/_operations/auth-http.ts`; request schemas and the `Session` shape in `packages/contract/auth.ts`) and calls operations with `Authorization: Bearer <accessToken>`.
+The web signs in with NextAuth (session cookie). The mobile app signs in at `POST /api/v1/auth/{password,register,google,refresh,sign-out}` (`apps/web/app/_operations/auth-http.ts`; request schemas and the `Session` shape in `packages/contract/auth.ts`) and calls operations with `Authorization: Bearer <accessToken>`.
 
 - The app's side is `apps/mobile/src/auth/session.ts`: the refresh token in the keychain, the access token in memory, one refresh at a time (the server revokes a session when a replaced refresh token is replayed), one retry after `unauthenticated`.
 - `/api/v1` answers CORS preflights with `Access-Control-Allow-Origin: *` and never allows credentials (`apps/web/app/_operations/cors.ts`). Bearer requests may come from any origin, since they never use the cookie. Cookie requests must still be same-origin JSON, which is what stops request forgery.

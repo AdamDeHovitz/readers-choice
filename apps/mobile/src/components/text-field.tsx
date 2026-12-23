@@ -1,15 +1,20 @@
-import { useId } from "react";
+import { useId, type ComponentRef, type Ref } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import { colors, fontFamily, radius, space, type } from "@/theme";
 import { Text } from "./text";
+
+/** What a TextField's `ref` holds: call `focus()` to move to it. */
+export type TextFieldRef = ComponentRef<typeof TextInput>;
 
 /** A labelled text input. `multiline` makes it a few lines tall. */
 export function TextField({
   label,
   hint,
   style,
+  ref,
   ...props
 }: TextInputProps & {
+  ref?: Ref<TextFieldRef>;
   label: string;
   /** Muted text beside the label, e.g. "(optional)". */
   hint?: string;
@@ -27,6 +32,7 @@ export function TextField({
         )}
       </Text>
       <TextInput
+        ref={ref}
         accessibilityLabel={label}
         aria-labelledby={id}
         placeholderTextColor={colors.mutedForeground}

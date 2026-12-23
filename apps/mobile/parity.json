@@ -3,8 +3,7 @@
     "action calendar.getCalendarFeedToken": "Not an operation yet; needs a subscribe button on the schedule",
     "action calendar.resetCalendarFeedToken": "Not an operation yet; needs a subscribe button on the schedule",
     "action libraries.searchLibraries": "Not an operation yet; needs a library picker in Settings",
-    "action libraries.saveMyLibraries": "Not an operation yet; needs a library picker in Settings",
-    "route /api/auth/register": "Needs a create-account form on the sign-in screen"
+    "action libraries.saveMyLibraries": "Not an operation yet; needs a library picker in Settings"
   },
   "webOnly": {
     "themes.toggleUpvote": "Replaced by themes.setVote; kept for installed apps that still call it",
@@ -27,7 +26,8 @@
     "route /.well-known/oauth-protected-resource/[[...path]]": "For AI apps, not people",
     "route /api/demo-club": "A scheduled job",
     "route /api/keep-alive": "A scheduled job",
-    "route /.well-known/apple-app-site-association": "Tells iOS that invite links open the app"
+    "route /.well-known/apple-app-site-association": "Tells iOS that invite links open the app",
+    "route /api/auth/register": "The website's own sign-up; the app uses /api/v1/auth/register"
   },
   "screens": {
     "page /login": "(auth)/sign-in.tsx",

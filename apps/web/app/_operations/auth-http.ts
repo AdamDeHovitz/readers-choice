@@ -14,6 +14,11 @@ import {
   getClientIp,
   type RateLimitRule,
 } from "@/server/rate-limit";
+import {
+  REGISTER_IP_LIMIT,
+  registerAccount,
+  REGISTRATION_REJECTED,
+} from "@/server/registration";
 import { findAccountByEmail, upsertGoogleAccount } from "@/server/users";
 
 /**
@@ -117,6 +122,27 @@ export const passwordSignIn = endpoint({
       { id: account.id, name: account.name, email: account.email },
       deviceName
     );
+  },
+});
+
+/** Create an account, and sign the new member in on this device. */
+export const register = endpoint({
+  schema: auth.register,
+  ipLimit: REGISTER_IP_LIMIT,
+  fallbackError: "Couldn't create your account. Please try again.",
+  async run(db, { name, email, password, deviceName }) {
+    const result = await registerAccount(db, { name, email, password });
+    if (result.kind === "rate_limited") throw new RateLimited();
+    if (result.kind === "rejected") throw new UserError(REGISTRATION_REJECTED);
+    try {
+      return await sessions.startSession(db, result.account, deviceName);
+    } catch (error) {
+      // Trying again would only say the email is taken.
+      console.error("Sign-in after registering failed:", error);
+      throw new UserError(
+        "Your account was created, but signing in failed. Go back and sign in."
+      );
+    }
   },
 });
 

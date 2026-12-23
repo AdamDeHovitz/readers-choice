@@ -2,6 +2,7 @@ import {
   authPaths,
   type GoogleSignIn,
   type PasswordSignIn,
+  type Register,
   type Session,
 } from "@readers-choice/contract/auth";
 import { createOperationClient } from "@readers-choice/contract/client";
@@ -175,8 +176,8 @@ export function createSessionManager({
   const operations = createOperationClient({ baseUrl, fetch: fetchImpl });
 
   async function signIn(
-    path: typeof authPaths.password | typeof authPaths.google,
-    input: PasswordSignIn | GoogleSignIn
+    path: (typeof authPaths)["password" | "register" | "google"],
+    input: PasswordSignIn | Register | GoogleSignIn
   ): Promise<ActionResult> {
     const result = await post<Session>(path, input);
     if (!result.success) return result;
@@ -210,6 +211,11 @@ export function createSessionManager({
 
     signInWithPassword(input: PasswordSignIn) {
       return signIn(authPaths.password, input);
+    },
+
+    /** Create an account and sign in to it. */
+    register(input: Register) {
+      return signIn(authPaths.register, input);
     },
 
     signInWithGoogle(input: GoogleSignIn) {
