@@ -4,7 +4,7 @@
 # Run it after `npm run db:reset`, which leaves the demo club out.
 set -euo pipefail
 
-PORT="${PORT:-3000}"
+source "$(dirname "$0")/stack-env.sh"
 # Matches scripts/dev-local.sh.
 curl --fail-with-body --silent --show-error \
   -H "Authorization: Bearer local-dev-cron-secret" \

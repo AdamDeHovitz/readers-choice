@@ -5,6 +5,7 @@
 # Needs the local stack running with every migration applied (npm run db:reset).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/stack-env.sh
 
 TARGET=apps/web/server/database.types.ts
 TMP=$(mktemp -d)
