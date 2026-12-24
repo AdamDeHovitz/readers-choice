@@ -16,14 +16,12 @@ You own this codebase. There is no other team: you wrote most of it, you will ma
 
 ## Saving tokens
 
-Everything you print is paid for again on every later call, so the biggest cost here is reading too much, not writing.
+What you print stays in your context, so read narrowly.
 
-- Find the lines first (`git grep -n`), then read that range. Don't `cat` several whole files in one command: output over about 30,000 characters is cut off and saved to a file, and reading that file back pays for it twice.
-- Quote globs: `grep -r --include='*.ts'`. Unquoted, zsh stops with "no matches found" and the search looks empty. `git grep -n foo -- '*.ts'` also skips `node_modules`.
-- After pushing, run `scripts/pr-checks.sh <pr>` in the background instead of writing a loop around `gh pr checks`. It waits, then prints only failures.
-- Read a doc once, and only the section you need. `AGENTS.md` is already loaded.
+- Search first (`git grep -n foo -- '*.ts'`, with the glob quoted), then read the lines you need instead of whole files.
+- After pushing, run `scripts/pr-checks.sh <pr>` instead of polling CI by hand. It waits, then prints only failures.
 - If the same call fails twice for the same reason, change the approach or ask.
-- Stopping with work left? Write the goal, state and next step in `.local/HANDOFF.md` in the main checkout (a worktree's `.local/` goes when it does), so the next session doesn't have to dig through this one's transcript.
+- Stopping with work left? Write the goal, state and next step in `.local/HANDOFF.md` in the main checkout, so the next session doesn't have to work them out again.
 
 ## Verifying work
 
