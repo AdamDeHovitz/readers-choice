@@ -10,10 +10,13 @@ if [[ "${1:-}" != "prune" ]]; then
   exec npx supabase "$@"
 fi
 
-worktrees="$(git rev-parse --path-format=absolute --git-common-dir)/worktrees"
-docker ps -a --format '{{.Names}}' | sed -n 's/^supabase_db_\(readers-choice-wt-.*\)$/\1/p' |
+common_dir="$(git rev-parse --path-format=absolute --git-common-dir)"
+live=" $(cat "$common_dir"/worktrees/*/stack-slot 2>/dev/null | cut -d' ' -f2 | tr '\n' ' ' || true) "
+# Volumes too: a stopped stack has no containers but keeps its data.
+{ docker ps -a --format '{{.Names}}' && docker volume ls -q; } |
+  sed -n "s/^supabase_db_\($(_stack_prefix "$common_dir").*\)\$/\1/p" | sort -u |
   while read -r project; do
-    if [[ -d "$worktrees/${project#readers-choice-wt-}" ]]; then
+    if [[ "$live" == *" $project "* ]]; then
       echo "keep    $project"
     else
       npx supabase stop --project-id "$project" --no-backup </dev/null >/dev/null

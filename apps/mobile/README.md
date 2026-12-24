@@ -27,7 +27,7 @@ The app talks to production (`https://readers-choice.dehovitz.com`) unless
 you point it elsewhere. Against the local stack and seed users:
 
 ```bash
-npm run dev:local                                              # website + API on :3000
+npm run dev:local   # website + API; prints its address (another port in a git worktree)
 EXPO_PUBLIC_API_URL=http://localhost:3000 npm run start -w @readers-choice/mobile
 ```
 
