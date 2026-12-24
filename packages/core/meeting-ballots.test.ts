@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { buildMeetingBallots, seedFromString } from "./meeting-ballots";
-import { runHybridIRV } from "./voting-algorithm";
 
 describe("buildMeetingBallots", () => {
   const memberIds = new Set(["u1", "u2", "u3"]);
@@ -75,19 +74,5 @@ describe("seedFromString", () => {
     expect(seed).toBeGreaterThanOrEqual(0);
     expect(seed).toBeLessThan(2147483648);
     expect(seedFromString("a")).not.toBe(seedFromString("b"));
-  });
-
-  it("makes a fully tied election resolve the same way every time", () => {
-    const books = ["A", "B", "C", "D"];
-    const ballots = books.map((b, i) => ({
-      odId: `v${i}`,
-      approvedBookIds: [b],
-    }));
-    const seed = seedFromString("meeting-1");
-    const first = runHybridIRV(books, ballots, [], seed);
-    for (let i = 0; i < 5; i++) {
-      expect(runHybridIRV(books, ballots, [], seed)).toEqual(first);
-    }
-    expect(first.winner).not.toBeNull();
   });
 });

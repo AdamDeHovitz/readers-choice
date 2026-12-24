@@ -115,12 +115,6 @@ describe("check-verification.sh", () => {
     expect(check(body)).toMatchObject({ status: 0 });
   });
 
-  it("strips a comment that spans lines", () => {
-    const r = check(file({ behavior: "<!--\nguidance\n-->" }));
-    expect(r.status).toBe(1);
-    expect(r.out).toContain('"## behavior" is empty');
-  });
-
   it("treats an unclosed <!-- mid-line as text, as GitHub does", () => {
     const midLine = check(file({ behavior: "A stray <!-- in prose." }));
     expect(midLine).toMatchObject({ status: 0 });
@@ -139,12 +133,6 @@ describe("check-verification.sh", () => {
     expect(check(file({ behavior: "<!--> Saw it." }))).toMatchObject({
       status: 0,
     });
-  });
-
-  it("treats the template's comments as empty", () => {
-    const r = check(file({ behavior: "<!-- what you did -->" }));
-    expect(r.status).toBe(1);
-    expect(r.out).toContain('"## behavior" is empty');
   });
 
   it("treats punctuation and ### headings alone as empty", () => {

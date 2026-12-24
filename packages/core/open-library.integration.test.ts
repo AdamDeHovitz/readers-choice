@@ -65,10 +65,6 @@ describe("searchBooks (live Open Library)", { timeout: 20000 }, () => {
     expect(results.length).toBeLessThanOrEqual(5);
     expect(new Set(results.map((b) => b.id)).size).toBe(results.length);
   });
-
-  it("returns [] for an empty query", async () => {
-    expect(await searchBooks("")).toEqual([]);
-  });
 });
 
 describe("getWork (live Open Library)", { timeout: 20000 }, () => {

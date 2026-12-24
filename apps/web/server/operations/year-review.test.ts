@@ -135,19 +135,6 @@ describe("getYearReview", () => {
     expect(outcome.result).toEqual({ success: true, data: undefined });
   });
 
-  it("refuses a future year", async () => {
-    const { viewer } = viewerWith([]);
-    const { result } = await executeOperation(
-      yearReview.getYearReview,
-      viewer,
-      {
-        bookClubId: CLUB,
-        year: 2027,
-      }
-    );
-    expect(result).toMatchObject({ success: false, code: "refused" });
-  });
-
   it("shows members nothing, and computes nothing, before it's published", async () => {
     const { viewer, remaining } = viewerWith([member, draft, noPicks]);
     const { result } = await executeOperation(

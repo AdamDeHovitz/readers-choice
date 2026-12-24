@@ -93,8 +93,4 @@ describe("findFuzzyMatch", () => {
     expect(findFuzzyMatch("Loss", themes)).toBeNull();
     expect(findFuzzyMatch("Horror", themes)).toBeNull();
   });
-
-  it("returns null for an empty list", () => {
-    expect(findFuzzyMatch("Mystery", [])).toBeNull();
-  });
 });

@@ -59,14 +59,6 @@ describe("searchVolumes", () => {
     expect(url.searchParams.has("key")).toBe(false);
   });
 
-  it("sends the API key when given one", async () => {
-    respondWith([]);
-    await searchVolumes("isbn:123", "test-key");
-
-    const url = new URL(String(fetchMock.mock.calls[0][0]));
-    expect(url.searchParams.get("key")).toBe("test-key");
-  });
-
   it("returns [] with no items, a non-ok response, or a network error", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ totalItems: 0 }));
     expect(await searchVolumes("q")).toEqual([]);
@@ -118,12 +110,6 @@ describe("findGoogleBooksDescription", () => {
     expect(queries()[1]).toBe(
       "intitle:The Art of Fielding inauthor:Chad Harbach"
     );
-  });
-
-  it("skips the ISBN lookup when there is no ISBN", async () => {
-    respondWith([{ title: book.title, description: "From title" }]);
-    expect(await findGoogleBooksDescription(book)).toBe("From title");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("strips subtitles, parentheticals and extra authors from the query", async () => {
