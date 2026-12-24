@@ -99,6 +99,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Linux hands out ports 32768-60999 to outgoing connections, so one could
+      # already hold Supabase's: "failed to bind host port 0.0.0.0:54322".
+      - name: Reserve Supabase's ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       # Supabase is the slowest step, so it starts first and runs in the
       # background while everything else installs. setup-cli installs the
@@ -176,6 +180,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Linux hands out ports 32768-60999 to outgoing connections, so one could
+      # already hold Supabase's: "failed to bind host port 0.0.0.0:54322".
+      - name: Reserve Supabase's ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:

@@ -13,7 +13,12 @@ case "$action" in
   start)
     rm -f "$dir/$name.status"
     # The status file is written only once CMD exits, so `wait` can poll for it.
-    nohup bash -c '"$@" > "$0.log" 2>&1; echo $? > "$0.status"' "$dir/$name" "$@" >/dev/null 2>&1 &
+    # Each line gets the seconds since the start, to show what was slow.
+    nohup bash -c '
+      set -o pipefail
+      "$@" 2>&1 | perl -ne "BEGIN { \$| = 1; \$t = time } printf q(%3ds  %s), time - \$t, \$_" > "$0.log"
+      echo $? > "$0.status"
+    ' "$dir/$name" "$@" >/dev/null 2>&1 &
     ;;
   wait)
     until [[ -s "$dir/$name.status" ]]; do sleep 1; done
