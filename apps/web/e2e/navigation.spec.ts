@@ -5,6 +5,7 @@ test("club tabs reach every section and mark the current one", async ({
   page,
 }) => {
   await logIn(page, users.bob);
+  await page.goto("/dashboard");
   await page.getByRole("link", { name: /Seed Club/ }).click();
 
   const tabs = page.getByRole("navigation", { name: "Main" });
@@ -56,6 +57,7 @@ test("a meeting sits under its club's Schedule tab", async ({ page }) => {
 
 test("settings holds sign out", async ({ page }) => {
   await logIn(page, users.bob);
+  await page.goto("/dashboard");
   await page
     .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Settings" })
