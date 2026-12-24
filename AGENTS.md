@@ -11,8 +11,17 @@ You own this codebase. There is no other team: you wrote most of it, you will ma
 
 ## Commands
 
-- Run everything from the repo root (npm workspaces). Before committing: `npm run lint && npm run format:check && npm run typecheck && npm run test:run` (`npx prettier --write <files>` fixes formatting), and the build with dummy env: `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co SUPABASE_SERVICE_ROLE_KEY=dummy npm run build`.
+- Run everything from the repo root (npm workspaces). Before committing: `npm run check` (lint, format, types and tests at once; prints only failures; `npx prettier --write <files>` fixes formatting), and the build with dummy env: `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co SUPABASE_SERVICE_ROLE_KEY=dummy npm run build`.
 - Local app and database: the `verify-locally` skill. The iPhone app in the Simulator: the `ios-simulator` skill. Schema changes: the `database-migrations` skill.
+
+## Saving tokens
+
+What you print stays in your context, so read narrowly.
+
+- Search first (`git grep -n foo -- '*.ts'`, with the glob quoted), then read the lines you need instead of whole files.
+- After pushing, run `scripts/pr-checks.sh <pr>` instead of polling CI by hand. It waits, then prints only failures.
+- If the same call fails twice for the same reason, change the approach or ask.
+- Stopping with work left? Write the goal, state and next step in `.local/HANDOFF.md` in the main checkout, so the next session doesn't have to work them out again.
 
 ## Verifying work
 

@@ -33,6 +33,7 @@ Browse lists two clubs dave runs: Open House Readers (open) and Night Shift Book
 ## 3. Drive the flow
 
 - Use Playwright with accessibility snapshots rather than screenshots. Prefer the Playwright MCP tools. If they're unavailable, write a short script with the `playwright` package; `apps/web/e2e/seed.ts` has a `logIn` helper to copy.
+- To log in, open `/login`, press **Email & Password** to show the form, fill Email and Password, and press **Sign In**. If that button isn't there, you're already signed in as someone else: clear the cookies (`page.context().clearCookies()`) and reload.
 - Check every mutation in the database, not just the UI:
 
   ```bash
