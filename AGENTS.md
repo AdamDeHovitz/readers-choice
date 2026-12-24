@@ -11,8 +11,19 @@ You own this codebase. There is no other team: you wrote most of it, you will ma
 
 ## Commands
 
-- Run everything from the repo root (npm workspaces). Before committing: `npm run lint && npm run format:check && npm run typecheck && npm run test:run` (`npx prettier --write <files>` fixes formatting), and the build with dummy env: `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co SUPABASE_SERVICE_ROLE_KEY=dummy npm run build`.
+- Run everything from the repo root (npm workspaces). Before committing: `npm run check` (lint, format, types and tests at once; prints only failures; `npx prettier --write <files>` fixes formatting), and the build with dummy env: `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co SUPABASE_SERVICE_ROLE_KEY=dummy npm run build`.
 - Local app and database: the `verify-locally` skill. The iPhone app in the Simulator: the `ios-simulator` skill. Schema changes: the `database-migrations` skill.
+
+## Saving tokens
+
+Everything you print is paid for again on every later call, so the biggest cost here is reading too much, not writing.
+
+- Find the lines first (`git grep -n`), then read that range. Don't `cat` several whole files in one command: output over about 30,000 characters is cut off and saved to a file, and reading that file back pays for it twice.
+- Quote globs: `grep -r --include='*.ts'`. Unquoted, zsh stops with "no matches found" and the search looks empty. `git grep -n foo -- '*.ts'` also skips `node_modules`.
+- After pushing, run `scripts/pr-checks.sh <pr>` in the background instead of writing a loop around `gh pr checks`. It waits, then prints only failures.
+- Read a doc once, and only the section you need. `AGENTS.md` is already loaded.
+- If the same call fails twice for the same reason, change the approach or ask.
+- Stopping with work left? Write the goal, state and next step in `.local/HANDOFF.md` in the main checkout (a worktree's `.local/` goes when it does), so the next session doesn't have to dig through this one's transcript.
 
 ## Verifying work
 

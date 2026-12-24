@@ -16,6 +16,7 @@
     "build": "npm run build -w @readers-choice/web",
     "start": "npm run start -w @readers-choice/web",
     "lint": "eslint .",
+    "check": "scripts/check.sh",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p apps/web && tsc --noEmit -p apps/mobile && tsc --noEmit -p packages/core && tsc --noEmit -p packages/contract && tsc --noEmit -p packages/tokens",
     "format": "prettier --write .",
     "test": "vitest",
