@@ -22,9 +22,13 @@ test("a member answers a theme with the arrow keys and takes it back", async ({
   await expect(count).toBeHidden();
 
   const answered = saved();
-  await page.keyboard.press("ArrowRight");
+  // The server sends the card before the page listens for keys, so a press
+  // right away can be lost.
+  await expect(async () => {
+    await page.keyboard.press("ArrowRight");
+    await expect(islands).toBeHidden({ timeout: 2_000 });
+  }).toPass();
   await answered;
-  await expect(islands).toBeHidden();
   // Starters follow, the one Alice liked first.
   await expect(deck.getByRole("heading", { name: "Gothic" })).toBeVisible();
   await expect(count).toBeVisible();
