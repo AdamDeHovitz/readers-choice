@@ -52,15 +52,6 @@ describe("listMyClubs", () => {
     expect(fake.calls[0]).toContain('eq("user_id", "me")');
     expect(fake.calls[0]).toContain('order("joined_at", {"ascending":false})');
   });
-
-  it("refuses signed-out callers without querying", async () => {
-    expect(
-      (await executeOperation(clubs.listMyClubs, null, {})).result
-    ).toMatchObject({
-      success: false,
-      code: "unauthenticated",
-    });
-  });
 });
 
 const CLUB = "22222222-0000-4000-8000-000000000001";

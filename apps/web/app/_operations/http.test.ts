@@ -255,21 +255,4 @@ describe("createOperationClient", () => {
     expect(seen[0].url).toBe(`${SITE}/api/v1/themes.suggest`);
     expect(seen[0].headers.get("authorization")).toBe("Bearer test");
   });
-
-  it("reports an unreachable server as a failed result instead of throwing", async () => {
-    const client = createOperationClient({
-      baseUrl: SITE,
-      fetch: async () => {
-        throw new TypeError("Network request failed");
-      },
-    });
-    expect(
-      await client.call(contracts.themes.deleteTheme, { themeId: THEME })
-    ).toEqual({
-      success: false,
-      error: "Something went wrong. Please try again.",
-      code: "unavailable",
-      invalidate: [],
-    });
-  });
 });

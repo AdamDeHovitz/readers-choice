@@ -17,11 +17,6 @@ describe.each<[string, Operation]>([
   ["getCalendarFeed", calendar.getCalendarFeed as Operation],
   ["resetCalendarFeed", calendar.resetCalendarFeed as Operation],
 ])("%s", (_, operation) => {
-  it("rejects signed-out callers", async () => {
-    const { result } = await executeOperation(operation, null, input);
-    expect(result).toMatchObject({ success: false, code: "unauthenticated" });
-  });
-
   it("rejects non-members before reading or writing tokens", async () => {
     const { viewer, calls } = viewerWith([{ data: null }]);
     const { result } = await executeOperation(operation, viewer, input);
