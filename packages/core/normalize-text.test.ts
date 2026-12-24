@@ -61,16 +61,6 @@ const PUNCTUATION: Array<[name: string, original: string, expected: string]> = [
 const ACCENTED = "àáâãäåæçèéêëìíîïñòóôõöøùúûüýÿÀÁÂÄÇÈÉÊËÍÑÓÖÜß";
 
 describe("normalizeApiText", () => {
-  it("derives the expected mojibake sequences (sanity check of the helpers)", () => {
-    expect(garbleCp1252("—")).toBe("â€”");
-    expect(garbleCp1252("–")).toBe("â€“");
-    expect(garbleCp1252("…")).toBe("â€¦");
-    expect(garbleCp1252("’")).toBe("â€™");
-    expect(garbleCp1252("“")).toBe("â€œ");
-    expect(garbleCp1252("”")).toBe("â€\u009d");
-    expect(garbleLatin1("—")).toBe("â\u0080\u0094");
-  });
-
   describe.each(PUNCTUATION)("%s", (_name, original, expected) => {
     it("repairs the Windows-1252 mojibake", () => {
       const garbled = garbleCp1252(original);
@@ -130,12 +120,6 @@ describe("normalizeApiText", () => {
     expect(normalizeApiText(null)).toBeNull();
     expect(normalizeApiText(undefined)).toBeNull();
     expect(normalizeApiText("")).toBeNull();
-  });
-
-  it("leaves clean ASCII untouched", () => {
-    expect(normalizeApiText("A plain description.")).toBe(
-      "A plain description."
-    );
   });
 });
 

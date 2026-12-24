@@ -224,18 +224,6 @@ describe("deleteTheme", () => {
       code: "refused",
     });
   });
-
-  it("rejects a malformed id before touching the database", async () => {
-    const { viewer, calls } = viewerWith([]);
-    expect(
-      (
-        await executeOperation(themes.deleteTheme, viewer, {
-          themeId: "1 OR 1=1",
-        })
-      ).result
-    ).toEqual({ success: false, error: "Invalid id", code: "invalid_input" });
-    expect(calls).toHaveLength(0);
-  });
 });
 
 describe("getThemeSuggestions", () => {

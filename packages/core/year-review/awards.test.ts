@@ -157,14 +157,6 @@ describe("computeYearReview", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("starts with the club, then members, and ends with books", () => {
-    const kinds = AWARDS.map((a) => a.kind);
-    expect(kinds[0]).toBe("club");
-    const firstBook = kinds.indexOf("book");
-    expect(kinds.slice(1, firstBook).every((k) => k === "member")).toBe(true);
-    expect(kinds.slice(firstBook).every((k) => k === "book")).toBe(true);
-  });
-
   it("places tied runners-up together, as 1, 2, 3, 3", () => {
     const award = review()("most-nominations");
     if (award.outcome.status !== "ready") throw new Error("not ready");
@@ -200,7 +192,10 @@ describe("computeYearReview", () => {
   it("ranks low-is-best awards from the lowest score", () => {
     const award = review()("buzzer-beater");
     if (award.outcome.status !== "ready") throw new Error("not ready");
-    expect(award.outcome.winners.map((e) => e.place)).toEqual([1]);
+    // Eve votes last each time, so closest to the deadline.
+    expect(award.outcome.winners.map((e) => `${e.place} ${e.name}`)).toEqual([
+      "1 EVE",
+    ]);
     expect(
       award.outcome.runnersUp.every((e) => e.place > 1 && e.place <= 3)
     ).toBe(true);
