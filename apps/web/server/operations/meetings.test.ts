@@ -236,6 +236,20 @@ describe("createMeeting", () => {
     );
   });
 
+  it("finalizes a meeting whose book is already decided", async () => {
+    const { viewer, calls } = viewerWith([
+      { data: { is_admin: true } },
+      { data: { id: BOOK } },
+      { data: { id: MEETING } },
+    ]);
+    const { result } = await create(viewer, { book: picked });
+    expect(result).toEqual({ success: true, data: { meetingId: MEETING } });
+    const insert = calls.at(-1)!.join(" ");
+    expect(insert).toContain(`"selected_book_id":"${BOOK}"`);
+    expect(insert).toContain('"is_finalized":true');
+    expect(insert).toContain('"finalized_by":"me"');
+  });
+
   it.each([
     [{ meetingDate: "" }, "Meeting date is required"],
     // No time zone: the server would guess one.
@@ -272,6 +286,50 @@ describe("updateMeeting", () => {
     expect(result).toMatchObject({ success: false, code: "invalid_input" });
     expect(calls).toHaveLength(0);
   });
+
+  it.each([
+    ["finalizes a meeting still taking nominations", false],
+    ["keeps who finalized a meeting that had a book", true],
+  ])("setting a book %s", async (_, isFinalized) => {
+    const { viewer, calls } = viewerWith([
+      { data: { ...meetingContext, is_finalized: isFinalized } },
+      { data: { is_admin: true } },
+      { data: { id: BOOK } },
+      { data: [{ id: MEETING }] },
+    ]);
+    const { result } = await executeOperation(meetings.updateMeeting, viewer, {
+      meetingId: MEETING,
+      meetingDate: DATE,
+      nominationDeadline: null,
+      votingDeadline: null,
+      themeName: null,
+      details: null,
+      newBook: picked,
+    });
+    expect(result.success).toBe(true);
+    const update = calls.at(-1)!.join(" ");
+    expect(update).toContain(`"selected_book_id":"${BOOK}"`);
+    expect(update.includes('"finalized_by":"me"')).toBe(!isFinalized);
+  });
+});
+
+it("won't overwrite a book another admin picked at the same moment", async () => {
+  const { viewer } = viewerWith([
+    { data: meetingContext },
+    { data: { is_admin: true } },
+    { data: { id: BOOK } },
+    { data: [] }, // finalized since it was read
+  ]);
+  const { result } = await executeOperation(meetings.updateMeeting, viewer, {
+    meetingId: MEETING,
+    meetingDate: DATE,
+    nominationDeadline: null,
+    votingDeadline: null,
+    themeName: null,
+    details: null,
+    newBook: picked,
+  });
+  expect(result).toMatchObject({ error: "Meeting already finalized" });
 });
 
 describe("updateBookOption", () => {

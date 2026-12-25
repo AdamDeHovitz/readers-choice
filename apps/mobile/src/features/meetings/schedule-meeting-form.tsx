@@ -13,6 +13,7 @@ import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { space } from "@/theme";
+import { MeetingBookField, NO_BOOK_CHOICE } from "./meeting-book-field";
 import { MeetingFields, shiftDay, type MeetingValues } from "./meeting-fields";
 
 /**
@@ -38,6 +39,7 @@ export function ScheduleMeetingForm({
     themeName: "",
     details: "",
   });
+  const [choice, setChoice] = useState(NO_BOOK_CHOICE);
   const create = useOperationMutation(createMeeting);
   const pending = create.isPending;
 
@@ -48,10 +50,15 @@ export function ScheduleMeetingForm({
       {
         bookClubId,
         meetingDate,
-        nominationDeadline: fromDateTimeInput(values.nominationDeadline),
-        votingDeadline: fromDateTimeInput(values.votingDeadline),
+        nominationDeadline: choice.choosing
+          ? null
+          : fromDateTimeInput(values.nominationDeadline),
+        votingDeadline: choice.choosing
+          ? null
+          : fromDateTimeInput(values.votingDeadline),
         themeName: values.themeName,
         details: values.details,
+        book: choice.book,
       },
       { onSuccess: onDone }
     );
@@ -59,6 +66,11 @@ export function ScheduleMeetingForm({
 
   return (
     <View style={styles.form}>
+      <MeetingBookField
+        value={choice}
+        onChange={setChoice}
+        disabled={pending}
+      />
       <MeetingFields
         bookClubId={bookClubId}
         values={values}
@@ -67,6 +79,7 @@ export function ScheduleMeetingForm({
           shiftDay(new Date(), 1),
           suggested.meetingTime
         )}
+        bookDecided={choice.choosing}
         disabled={pending}
       />
       {create.isError && <Alert message={create.error.message} />}
@@ -74,7 +87,7 @@ export function ScheduleMeetingForm({
         title="Create meeting"
         onPress={handleSubmit}
         pending={pending}
-        disabled={!values.meetingDate}
+        disabled={!values.meetingDate || (choice.choosing && !choice.book)}
       />
       <Button
         title="Cancel"

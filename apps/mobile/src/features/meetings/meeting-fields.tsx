@@ -40,7 +40,7 @@ export function MeetingFields({
   values,
   onChange,
   firstDate,
-  past = false,
+  bookDecided = false,
   disabled,
 }: {
   bookClubId: string;
@@ -48,8 +48,8 @@ export function MeetingFields({
   onChange: (values: MeetingValues) => void;
   /** Where a blank meeting date starts. */
   firstDate: string;
-  /** Logging a meeting that already happened: no deadlines. */
-  past?: boolean;
+  /** The book is known, so there's nothing to nominate or vote on. */
+  bookDecided?: boolean;
   disabled: boolean;
 }) {
   const setField = (field: keyof MeetingValues) => (value: string) =>
@@ -71,11 +71,11 @@ export function MeetingFields({
         disabled={disabled}
       />
       <TextField
-        label={past ? "Details" : "Details & nomination guidance"}
+        label={bookDecided ? "Details" : "Details & nomination guidance"}
         hint="(optional)"
         placeholder={
-          past
-            ? "Anything to remember about this meeting."
+          bookDecided
+            ? "Anything to know about this meeting, like how much to read."
             : "What to include in nomination notes, or reading instructions."
         }
         value={values.details}
@@ -83,7 +83,7 @@ export function MeetingFields({
         editable={!disabled}
         multiline
       />
-      {!past && (
+      {!bookDecided && (
         <>
           <DateTimeField
             label="Nomination deadline"

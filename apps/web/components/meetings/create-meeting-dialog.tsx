@@ -21,6 +21,9 @@ import {
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { Label } from "@/components/ui/label";
+import { BookSearch } from "@/components/books/book-search";
+import type { FoundBook } from "@readers-choice/contract/schemas";
 import { MeetingFields, type MeetingFormValues } from "./meeting-fields";
 
 interface CreateMeetingDialogProps {
@@ -36,6 +39,8 @@ export function CreateMeetingDialog({
   const [open, setOpen] = useState(false);
   // Suggested on open, in the browser, so dates are in the user's time zone.
   const [values, setValues] = useState<MeetingFormValues | null>(null);
+  const [bookDecided, setBookDecided] = useState(false);
+  const [book, setBook] = useState<FoundBook | null>(null);
   const [defaultTime, setDefaultTime] = useState(DEFAULT_MEETING_TIME);
   const {
     run: create,
@@ -45,6 +50,8 @@ export function CreateMeetingDialog({
     onSuccess: () => {
       setOpen(false);
       setValues((now) => now && { ...now, themeName: "", details: "" });
+      setBookDecided(false);
+      setBook(null);
     },
   });
 
@@ -68,10 +75,15 @@ export function CreateMeetingDialog({
     void create({
       bookClubId,
       meetingDate: fromDateTimeInput(values.meetingDate) ?? "",
-      nominationDeadline: fromDateTimeInput(values.nominationDeadline),
-      votingDeadline: fromDateTimeInput(values.votingDeadline),
+      nominationDeadline: bookDecided
+        ? null
+        : fromDateTimeInput(values.nominationDeadline),
+      votingDeadline: bookDecided
+        ? null
+        : fromDateTimeInput(values.votingDeadline),
       themeName: values.themeName,
       details: values.details,
+      book: bookDecided ? book : null,
     });
   }
 
@@ -87,12 +99,29 @@ export function CreateMeetingDialog({
         <DialogHeader>
           <DialogTitle>Schedule New Meeting</DialogTitle>
           <DialogDescription>
-            Create a new meeting for your book club. You can add book options
-            and voting after creating the meeting.
+            Members nominate and vote on the book, unless you&apos;ve already
+            decided.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="bookDecided"
+              checked={bookDecided}
+              onChange={(e) => setBookDecided(e.target.checked)}
+              disabled={isSubmitting}
+              className="rounded"
+            />
+            <Label htmlFor="bookDecided" className="cursor-pointer">
+              The book is already decided
+            </Label>
+          </div>
+          {bookDecided && (
+            <BookSearch selectedBook={book} onSelectBook={setBook} />
+          )}
+
           {values && (
             <MeetingFields
               bookClubId={bookClubId}
@@ -102,6 +131,7 @@ export function CreateMeetingDialog({
                 setValues({ ...values, [field]: value })
               }
               defaultTime={defaultTime}
+              bookDecided={bookDecided}
               disabled={isSubmitting}
             />
           )}
@@ -119,7 +149,9 @@ export function CreateMeetingDialog({
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !values?.meetingDate}
+              disabled={
+                isSubmitting || !values?.meetingDate || (bookDecided && !book)
+              }
             >
               {isSubmitting ? "Creating..." : "Create Meeting"}
             </Button>

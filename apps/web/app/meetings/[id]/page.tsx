@@ -64,9 +64,7 @@ export default async function MeetingPage({
         <VotingSection meeting={meeting} libraries={myLibraries} />
       )}
       {results && <ResultsSection meeting={meeting} results={results} />}
-      {phase === "finalized" && hasNominations && (
-        <FinalizedSection meeting={meeting} />
-      )}
+      {phase === "finalized" && <FinalizedSection meeting={meeting} />}
     </div>
   );
 }

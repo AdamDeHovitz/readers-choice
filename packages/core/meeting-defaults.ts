@@ -1,7 +1,7 @@
 /**
  * Suggested values for a new meeting's form, from the club's history: the
  * next meeting at the club's usual cadence and time, with deadlines the same
- * number of days before it as last time. Works in local time, so call it in
+ * number of days before it as the last time there were any. Works in local time, so call it in
  * the browser.
  */
 import {
@@ -88,18 +88,20 @@ export function suggestMeetingSchedule(
   if (next <= now) next = shiftDays(next, cadence);
 
   // A deadline the same number of days before as last time, at the same time.
-  const deadline = (iso: string | null): string => {
-    if (!iso) return "";
+  // Meetings without a vote, whose book was already decided, have none.
+  const voted = meetings.find((m) => m.nominationDeadline ?? m.votingDeadline);
+  const deadline = (iso: string | null | undefined): string => {
+    if (!voted || !iso) return "";
     const last = new Date(iso);
-    const daysBefore = calendarDaysBetween(last, latestDate);
+    const daysBefore = calendarDaysBetween(last, new Date(voted.meetingDate));
     const shifted = shiftDays(next, -daysBefore, last);
     return shifted > now ? toDateTimeInput(shifted.toISOString()) : "";
   };
 
   return {
     meetingDate: `${toDateInput(next)}T${meetingTime}`,
-    nominationDeadline: deadline(latest.nominationDeadline),
-    votingDeadline: deadline(latest.votingDeadline),
+    nominationDeadline: deadline(voted?.nominationDeadline),
+    votingDeadline: deadline(voted?.votingDeadline),
     meetingTime,
   };
 }

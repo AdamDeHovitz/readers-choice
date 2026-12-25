@@ -3,11 +3,15 @@ import {
   BookAvailability,
   BookAvailabilityFallback,
 } from "@/components/libraries/book-availability";
+import { BookCover } from "@/components/books/book-cover";
+import { BookMeta } from "@/components/books/book-meta";
+import { Card, CardContent } from "@/components/ui/card";
 import { Section } from "@/components/ui/page-header";
 import type { Meeting, VotingResults } from "@readers-choice/contract/meetings";
 import type { Library } from "@readers-choice/core/libraries/overdrive";
 import { count } from "@readers-choice/core/plural";
 import { AdminFinalizeSection } from "./admin-finalize-section";
+import { BookDescription } from "./book-description";
 import { BookOptionCard } from "./book-option-card";
 import { OpenBallot } from "./open-ballot";
 import { VotingResultsDisplay } from "./voting-results";
@@ -67,6 +71,51 @@ export function ResultsSection({
 
 /** The book is picked: it comes first, then the ones it beat. */
 export function FinalizedSection({ meeting }: { meeting: Meeting }) {
+  const { selectedBook, nominations } = meeting;
+  // An admin can set a book nobody nominated, so no option shows it.
+  const setByAdmin =
+    selectedBook && !nominations.some((n) => n.book.id === selectedBook.id);
+  return (
+    <>
+      {setByAdmin && (
+        <Section title="The book">
+          <SelectedBookCard book={selectedBook} />
+        </Section>
+      )}
+      {nominations.length > 0 && <FinalizedOptions meeting={meeting} />}
+    </>
+  );
+}
+
+function SelectedBookCard({
+  book,
+}: {
+  book: NonNullable<Meeting["selectedBook"]>;
+}) {
+  return (
+    <Card className="py-0">
+      <CardContent className="flex gap-4 p-4">
+        <div className="shrink-0">
+          <BookCover coverUrl={book.coverUrl} title={book.title} size="md" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-inria text-dark-900 mb-1 font-semibold">
+            {book.title}
+          </h3>
+          <p className="text-dark-600 mb-1 text-sm">by {book.author}</p>
+          <BookMeta
+            pageCount={book.pageCount}
+            publishedYear={book.publishedYear}
+            className="text-dark-500 mb-3 text-xs"
+          />
+          {book.description && <BookDescription html={book.description} />}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function FinalizedOptions({ meeting }: { meeting: Meeting }) {
   const isWinner = (option: Meeting["nominations"][number]) =>
     option.book.id === meeting.selectedBook?.id;
   const options = [

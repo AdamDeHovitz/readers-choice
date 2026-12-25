@@ -16,7 +16,7 @@ interface EditMeetingBookStepProps {
   onSave: () => void;
 }
 
-/** Second step of the edit-meeting dialog: pick a replacement book. */
+/** Second step of the edit-meeting dialog: pick its book. */
 export function EditMeetingBookStep({
   meetingDate,
   themeName,

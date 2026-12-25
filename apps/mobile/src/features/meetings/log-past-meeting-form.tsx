@@ -60,7 +60,7 @@ export function LogPastMeetingForm({
           shiftDay(new Date(), -1),
           DEFAULT_MEETING_TIME
         )}
-        past
+        bookDecided
         disabled={pending}
       />
       {log.isError && <Alert message={log.error.message} />}

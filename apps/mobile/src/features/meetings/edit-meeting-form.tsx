@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { updateMeeting, type Meeting } from "@readers-choice/contract/meetings";
-import type { FoundBook } from "@readers-choice/contract/schemas";
 import {
   fromDateTimeInput,
   toDateTimeInput,
@@ -9,16 +8,13 @@ import {
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
-import { RowGroup } from "@/components/row-group";
-import { Text } from "@/components/text";
-import { BookLine } from "@/features/books/book-line";
-import { BookPicker } from "@/features/books/book-picker";
 import { space } from "@/theme";
+import { MeetingBookField, NO_BOOK_CHOICE } from "./meeting-book-field";
 import { MeetingFields, type MeetingValues } from "./meeting-fields";
 
 /**
  * Change a meeting (meetings.update, admins only): its dates, theme and
- * details, and the chosen book once there is one.
+ * details, and its book, which closes nominations and voting.
  */
 export function EditMeetingForm({
   meeting,
@@ -39,8 +35,7 @@ export function EditMeetingForm({
     themeName: meeting.theme?.name ?? "",
     details: meeting.details ?? "",
   }));
-  const [changingBook, setChangingBook] = useState(false);
-  const [newBook, setNewBook] = useState<FoundBook | null>(null);
+  const [choice, setChoice] = useState(NO_BOOK_CHOICE);
   const update = useOperationMutation(updateMeeting);
   const pending = update.isPending;
 
@@ -55,7 +50,7 @@ export function EditMeetingForm({
         votingDeadline: fromDateTimeInput(values.votingDeadline),
         themeName: values.themeName,
         details: values.details,
-        newBook,
+        newBook: choice.book,
       },
       { onSuccess: onDone }
     );
@@ -63,34 +58,12 @@ export function EditMeetingForm({
 
   return (
     <View style={styles.form}>
-      {meeting.selectedBook && (
-        <View style={styles.book}>
-          <Text variant="bodyBold">Book</Text>
-          {changingBook ? (
-            <BookPicker
-              label="Search for the new book"
-              value={newBook}
-              onChange={setNewBook}
-              disabled={pending}
-            />
-          ) : (
-            <RowGroup>
-              <View style={styles.current}>
-                <BookLine book={meeting.selectedBook} />
-              </View>
-            </RowGroup>
-          )}
-          <Button
-            title={changingBook ? "Keep the current book" : "Change the book"}
-            variant="secondary"
-            disabled={pending}
-            onPress={() => {
-              setChangingBook(!changingBook);
-              setNewBook(null);
-            }}
-          />
-        </View>
-      )}
+      <MeetingBookField
+        current={meeting.selectedBook}
+        value={choice}
+        onChange={setChoice}
+        disabled={pending}
+      />
       <MeetingFields
         bookClubId={meeting.club.id}
         values={values}
@@ -103,7 +76,7 @@ export function EditMeetingForm({
         title="Save changes"
         onPress={handleSubmit}
         pending={pending}
-        disabled={!values.meetingDate || (changingBook && !newBook)}
+        disabled={!values.meetingDate || (choice.choosing && !choice.book)}
       />
       <Button
         title="Cancel"
@@ -115,8 +88,4 @@ export function EditMeetingForm({
   );
 }
 
-const styles = StyleSheet.create({
-  form: { gap: space[6] },
-  book: { gap: space[3] },
-  current: { padding: space[3] },
-});
+const styles = StyleSheet.create({ form: { gap: space[6] } });
