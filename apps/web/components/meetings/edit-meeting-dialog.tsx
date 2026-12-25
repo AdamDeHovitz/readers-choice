@@ -61,10 +61,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
   );
   const [changeBook, setChangeBook] = useState(false);
   const update = useAction(updateMeeting, {
-    onSuccess: () => {
-      setOpen(false);
-      resetDialog();
-    },
+    onSuccess: () => setOpen(false),
   });
   const { pending: isSubmitting, error } = update;
 
@@ -99,8 +96,9 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
     <Dialog
       open={open}
       onOpenChange={(newOpen) => {
+        // On open, so it starts from the meeting as last saved.
+        if (newOpen) resetDialog();
         setOpen(newOpen);
-        if (!newOpen) resetDialog();
       }}
     >
       <DialogTrigger asChild>

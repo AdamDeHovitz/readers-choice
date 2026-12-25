@@ -35,7 +35,7 @@ export default async function SchedulePage({
               <>
                 <CreateMeetingDialog
                   bookClubId={bookClubId}
-                  pastMeetings={meetings.slice(0, 2).map((meeting) => ({
+                  pastMeetings={meetings.map((meeting) => ({
                     meetingDate: meeting.meetingDate,
                     nominationDeadline: meeting.nominationDeadline,
                     votingDeadline: meeting.votingDeadline,

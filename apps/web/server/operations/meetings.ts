@@ -51,29 +51,33 @@ function invalidateMeetings(
   if (meetingId) ctx.invalidate(keys.meeting(meetingId));
 }
 
-/** Schedule an upcoming meeting (admins only). */
+/** Schedule an upcoming meeting, with its book if that's decided (admins only). */
 export const createMeeting = implement(
   contract.createMeeting,
   "Failed to create meeting",
-  async (ctx, { bookClubId, ...fields }) => {
+  async (ctx, { bookClubId, book, ...fields }) => {
     await requireAdmin(
       ctx.db,
       bookClubId,
       ctx.userId,
       "Only admins can create meetings"
     );
-    const meetingId = await meetings.insertMeeting(ctx.db, bookClubId, {
-      meetingDate: fields.meetingDate,
-      nominationDeadline: fields.nominationDeadline ?? null,
-      votingDeadline: fields.votingDeadline ?? null,
-      themeId: await findOrCreateTheme(
-        ctx.db,
-        bookClubId,
-        fields.themeName,
-        ctx.userId
-      ),
-      details: optionalText(fields.details),
-    });
+    const [themeId, bookId] = await Promise.all([
+      findOrCreateTheme(ctx.db, bookClubId, fields.themeName, ctx.userId),
+      book ? saveBook(ctx.db, book) : null,
+    ]);
+    const meetingId = await meetings.insertMeeting(
+      ctx.db,
+      bookClubId,
+      {
+        meetingDate: fields.meetingDate,
+        nominationDeadline: fields.nominationDeadline ?? null,
+        votingDeadline: fields.votingDeadline ?? null,
+        themeId,
+        details: optionalText(fields.details),
+      },
+      bookId ? { bookId, pickedBy: ctx.userId } : null
+    );
     invalidateMeetings(ctx, bookClubId);
     return { meetingId };
   }
@@ -94,12 +98,17 @@ export const logPastMeeting = implement(
       findOrCreateTheme(ctx.db, bookClubId, themeName, ctx.userId),
       saveBook(ctx.db, book),
     ]);
-    const meetingId = await meetings.insertPastMeeting(
+    const meetingId = await meetings.insertMeeting(
       ctx.db,
       bookClubId,
-      { meetingDate, themeId, details: optionalText(details) },
-      bookId,
-      ctx.userId
+      {
+        meetingDate,
+        nominationDeadline: null,
+        votingDeadline: null,
+        themeId,
+        details: optionalText(details),
+      },
+      { bookId, pickedBy: ctx.userId }
     );
     invalidateMeetings(ctx, bookClubId);
     return { meetingId };
@@ -111,7 +120,8 @@ export const updateMeeting = implement(
   contract.updateMeeting,
   "Failed to update meeting",
   async (ctx, { meetingId, newBook, themeName, details, ...dates }) => {
-    const { bookClubId } = await meetings.getMeetingContext(ctx.db, meetingId);
+    const meeting = await meetings.getMeetingContext(ctx.db, meetingId);
+    const { bookClubId } = meeting;
     await requireAdmin(
       ctx.db,
       bookClubId,
@@ -124,9 +134,9 @@ export const updateMeeting = implement(
     ]);
     await meetings.updateMeeting(
       ctx.db,
-      meetingId,
+      meeting,
       { ...dates, themeId, details: optionalText(details) },
-      bookId
+      bookId ? { bookId, pickedBy: ctx.userId } : null
     );
     invalidateMeetings(ctx, bookClubId, meetingId);
   }

@@ -72,6 +72,21 @@ describe("suggestMeetingSchedule", () => {
     });
   });
 
+  it("takes deadlines from the last meeting that had a vote", () => {
+    const result = suggestMeetingSchedule(
+      [
+        meeting(at(2026, 11, 3)), // its book was already decided
+        meeting(at(2026, 10, 6), null, at(2026, 10, 4, 21)),
+      ],
+      now
+    );
+    expect(result).toMatchObject({
+      meetingDate: "2026-12-01T19:00",
+      nominationDeadline: "",
+      votingDeadline: "2026-11-29T21:00",
+    });
+  });
+
   it("drops a suggested deadline that has already passed", () => {
     const result = suggestMeetingSchedule(
       [

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   contractImports,
+  fieldsSet,
   operationsInApp,
   parityProblems,
   plainActions,
@@ -27,6 +28,8 @@ describe("what it compares", () => {
     // One known example of each, so a broken scan can't pass by finding nothing.
     expect(operationsInApp().get("themes.suggest")).toBe(true);
     expect(operationsInApp().get("clubs.delete")).toBe(false);
+    expect(operationsInApp().get("meetings.create book")).toBe(true);
+    expect(operationsInApp().has("clubs.delete bookClubId")).toBe(false);
     expect(webOnlyActions()).toContain("action demo.enterDemo");
     expect(webRoutes()).toContain("route /api/auth/register");
     expect(webRoutes()).toContain(
@@ -54,6 +57,14 @@ describe("what it compares", () => {
         'import { getYearReview } from "@readers-choice/contract/year-review";'
       )
     ).toEqual(["yearReview.getYearReview"]);
+  });
+
+  it("tells setting a field from mentioning it", () => {
+    const source = `
+      import { book } from "books";
+      function Row({ author }) { return show(title, meeting.cover); }
+      save({ url: "https://x", id, "note": 1 }); // { year: 1 }`;
+    expect([...fieldsSet(source)]).toEqual(["url", "id", "note"]);
   });
 
   it("finds every export that isn't an operation or a type", () => {

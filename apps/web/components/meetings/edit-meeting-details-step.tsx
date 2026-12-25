@@ -44,29 +44,36 @@ export function EditMeetingDetailsStep({
         disabled={isSubmitting}
       />
 
-      {currentBook && (
-        <div className="space-y-2">
-          <Label>Current Book</Label>
-          <div className="bg-cream-100 border-border rounded-lg border p-3">
-            <p className="font-inria text-dark-900 text-sm font-medium">
-              {currentBook.title}
-            </p>
-            <p className="text-dark-600 text-sm">by {currentBook.author}</p>
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="changeBook"
-              checked={changeBook}
-              onChange={(e) => onChangeBookToggle(e.target.checked)}
-              className="rounded"
-            />
-            <Label htmlFor="changeBook" className="cursor-pointer">
-              Change book
-            </Label>
-          </div>
+      <div className="space-y-2">
+        {currentBook && (
+          <>
+            <Label>Current Book</Label>
+            <div className="bg-cream-100 border-border rounded-lg border p-3">
+              <p className="font-inria text-dark-900 text-sm font-medium">
+                {currentBook.title}
+              </p>
+              <p className="text-dark-600 text-sm">by {currentBook.author}</p>
+            </div>
+          </>
+        )}
+        <div className="mt-2 flex items-center gap-2">
+          <input
+            type="checkbox"
+            id="changeBook"
+            checked={changeBook}
+            onChange={(e) => onChangeBookToggle(e.target.checked)}
+            className="rounded"
+          />
+          <Label htmlFor="changeBook" className="cursor-pointer">
+            {currentBook ? "Change book" : "Set the book now"}
+          </Label>
         </div>
-      )}
+        {!currentBook && changeBook && (
+          <p className="text-dark-500 text-xs">
+            This closes nominations and voting.
+          </p>
+        )}
+      </div>
 
       {error && <Alert variant="destructive">{error}</Alert>}
 

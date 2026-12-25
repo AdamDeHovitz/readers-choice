@@ -1314,7 +1314,7 @@
     {
       "name": "meetings.create",
       "kind": "mutation",
-      "description": "Schedule an upcoming club meeting, optionally with a theme (by name; a new name creates the theme), details for members, and nomination and voting deadlines. Dates are ISO timestamps with a time zone. Club admins only. Returns the new meeting's id.",
+      "description": "Schedule an upcoming club meeting, optionally with a theme (by name; a new name creates the theme), details for members, and nomination and voting deadlines. Dates are ISO timestamps with a time zone. If the club already knows what it's reading, pass book (from books.search) to pick it now, which skips nominations and voting. Club admins only. Returns the new meeting's id.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -1369,6 +1369,33 @@
               {
                 "type": "string",
                 "maxLength": 50000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "book": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "externalId": {
+                    "type": "string"
+                  },
+                  "externalSource": {
+                    "type": "string",
+                    "const": "open_library"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "externalId",
+                  "externalSource",
+                  "title"
+                ]
               },
               {
                 "type": "null"
@@ -2486,7 +2513,7 @@
     {
       "name": "meetings.update",
       "kind": "mutation",
-      "description": "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to change the selected book. Club admins only.",
+      "description": "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting. Club admins only.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

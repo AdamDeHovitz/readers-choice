@@ -66,7 +66,7 @@ export const createMeeting = defineContract({
   name: "meetings.create",
   kind: "mutation",
   description:
-    "Schedule an upcoming club meeting, optionally with a theme (by name; a new name creates the theme), details for members, and nomination and voting deadlines. Dates are ISO timestamps with a time zone. Club admins only. Returns the new meeting's id.",
+    "Schedule an upcoming club meeting, optionally with a theme (by name; a new name creates the theme), details for members, and nomination and voting deadlines. Dates are ISO timestamps with a time zone. If the club already knows what it's reading, pass book (from books.search) to pick it now, which skips nominations and voting. Club admins only. Returns the new meeting's id.",
   input: z.object({
     bookClubId: rowId,
     meetingDate,
@@ -74,6 +74,7 @@ export const createMeeting = defineContract({
     votingDeadline: votingDeadline.optional(),
     themeName: themeName.optional(),
     details: details.optional(),
+    book: pickedBook.nullish(),
   }),
   output: z.object({ meetingId: rowId }),
 });
@@ -97,7 +98,7 @@ export const updateMeeting = defineContract({
   name: "meetings.update",
   kind: "mutation",
   description:
-    "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to change the selected book. Club admins only.",
+    "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting. Club admins only.",
   // Every field is required, so leaving one out can't silently clear it.
   input: z.object({
     meetingId: rowId,

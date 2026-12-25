@@ -22,6 +22,8 @@ interface MeetingFieldsProps {
   onValueChange: (field: keyof MeetingFormValues, value: string) => void;
   /** The time a newly picked meeting date starts with. */
   defaultTime: string;
+  /** The book is decided, so there's nothing to nominate or vote on. */
+  bookDecided?: boolean;
   disabled: boolean;
 }
 
@@ -32,6 +34,7 @@ export function MeetingFields({
   values,
   onValueChange,
   defaultTime,
+  bookDecided = false,
   disabled,
 }: MeetingFieldsProps) {
   const field = (name: keyof MeetingFormValues) => ({
@@ -56,38 +59,54 @@ export function MeetingFields({
       </Field>
       <Field
         id={details.id}
-        label="Details & Nomination Guidance (Optional)"
-        hint="Shown at the top of the meeting page. Use it to tell members what to include in their nomination notes, or for reading instructions."
+        label={
+          bookDecided
+            ? "Details (Optional)"
+            : "Details & Nomination Guidance (Optional)"
+        }
+        hint={
+          bookDecided
+            ? "Shown at the top of the meeting page, e.g. how much to read."
+            : "Shown at the top of the meeting page. Use it to tell members what to include in their nomination notes, or for reading instructions."
+        }
       >
         <Textarea
           {...details}
           onChange={(e) => details.onChange(e.target.value)}
-          placeholder="e.g., When you nominate, add a note saying what your personal obsession is and how the book connects to it."
+          placeholder={
+            bookDecided
+              ? "e.g., Read the second half."
+              : "e.g., When you nominate, add a note saying what your personal obsession is and how the book connects to it."
+          }
           rows={3}
         />
       </Field>
-      <Field
-        id={field("nominationDeadline").id}
-        label="Nomination Deadline (Optional)"
-        hint="When should nominations close? After this, members can only vote."
-      >
-        <DateTimeField
-          {...field("nominationDeadline")}
-          defaultTime={END_OF_DAY}
-          clearable
-        />
-      </Field>
-      <Field
-        id={field("votingDeadline").id}
-        label="Voting Deadline (Optional)"
-        hint="When should voting close? Usually set to meeting time."
-      >
-        <DateTimeField
-          {...field("votingDeadline")}
-          defaultTime={END_OF_DAY}
-          clearable
-        />
-      </Field>
+      {!bookDecided && (
+        <>
+          <Field
+            id={field("nominationDeadline").id}
+            label="Nomination Deadline (Optional)"
+            hint="When should nominations close? After this, members can only vote."
+          >
+            <DateTimeField
+              {...field("nominationDeadline")}
+              defaultTime={END_OF_DAY}
+              clearable
+            />
+          </Field>
+          <Field
+            id={field("votingDeadline").id}
+            label="Voting Deadline (Optional)"
+            hint="When should voting close? Usually set to meeting time."
+          >
+            <DateTimeField
+              {...field("votingDeadline")}
+              defaultTime={END_OF_DAY}
+              clearable
+            />
+          </Field>
+        </>
+      )}
     </>
   );
 }

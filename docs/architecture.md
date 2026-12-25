@@ -116,9 +116,10 @@ The website and the app share data, rules and permissions, but each draws its ow
 `apps/mobile/parity.json` lists every website feature the app lacks, with the reason. `scripts/mobile-parity.test.ts` (part of `npm run test:run`) compares it with the code and fails when:
 
 - an operation, server action, route handler or page is on the website, and neither in the app nor in the file;
+- the app calls an operation, but no file that imports it sets one of its input fields (listed as `meetings.create book`);
 - a line is out of date, because the app has the feature now or the website no longer does.
 
-An operation counts as in the app when `apps/mobile/src` imports its contract, and a page when `screens` names its screen. The test can't tell whether anything opens that code, whether a button is easy to find, or whether a screen shows everything its web page does: check that in the Simulator.
+An operation counts as in the app when `apps/mobile/src` imports its contract, and a page when `screens` names its screen. The test can't tell whether anything opens that code, whether a button is easy to find or shows at the right time, or whether a screen shows everything its web page does: check that in the Simulator. Nor does it see workarounds. Admins used to set an upcoming meeting's book on the website by logging a "past" meeting with a future date; no operation said so, so nothing flagged it. When people rely on a workaround, make it a real feature.
 
 ## Adding a feature
 
