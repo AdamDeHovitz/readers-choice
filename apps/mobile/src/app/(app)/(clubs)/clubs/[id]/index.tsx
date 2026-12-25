@@ -7,9 +7,8 @@ import {
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import { getThemeDeck } from "@readers-choice/contract/themes";
 import {
+  clubHomeMeetings,
   getMeetingPhase,
-  pickFeaturedMeeting,
-  pickUpcomingMeeting,
   UP_NEXT_ACTIONS,
 } from "@readers-choice/core/meeting-schedule";
 import { count } from "@readers-choice/core/plural";
@@ -19,11 +18,13 @@ import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { LinkRow } from "@/components/link-row";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
-import { FeaturedBook } from "@/features/meetings/featured-book";
+import { AboutBook } from "@/features/meetings/about-book";
+import { LastRead } from "@/features/meetings/last-read";
+import { PickingRow } from "@/features/meetings/picking-row";
 import { UpNextCard } from "@/features/meetings/up-next-card";
 import { colors, space } from "@/theme";
 
-/** A club's home (meetings.list): what's next, the featured book, and the club's screens. */
+/** A club's home (meetings.list): what's next, its book or the last one, and the club's screens. */
 export default function ClubHome() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -35,14 +36,7 @@ export default function ClubHome() {
   const refreshControl = useRefreshControl(query, deck, people);
   const data = query.data;
 
-  const now = new Date();
-  const upcoming = data ? pickUpcomingMeeting(data.meetings, now) : null;
-  const featured = data
-    ? pickFeaturedMeeting(
-        data.meetings.filter((m) => m.selectedBook),
-        now
-      )
-    : null;
+  const { next, picking, lastRead } = clubHomeMeetings(data?.meetings ?? []);
 
   return (
     <>
@@ -57,16 +51,16 @@ export default function ClubHome() {
         {data && (
           <>
             <UpNextCard
-              meeting={upcoming}
+              meeting={next}
               action={
-                upcoming ? (
+                next ? (
                   <Button
-                    title={UP_NEXT_ACTIONS[getMeetingPhase(upcoming)]}
+                    title={UP_NEXT_ACTIONS[getMeetingPhase(next)]}
                     variant="secondary"
                     onPress={() =>
                       router.push({
                         pathname: "/meetings/[id]",
-                        params: { id: upcoming.id },
+                        params: { id: next.id },
                       })
                     }
                   />
@@ -84,12 +78,16 @@ export default function ClubHome() {
                 )
               }
             />
-            {featured?.meeting.selectedBook && (
-              <FeaturedBook
-                meeting={featured.meeting}
-                book={featured.meeting.selectedBook}
-                label={featured.label}
-              />
+            {picking.length > 0 && (
+              <View style={styles.links}>
+                {picking.map((meeting) => (
+                  <PickingRow key={meeting.id} meeting={meeting} />
+                ))}
+              </View>
+            )}
+            {next?.selectedBook && <AboutBook book={next.selectedBook} />}
+            {lastRead?.selectedBook && (
+              <LastRead meeting={lastRead} book={lastRead.selectedBook} />
             )}
             <View style={styles.links}>
               <LinkRow

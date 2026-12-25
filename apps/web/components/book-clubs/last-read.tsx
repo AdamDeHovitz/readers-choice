@@ -7,20 +7,14 @@ import { LocalDate } from "@/components/ui/local-date";
 import { sanitizeDescription } from "@readers-choice/core/sanitize-description";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
 
-interface BookDisplayProps {
-  /** The featured meeting; its selected book is shown. */
-  meeting: ClubMeeting;
-  label: "Upcoming" | "Previous Book";
-}
-
-/** The club's featured book: the next one to read, or the last one read. */
-export function BookDisplay({ meeting, label }: BookDisplayProps) {
+/** The last book the club met about, while the next one isn't picked. */
+export function LastRead({ meeting }: { meeting: ClubMeeting }) {
   const book = meeting.selectedBook;
   if (!book) return null;
 
   return (
     <Section
-      title={label === "Upcoming" ? "Reading now" : "Last read"}
+      title="Last read"
       description={
         <>
           <LocalDate iso={meeting.meetingDate} format="date" />

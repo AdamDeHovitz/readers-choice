@@ -53,40 +53,6 @@ export function getMeetingPhase(
   return "awaiting_finalization";
 }
 
-/**
- * Which finalized meeting a club's home page features: the next upcoming one
- * if any ("Upcoming"), otherwise the most recent past one ("Previous Book").
- */
-export function pickFeaturedMeeting<
-  T extends { meetingDate: string; isFinalized: boolean | null },
->(
-  meetings: readonly T[],
-  now: Date = new Date()
-): { meeting: T; label: "Upcoming" | "Previous Book" } | null {
-  const time = (m: T) => new Date(m.meetingDate).getTime();
-  const finalized = meetings.filter((m) => m.isFinalized);
-
-  const upcoming = finalized
-    .filter((m) => time(m) > now.getTime())
-    .sort((a, b) => time(a) - time(b));
-  if (upcoming.length > 0) return { meeting: upcoming[0], label: "Upcoming" };
-
-  const past = [...finalized].sort((a, b) => time(b) - time(a));
-  return past.length > 0 ? { meeting: past[0], label: "Previous Book" } : null;
-}
-
-/** The next not-yet-finalized meeting on or after `now`, if any. */
-export function pickUpcomingMeeting<
-  T extends { meetingDate: string; isFinalized: boolean | null },
->(meetings: readonly T[], now: Date = new Date()): T | null {
-  const time = (m: T) => new Date(m.meetingDate).getTime();
-  return (
-    meetings
-      .filter((m) => !m.isFinalized && time(m) >= now.getTime())
-      .sort((a, b) => time(a) - time(b))[0] ?? null
-  );
-}
-
 /** What a meeting's status reads as, wherever it shows. */
 export const MEETING_PHASE_LABELS: Record<MeetingPhase, string> = {
   nominating: "Nominations open",
@@ -95,12 +61,12 @@ export const MEETING_PHASE_LABELS: Record<MeetingPhase, string> = {
   finalized: "Finalized",
 };
 
-/** The club home's call to action for its next meeting, by phase. */
+/** What the club home offers to do about a meeting, by phase. */
 export const UP_NEXT_ACTIONS: Record<MeetingPhase, string> = {
   nominating: "Nominate a book",
-  voting: "Vote for a book",
+  voting: "Vote on the book",
   awaiting_finalization: "See the results",
-  finalized: "See the results",
+  finalized: "View meeting",
 };
 
 /**
@@ -128,21 +94,60 @@ export function upNextDeadline(
   }
 }
 
+/** Meetings have no end time, so every one is taken to last this long. */
+export const MEETING_DURATION_MINUTES = 120;
+
 /**
- * A club's schedule: meetings from `now` on, soonest first, then past
- * meetings, most recent first.
+ * A club's schedule: meetings that aren't over yet, soonest first, then past
+ * meetings, most recent first. A meeting under way still counts as upcoming,
+ * so members can find it (and its host's note) on the night.
  */
 export function splitMeetingTimeline<T extends { meetingDate: string }>(
   meetings: readonly T[],
   now: Date = new Date()
 ): { upcoming: T[]; past: T[] } {
   const time = (m: T) => new Date(m.meetingDate).getTime();
+  const isOver = (m: T) =>
+    time(m) + MEETING_DURATION_MINUTES * 60_000 <= now.getTime();
   return {
     upcoming: meetings
-      .filter((m) => time(m) >= now.getTime())
+      .filter((m) => !isOver(m))
       .sort((a, b) => time(a) - time(b)),
-    past: meetings
-      .filter((m) => time(m) < now.getTime())
-      .sort((a, b) => time(b) - time(a)),
+    past: meetings.filter(isOver).sort((a, b) => time(b) - time(a)),
+  };
+}
+
+/** Later meetings the club home lists; the Schedule page has them all. */
+const MAX_PICKING = 3;
+
+export interface ClubHomeMeetings<T> {
+  /** The soonest meeting that isn't over, whether or not it has a book. */
+  next: T | null;
+  /** The meetings after it that still need a book, soonest first. */
+  picking: T[];
+  /** The last meeting with a book, unless `next` already has one to show. */
+  lastRead: T | null;
+}
+
+/**
+ * Which meetings a club's home shows, and as what. Decided together so its
+ * parts can't disagree: no meeting shows twice, and `next` is null only when
+ * nothing is scheduled.
+ */
+export function clubHomeMeetings<
+  T extends {
+    meetingDate: string;
+    isFinalized: boolean | null;
+    selectedBook: object | null;
+  },
+>(meetings: readonly T[], now: Date = new Date()): ClubHomeMeetings<T> {
+  const { upcoming, past } = splitMeetingTimeline(meetings, now);
+  const [next = null, ...later] = upcoming;
+  return {
+    next,
+    picking: later.filter((m) => !m.isFinalized).slice(0, MAX_PICKING),
+    lastRead: next?.selectedBook
+      ? null
+      : (past.find((m) => m.selectedBook) ?? null),
   };
 }

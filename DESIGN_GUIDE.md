@@ -24,7 +24,7 @@ Colour carries the brand, not just the actions. Use it in a few bold places, and
 
 - **Top bar**: sage-600 with dark text on every screen (`AppShell`). The browser `theme-color` matches it.
 - **Bottom tab bar**: stays light, so the active tab (rust) is obvious.
-- **One bold block per page at most**: e.g. the club home's rust "Up next" card (cream text, cream button) and the rust panel behind the featured book's description.
+- **One bold block per page at most**: e.g. the club home's rust "Up next" card (cream text, cream button) and the rust panel behind the last book's description.
 - **Switches** (`SegmentedNav`, filters): sage-100 track, sage-600 selected item.
 - **Theme cards** (`theme-card.tsx` in both apps): cloth-bound books, rust for a member's suggestion and sage for a starter idea.
 - **Club tiles**: each club gets a fixed colour from its id (`book-club-card.tsx`), so clubs are easy to tell apart.

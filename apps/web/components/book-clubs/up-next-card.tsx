@@ -5,6 +5,8 @@ import {
   ClockIcon,
   SparklesIcon,
 } from "lucide-react";
+import { BookCover } from "@/components/books/book-cover";
+import { BookMeta } from "@/components/books/book-meta";
 import { MeetingStatusBadge } from "@/components/meetings/meeting-status-badge";
 import { Button } from "@/components/ui/button";
 import { LocalDate } from "@/components/ui/local-date";
@@ -22,9 +24,9 @@ const BUTTON =
   "bg-cream-50 text-rust-700 hover:bg-cream-100 mt-5 w-full sm:w-auto";
 
 /**
- * The club home's call to action: what the next meeting needs from the
- * reader right now (nominate, vote, wait for results), or suggesting themes
- * when nothing is scheduled.
+ * The club home's lead: the next meeting, with its book once there is one,
+ * or what it needs from the reader until then (nominate, vote, wait for
+ * results). Suggests themes when nothing is scheduled.
  */
 export function UpNextCard({
   bookClubId,
@@ -53,7 +55,7 @@ export function UpNextCard({
     );
   }
 
-  const cta = UP_NEXT_ACTIONS[getMeetingPhase(meeting)];
+  const book = meeting.selectedBook;
   const deadline = upNextDeadline(meeting);
 
   return (
@@ -62,19 +64,47 @@ export function UpNextCard({
         <p className="text-rust-100 text-xs font-bold tracking-wide uppercase">
           Up next
         </p>
-        <MeetingStatusBadge
-          meeting={meeting}
-          className="bg-cream-50 text-rust-700"
-        />
+        {/* A book says it's settled better than "Finalized" does. */}
+        {!book && (
+          <MeetingStatusBadge
+            meeting={meeting}
+            className="bg-cream-50 text-rust-700"
+          />
+        )}
       </div>
-      <h2 className="font-display mt-1 text-2xl text-balance sm:text-3xl">
-        {meeting.theme?.name ?? "Next meeting"}
-      </h2>
+      {book ? (
+        <div className="mt-3 flex gap-4">
+          <div className="border-rust-100/40 shrink-0 self-start overflow-hidden rounded border">
+            <BookCover coverUrl={book.coverUrl} title={book.title} size="md" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-2xl leading-tight text-balance sm:text-3xl">
+              {book.title}
+            </h2>
+            <p className="mt-1">by {book.author}</p>
+            <BookMeta
+              pageCount={book.pageCount}
+              publishedYear={book.publishedYear}
+              className="text-rust-100 mt-1 text-sm"
+            />
+          </div>
+        </div>
+      ) : (
+        <h2 className="font-display mt-1 text-2xl text-balance sm:text-3xl">
+          {meeting.theme?.name ?? "Next meeting"}
+        </h2>
+      )}
       <ul className="text-rust-100 mt-3 space-y-1.5 text-sm">
         <li className="flex items-center gap-2">
           <CalendarDaysIcon className="size-4 shrink-0" aria-hidden />
           <LocalDate iso={meeting.meetingDate} format="meeting" />
         </li>
+        {book && meeting.theme && (
+          <li className="flex items-center gap-2">
+            <SparklesIcon className="size-4 shrink-0" aria-hidden />
+            {meeting.theme.name}
+          </li>
+        )}
         {deadline && (
           <li className="flex items-center gap-2">
             <ClockIcon className="size-4 shrink-0" aria-hidden />
@@ -90,9 +120,15 @@ export function UpNextCard({
           </li>
         )}
       </ul>
+      {meeting.details && (
+        <blockquote className="bg-rust-700 mt-4 rounded-xl p-3 text-sm">
+          <p className="mb-1 font-bold">From the host</p>
+          <p className="whitespace-pre-wrap">{meeting.details}</p>
+        </blockquote>
+      )}
       <Button asChild size="lg" className={BUTTON}>
         <Link href={`/meetings/${meeting.id}`}>
-          {cta}
+          {UP_NEXT_ACTIONS[getMeetingPhase(meeting)]}
           <ArrowRightIcon aria-hidden />
         </Link>
       </Button>

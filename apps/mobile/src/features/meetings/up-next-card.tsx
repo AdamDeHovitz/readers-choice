@@ -2,14 +2,16 @@ import { StyleSheet, View } from "react-native";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
 import { formatDate } from "@readers-choice/core/date-format";
 import { upNextDeadline } from "@readers-choice/core/meeting-schedule";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { palette, radius, space } from "@/theme";
+import { BookHeading } from "@/features/books/book-heading";
+import { fontFamily, palette, radius, space } from "@/theme";
 import { MeetingStatusBadge } from "./status-badge";
 
 /**
- * The club home's bold block: the next meeting and what it needs from the
- * reader, as on the website (apps/web/components/book-clubs/up-next-card.tsx).
+ * The club home's bold block: the next meeting, with its book once there is
+ * one, or what it needs from the reader until then, as on the website
+ * (apps/web/components/book-clubs/up-next-card.tsx).
  * `action` is the button underneath.
  */
 export function UpNextCard({
@@ -20,24 +22,33 @@ export function UpNextCard({
   action?: React.ReactNode;
 }) {
   const deadline = meeting && upNextDeadline(meeting);
+  const book = meeting?.selectedBook;
   return (
     <View style={styles.card}>
       <View style={styles.eyebrowRow}>
         <Text variant="eyebrow" style={[styles.soft, styles.eyebrow]}>
           Up next
         </Text>
-        {meeting && <MeetingStatusBadge meeting={meeting} inverted />}
+        {/* A book says it's settled better than "Finalized" does. */}
+        {meeting && !book && <MeetingStatusBadge meeting={meeting} inverted />}
       </View>
-      <Text variant="title" style={styles.title} accessibilityRole="header">
-        {meeting
-          ? (meeting.theme?.name ?? "Next meeting")
-          : "No meeting scheduled"}
-      </Text>
+      {book ? (
+        <BookHeading book={book} inverted />
+      ) : (
+        <Text variant="title" style={styles.title} accessibilityRole="header">
+          {meeting
+            ? (meeting.theme?.name ?? "Next meeting")
+            : "No meeting scheduled"}
+        </Text>
+      )}
       {meeting ? (
         <View style={styles.facts}>
           <Fact icon="calendar-outline">
             {formatDate(meeting.meetingDate, "meeting")}
           </Fact>
+          {book && meeting.theme && (
+            <Fact icon="sparkles-outline">{meeting.theme.name}</Fact>
+          )}
           {deadline && (
             <Fact icon="time-outline">
               {deadline.at
@@ -51,18 +62,22 @@ export function UpNextCard({
           Help pick what comes next by suggesting a theme.
         </Text>
       )}
+      {meeting?.details && (
+        <View style={styles.details}>
+          <Text variant="caption" style={[styles.light, styles.detailsTitle]}>
+            From the host
+          </Text>
+          <Text variant="caption" style={styles.light}>
+            {meeting.details}
+          </Text>
+        </View>
+      )}
       {action && <View style={styles.action}>{action}</View>}
     </View>
   );
 }
 
-function Fact({
-  icon,
-  children,
-}: {
-  icon: "calendar-outline" | "time-outline";
-  children: string;
-}) {
+function Fact({ icon, children }: { icon: IconName; children: string }) {
   return (
     <View style={styles.fact}>
       <Icon name={icon} size={16} color={palette.rust[100]} />
@@ -88,9 +103,18 @@ const styles = StyleSheet.create({
   },
   eyebrow: { fontSize: 12, letterSpacing: 1 },
   soft: { color: palette.rust[100] },
+  light: { color: palette.cream[50] },
   title: { color: palette.cream[50], fontSize: 24, lineHeight: 30 },
   facts: { gap: space[1] },
   fact: { flexDirection: "row", alignItems: "center", gap: space[2] },
   factText: { flexShrink: 1 },
+  details: {
+    gap: space[1],
+    marginTop: space[2],
+    backgroundColor: palette.rust[700],
+    borderRadius: radius.md,
+    padding: space[3],
+  },
+  detailsTitle: { fontFamily: fontFamily.bodyBold },
   action: { marginTop: space[3] },
 });

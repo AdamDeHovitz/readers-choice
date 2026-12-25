@@ -23,6 +23,8 @@ export const DATE_FORMATS = {
   fullDate: { weekday: "long", month: "long", day: "numeric", year: "numeric" },
   /** "December 2, 2026" */
   date: { month: "long", day: "numeric", year: "numeric" },
+  /** "December 2" */
+  monthDay: { month: "long", day: "numeric" },
   /** "December 2026" */
   monthYear: { month: "long", year: "numeric" },
   /** "Dec 2026" */
