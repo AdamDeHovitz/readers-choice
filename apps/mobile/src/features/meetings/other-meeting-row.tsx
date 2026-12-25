@@ -1,17 +1,16 @@
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
 import { formatDate } from "@readers-choice/core/date-format";
 import {
-  getMeetingPhase,
-  UP_NEXT_ACTIONS,
+  otherMeetingAction,
   upNextDeadline,
 } from "@readers-choice/core/meeting-schedule";
 import { LinkRow } from "@/components/link-row";
 
 /**
- * The club home's way into a meeting after the next one that still needs a
- * book, as on the website: "Vote on the book for February 9".
+ * The club home's way into a meeting other than the next one, as on the
+ * website: "Vote on the book for February 9" or "Read Dune for February 9".
  */
-export function PickingRow({ meeting }: { meeting: ClubMeeting }) {
+export function OtherMeetingRow({ meeting }: { meeting: ClubMeeting }) {
   const deadline = upNextDeadline(meeting);
   const closes =
     deadline?.at && `${deadline.label} ${formatDate(deadline.at, "deadline")}`;
@@ -21,8 +20,8 @@ export function PickingRow({ meeting }: { meeting: ClubMeeting }) {
   return (
     <LinkRow
       href={{ pathname: "/meetings/[id]", params: { id: meeting.id } }}
-      icon="checkbox-outline"
-      label={`${UP_NEXT_ACTIONS[getMeetingPhase(meeting)]} for ${formatDate(meeting.meetingDate, "monthDay")}`}
+      icon={meeting.selectedBook ? "book-outline" : "checkbox-outline"}
+      label={`${otherMeetingAction(meeting)} for ${formatDate(meeting.meetingDate, "monthDay")}`}
       detail={detail || undefined}
     />
   );

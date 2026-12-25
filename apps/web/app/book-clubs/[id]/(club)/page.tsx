@@ -11,7 +11,7 @@ import { getViewer, type Viewer } from "@/server/viewer";
 import { AboutBook } from "@/components/book-clubs/about-book";
 import { JoinClubPanel } from "@/components/book-clubs/join-club-panel";
 import { LastRead } from "@/components/book-clubs/last-read";
-import { PickingLink } from "@/components/book-clubs/picking-link";
+import { OtherMeetingLink } from "@/components/book-clubs/other-meeting-link";
 import { UpNextCard } from "@/components/book-clubs/up-next-card";
 import { ThemesWaitingLink } from "@/components/themes/themes-waiting-link";
 import { Badge } from "@/components/ui/badge";
@@ -58,22 +58,21 @@ export default async function BookClubPage({
     loadPageData(listClubMeetings, { bookClubId: id }, { onRefused }),
     loadPageData(getThemeDeck, { bookClubId: id }, { onRefused }),
   ]);
-  const { next, picking, lastRead } = clubHomeMeetings(meetings);
-  const about = next?.selectedBook?.description;
+  const { next, others, lastRead } = clubHomeMeetings(meetings);
 
   return (
     <div className="space-y-8">
       <h1 className="sr-only">{bookClub.name}</h1>
       <UpNextCard bookClubId={id} meeting={next} />
-      {picking.length > 0 && (
+      {others.length > 0 && (
         <div className="space-y-3">
-          {picking.map((meeting) => (
-            <PickingLink key={meeting.id} meeting={meeting} />
+          {others.map((meeting) => (
+            <OtherMeetingLink key={meeting.id} meeting={meeting} />
           ))}
         </div>
       )}
       <ThemesWaitingLink bookClubId={id} cards={cards} />
-      {about && <AboutBook description={about} />}
+      {next?.selectedBook && <AboutBook book={next.selectedBook} />}
       {lastRead && <LastRead meeting={lastRead} />}
     </div>
   );

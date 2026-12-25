@@ -20,7 +20,7 @@ import { LinkRow } from "@/components/link-row";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { AboutBook } from "@/features/meetings/about-book";
 import { LastRead } from "@/features/meetings/last-read";
-import { PickingRow } from "@/features/meetings/picking-row";
+import { OtherMeetingRow } from "@/features/meetings/other-meeting-row";
 import { UpNextCard } from "@/features/meetings/up-next-card";
 import { colors, space } from "@/theme";
 
@@ -36,7 +36,7 @@ export default function ClubHome() {
   const refreshControl = useRefreshControl(query, deck, people);
   const data = query.data;
 
-  const { next, picking, lastRead } = clubHomeMeetings(data?.meetings ?? []);
+  const { next, others, lastRead } = clubHomeMeetings(data?.meetings ?? []);
 
   return (
     <>
@@ -78,10 +78,10 @@ export default function ClubHome() {
                 )
               }
             />
-            {picking.length > 0 && (
+            {others.length > 0 && (
               <View style={styles.links}>
-                {picking.map((meeting) => (
-                  <PickingRow key={meeting.id} meeting={meeting} />
+                {others.map((meeting) => (
+                  <OtherMeetingRow key={meeting.id} meeting={meeting} />
                 ))}
               </View>
             )}

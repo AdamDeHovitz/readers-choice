@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   clubHomeMeetings,
+  otherMeetingAction,
   getMeetingPhase,
   isNominationClosed,
   isVotingClosed,
@@ -156,14 +157,20 @@ describe("clubHomeMeetings", () => {
     day,
     meetingDate: `${day}T19:00:00Z`,
     isFinalized: book !== null,
+    nominationDeadline: null as string | null,
+    votingDeadline: null as string | null,
     selectedBook: book === null ? null : { title: book },
+  });
+  const closedOn = (nominations: string, voting: string) => ({
+    nominationDeadline: `${nominations}T19:00:00Z`,
+    votingDeadline: `${voting}T19:00:00Z`,
   });
   type Meeting = ReturnType<typeof meeting>;
   const home = (...meetings: Meeting[]) => {
-    const { next, picking, lastRead } = clubHomeMeetings(meetings, today);
+    const { next, others, lastRead } = clubHomeMeetings(meetings, today);
     return {
       next: next?.day ?? null,
-      picking: picking.map((m) => m.day),
+      others: others.map((m) => m.day),
       lastRead: lastRead?.day ?? null,
     };
   };
@@ -177,63 +184,132 @@ describe("clubHomeMeetings", () => {
   const mar = meeting("2027-03-09");
 
   it.each<[string, Meeting[], ReturnType<typeof home>]>([
-    ["a new club", [], { next: null, picking: [], lastRead: null }],
+    ["a new club", [], { next: null, others: [], lastRead: null }],
     [
       "only past meetings",
       [nov, dec],
-      { next: null, picking: [], lastRead: "2026-12-15" },
+      { next: null, others: [], lastRead: "2026-12-15" },
     ],
     [
       "the next book is being picked",
       [dec, jan],
-      { next: "2027-01-12", picking: [], lastRead: "2026-12-15" },
+      { next: "2027-01-12", others: [], lastRead: "2026-12-15" },
     ],
     [
       "the next book is picked",
       [dec, janPicked],
-      { next: "2027-01-12", picking: [], lastRead: null },
+      { next: "2027-01-12", others: [], lastRead: null },
     ],
     [
       "the next book is picked and a later one isn't",
       [dec, janPicked, feb],
-      { next: "2027-01-12", picking: ["2027-02-09"], lastRead: null },
+      { next: "2027-01-12", others: ["2027-02-09"], lastRead: null },
     ],
     [
       "a later book is picked before the next one",
       [dec, jan, febPicked],
-      { next: "2027-01-12", picking: [], lastRead: "2026-12-15" },
+      { next: "2027-01-12", others: ["2027-02-09"], lastRead: "2026-12-15" },
+    ],
+    [
+      "the next two books are picked",
+      [dec, janPicked, febPicked],
+      { next: "2027-01-12", others: ["2027-02-09"], lastRead: null },
+    ],
+    [
+      "the last meeting's book was never recorded",
+      [
+        nov,
+        { ...meeting("2026-12-15"), ...closedOn("2026-12-01", "2026-12-05") },
+        jan,
+      ],
+      {
+        next: "2027-01-12",
+        others: ["2026-12-15"],
+        lastRead: "2026-11-11",
+      },
     ],
     [
       "several books are being picked",
       [mar, feb, jan],
       {
         next: "2027-01-12",
-        picking: ["2027-02-09", "2027-03-09"],
+        others: ["2027-02-09", "2027-03-09"],
         lastRead: null,
       },
     ],
     [
-      "the last meeting never got a book",
+      "the last meeting never closed its voting",
       [nov, meeting("2026-12-15")],
-      { next: null, picking: [], lastRead: "2026-11-11" },
+      { next: null, others: [], lastRead: "2026-11-11" },
     ],
     [
       "a finalized meeting lost its book",
       [dec, { ...jan, isFinalized: true }, { ...feb, isFinalized: true }],
-      { next: "2027-01-12", picking: [], lastRead: "2026-12-15" },
+      { next: "2027-01-12", others: [], lastRead: "2026-12-15" },
     ],
   ])("%s", (_, meetings, expected) => {
     expect(home(...meetings)).toEqual(expected);
   });
 
-  it("lists only the next few meetings that need a book", () => {
+  it("keeps a meeting next while it's under way, then moves on", () => {
+    const at = (time: string, m: Meeting) =>
+      clubHomeMeetings([nov, m], new Date(`2026-12-15T${time}Z`));
+    const unpicked = meeting("2026-12-15");
+    expect(at("20:59:59", dec)).toMatchObject({ next: dec, lastRead: null });
+    expect(at("21:00:00", dec)).toMatchObject({ next: null, lastRead: dec });
+    expect(at("20:59:59", unpicked)).toMatchObject({
+      next: unpicked,
+      lastRead: nov,
+    });
+    expect(at("21:00:00", unpicked)).toMatchObject({
+      next: null,
+      lastRead: nov,
+    });
+  });
+
+  it("lists a later vote however far down it is", () => {
+    const months = ["01", "02", "03", "04", "05"].map((month) =>
+      meeting(`2027-${month}-09`)
+    );
+    const vote = {
+      ...meeting("2027-06-09"),
+      ...closedOn("2026-12-20", "2026-12-30"),
+    };
+    expect(home(...months, vote).others).toEqual([
+      "2027-02-09",
+      "2027-03-09",
+      "2027-04-09",
+      "2027-06-09",
+    ]);
+  });
+
+  it("lists only the next few later meetings", () => {
     const year = ["01", "02", "03", "04", "05", "06"].map((month) =>
       meeting(`2027-${month}-09`)
     );
-    expect(home(...year).picking).toEqual([
+    expect(home(...year).others).toEqual([
       "2027-02-09",
       "2027-03-09",
       "2027-04-09",
     ]);
+  });
+});
+
+describe("otherMeetingAction", () => {
+  const meeting = {
+    isFinalized: false,
+    nominationDeadline: before,
+    votingDeadline: after,
+    selectedBook: null,
+  };
+
+  it("offers the book once there is one, else the phase's step", () => {
+    expect(otherMeetingAction(meeting, now)).toBe("Vote on the book");
+    expect(
+      otherMeetingAction(
+        { ...meeting, isFinalized: true, selectedBook: { title: "Dune" } },
+        now
+      )
+    ).toBe("Read Dune");
   });
 });

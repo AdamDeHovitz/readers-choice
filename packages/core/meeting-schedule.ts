@@ -118,15 +118,28 @@ export function splitMeetingTimeline<T extends { meetingDate: string }>(
 }
 
 /** Later meetings the club home lists; the Schedule page has them all. */
-const MAX_PICKING = 3;
+const MAX_LATER = 3;
 
 export interface ClubHomeMeetings<T> {
   /** The soonest meeting that isn't over, whether or not it has a book. */
   next: T | null;
-  /** The meetings after it that still need a book, soonest first. */
-  picking: T[];
+  /**
+   * Smaller rows under it: the last meeting if its book was never recorded,
+   * then the next few after `next`, plus any others open for voting.
+   */
+  others: T[];
   /** The last meeting with a book, unless `next` already has one to show. */
   lastRead: T | null;
+}
+
+/** What an `others` row offers, before "for February 9". */
+export function otherMeetingAction(
+  meeting: MeetingSchedule & { selectedBook: { title: string } | null },
+  now: Date = new Date()
+): string {
+  return meeting.selectedBook
+    ? `Read ${meeting.selectedBook.title}`
+    : UP_NEXT_ACTIONS[getMeetingPhase(meeting, now)];
 }
 
 /**
@@ -135,17 +148,24 @@ export interface ClubHomeMeetings<T> {
  * nothing is scheduled.
  */
 export function clubHomeMeetings<
-  T extends {
+  T extends MeetingSchedule & {
     meetingDate: string;
-    isFinalized: boolean | null;
     selectedBook: object | null;
   },
 >(meetings: readonly T[], now: Date = new Date()): ClubHomeMeetings<T> {
   const { upcoming, past } = splitMeetingTimeline(meetings, now);
   const [next = null, ...later] = upcoming;
+  const phase = (m: T) => getMeetingPhase(m, now);
+  const unrecorded = past
+    .slice(0, 1)
+    .filter((m) => phase(m) === "awaiting_finalization");
+  const listed = later
+    // Finalized without a book: it was deleted, so there's nothing to say.
+    .filter((m) => !m.isFinalized || m.selectedBook)
+    .filter((m, i) => i < MAX_LATER || phase(m) === "voting");
   return {
     next,
-    picking: later.filter((m) => !m.isFinalized).slice(0, MAX_PICKING),
+    others: [...unrecorded, ...listed],
     lastRead: next?.selectedBook
       ? null
       : (past.find((m) => m.selectedBook) ?? null),
