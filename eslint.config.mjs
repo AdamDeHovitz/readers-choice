@@ -4,7 +4,19 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import expo from "eslint-config-expo/flat.js";
 
-const WEB = ["apps/web/**", "packages/**", "*.{ts,mjs}"];
+// A comparison with 1 that picks between two words, two templates, or an "s"
+// and nothing. Class names have hyphens or digits, so they don't match.
+const HAND_WRITTEN_PLURALS = [
+  ":matches(ConditionalExpression[test.right.value=1], ConditionalExpression[test.left.value=1])[consequent.value=/^[A-Za-z' ]*$/][alternate.value=/^[A-Za-z' ]*$/]",
+  ":matches(ConditionalExpression[test.right.value=1], ConditionalExpression[test.left.value=1])[consequent.type='TemplateLiteral'][alternate.type='TemplateLiteral']",
+  "LogicalExpression[operator='&&'][left.right.value=1][right.value=/^e?s$/]",
+].map((selector) => ({
+  selector,
+  message:
+    'Use count(n, "book") or plural(n, "book") from @readers-choice/core/plural.',
+}));
+
+const WEB = ["apps/web/**", "packages/**", "scripts/**", "*.{ts,mjs}"];
 const MOBILE = ["apps/mobile/**"];
 
 /**
@@ -45,13 +57,74 @@ export default defineConfig([
   {
     // The Next app lives in apps/web; the shared packages sit beside it.
     settings: { next: { rootDir: "apps/web" } },
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
     },
+  },
+  // Rules that need type information: mistakes tsc allows.
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: {
+      // A promise nobody awaits fails silently. Say `void` if that's fine.
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": [
+        "error",
+        { checksVoidReturn: { attributes: false } },
+      ],
+      "@typescript-eslint/await-thenable": "error",
+      "@typescript-eslint/no-unnecessary-type-assertion": "error",
+      "@typescript-eslint/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: true },
+      ],
+      "@typescript-eslint/no-deprecated": "error",
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        // Tests type vi.importActual with import().
+        { disallowTypeAnnotations: false },
+      ],
+    },
+  },
+  {
+    // One way to do things that used to be written out by hand everywhere.
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["packages/core/plural.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...HAND_WRITTEN_PLURALS],
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts"],
+    rules: { "no-nested-ternary": "error" },
+  },
+  // Size limits, so a file that keeps growing gets split. Set just above
+  // today's largest: lower them when you can, don't raise them.
+  {
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts", "apps/web/app/privacy/page.tsx"],
+    rules: {
+      complexity: ["error", 20],
+      "max-depth": ["error", 4],
+      "max-lines-per-function": [
+        "error",
+        { max: 165, skipBlankLines: true, skipComments: true },
+      ],
+    },
+  },
+  {
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts", "apps/web/server/database.types.ts"],
+    rules: { "max-lines": ["error", 600] },
   },
   // Layering (see docs/architecture.md). Type-only imports may cross
   // layers so DTO types have a single definition.
@@ -253,7 +326,11 @@ export default defineConfig([
     ".vercel/**",
     "**/public/**",
     "coverage/**",
-    "scripts/**",
+    // Personal files and tool output, all gitignored.
+    ".local/**",
+    ".playwright-mcp/**",
+    "test-results/**",
+    "playwright-report/**",
     ".claude/**",
     "**/next-env.d.ts",
   ]),

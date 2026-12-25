@@ -65,7 +65,7 @@ export function Presentation({
     useSyncExternalStore(subscribeToHash, hashStep, () => 0),
     last
   );
-  const step = steps[index]!;
+  const step = steps[index];
 
   const fullscreen = useSyncExternalStore(
     subscribeToFullscreen,

@@ -19,13 +19,10 @@ export function YearHero({
   bookClubId: string;
   canEdit: boolean;
 }) {
-  const stats =
-    numbers?.outcome.status === "ready" && (canEdit || !numbers.hidden)
-      ? numbers.outcome.winners
-      : [];
+  const visible = canEdit || !numbers?.hidden;
 
   // For members, a bold block with nothing but the year adds little.
-  if (!canEdit && stats.length === 0) return null;
+  if (!canEdit && (!visible || !hasStats(numbers))) return null;
 
   return (
     <section className="bg-rust-600 text-cream-50 mb-10 rounded-3xl p-5 shadow-md sm:p-6">
@@ -53,25 +50,37 @@ export function YearHero({
         )}
       </div>
 
-      {canEdit && numbers?.hidden && (
+      {visible && numbers && <Numbers award={numbers} />}
+    </section>
+  );
+}
+
+function hasStats(numbers: YearReviewAward | undefined): boolean {
+  return (
+    numbers?.outcome.status === "ready" && numbers.outcome.winners.length > 0
+  );
+}
+
+/** The numbers, or for an admin (members see no block) why there are none. */
+function Numbers({ award }: { award: YearReviewAward }) {
+  const { hidden, note, outcome } = award;
+  return (
+    <>
+      {hidden && (
         <Badge className="bg-cream-50 text-rust-700 mt-3">
           Numbers hidden from members
         </Badge>
       )}
-      {numbers?.note && (canEdit || !numbers.hidden) && (
+      {note && (
         <p className="border-rust-300 mt-3 border-l-2 pl-3 text-base italic">
-          {numbers.note}
+          {note}
         </p>
       )}
-
-      {stats.length > 0 && (
+      {outcome.status === "ready" ? (
         <dl
-          className={cn(
-            "mt-5 grid grid-cols-2 gap-3",
-            numbers?.hidden && "opacity-60"
-          )}
+          className={cn("mt-5 grid grid-cols-2 gap-3", hidden && "opacity-60")}
         >
-          {stats.map((entry, i) => (
+          {outcome.winners.map((entry, i) => (
             <div key={i} className="bg-rust-700/60 rounded-2xl p-3">
               <dt className="font-display text-xl leading-tight break-words sm:text-2xl">
                 {entry.name}
@@ -80,10 +89,9 @@ export function YearHero({
             </div>
           ))}
         </dl>
+      ) : (
+        <p className="text-rust-100 mt-3 text-sm">{outcome.reason}</p>
       )}
-      {canEdit && numbers?.outcome.status === "not_enough_data" && (
-        <p className="text-rust-100 mt-3 text-sm">{numbers.outcome.reason}</p>
-      )}
-    </section>
+    </>
   );
 }

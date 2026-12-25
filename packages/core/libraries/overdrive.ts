@@ -13,6 +13,7 @@
  */
 
 import { cachedInit } from "../cached-fetch";
+import { count } from "../plural";
 
 const THUNDER = "https://thunder.api.overdrive.com/v2/libraries";
 const LOCATE = "https://locate.libbyapp.com/autocomplete";
@@ -134,10 +135,77 @@ function authorMatches(item: Record<string, unknown>, requested: string) {
   return wanted.some((name) => found.some((other) => sameAuthor(name, other)));
 }
 
-/** Lower is better: available now, then the shortest wait. */
-function rank(value: FormatAvailability): number {
+/** Days until it can be borrowed. Lower is better; no estimate comes last. */
+function daysToWait(value: FormatAvailability): number {
   if (value.status === "available") return -1;
   return value.estimatedWaitDays ?? Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Whether a member can borrow an item now or place a hold on it. Null if
+ * neither: search results include titles the library doesn't own.
+ */
+function borrowStatus(
+  item: Record<string, unknown>
+): FormatAvailability["status"] | null {
+  if (
+    item.isOwned !== true ||
+    item.isRestricted === true ||
+    item.isPreReleaseTitle === true
+  ) {
+    return null;
+  }
+  if (item.isAvailable === true) return "available";
+  return item.isHoldable === true ? "waitlist" : null;
+}
+
+/** True for an item that doesn't say. */
+function isInEnglish(item: Record<string, unknown>): boolean {
+  return (
+    !Array.isArray(item.languages) ||
+    item.languages.some((l: unknown) => isRecord(l) && l.id === "en")
+  );
+}
+
+function waitDays(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? Math.ceil(value)
+    : null;
+}
+
+/** One catalog item, or null if it isn't the book or can't be borrowed. */
+function parseEdition(
+  item: unknown,
+  title: string,
+  author: string,
+  library: Library
+): FormatAvailability | null {
+  if (
+    !isRecord(item) ||
+    typeof item.id !== "string" ||
+    !/^\d+$/.test(item.id) ||
+    typeof item.title !== "string" ||
+    !isRecord(item.type) ||
+    (item.type.id !== "ebook" && item.type.id !== "audiobook")
+  ) {
+    return null;
+  }
+  if (
+    !titleMatches(item.title, title) ||
+    !authorMatches(item, author) ||
+    !isInEnglish(item)
+  ) {
+    return null;
+  }
+  const status = borrowStatus(item);
+  if (!status) return null;
+  return {
+    format: item.type.id,
+    url: `${siteUrl(library.key)}/media/${item.id}`,
+    status,
+    estimatedWaitDays:
+      status === "waitlist" ? waitDays(item.estimatedWaitDays) : null,
+  };
 }
 
 /** Turns a catalog search response into per-format availability. */
@@ -147,72 +215,25 @@ export function parseAvailability(
   author: string,
   library: Library
 ): LibraryAvailability {
-  const result: LibraryAvailability = {
-    library,
-    checked: false,
-    formats: [],
-    searchUrl: librarySearchUrl(library, title, author),
-  };
-  if (!isRecord(payload) || !Array.isArray(payload.items)) return result;
-  result.checked = true;
+  const searchUrl = librarySearchUrl(library, title, author);
+  if (!isRecord(payload) || !Array.isArray(payload.items)) {
+    return { library, checked: false, formats: [], searchUrl };
+  }
 
   const best = new Map<Format, FormatAvailability>();
   for (const item of payload.items as unknown[]) {
-    if (
-      !isRecord(item) ||
-      typeof item.id !== "string" ||
-      !/^\d+$/.test(item.id) ||
-      typeof item.title !== "string" ||
-      !isRecord(item.type) ||
-      (item.type.id !== "ebook" && item.type.id !== "audiobook") ||
-      !titleMatches(item.title, title) ||
-      !authorMatches(item, author)
-    ) {
-      continue;
-    }
-    // Search results include titles the library doesn't own; skip those and
-    // anything a member couldn't borrow or place a hold on.
-    if (
-      item.isOwned !== true ||
-      item.isRestricted === true ||
-      item.isPreReleaseTitle === true
-    ) {
-      continue;
-    }
-    const english =
-      !Array.isArray(item.languages) ||
-      item.languages.some((l: unknown) => isRecord(l) && l.id === "en");
-    if (!english) continue;
-
-    let status: FormatAvailability["status"];
-    if (item.isAvailable === true) status = "available";
-    else if (item.isHoldable === true) status = "waitlist";
-    else continue;
-
-    const wait = item.estimatedWaitDays;
-    const candidate: FormatAvailability = {
-      format: item.type.id,
-      url: `${siteUrl(library.key)}/media/${item.id}`,
-      status,
-      estimatedWaitDays:
-        status === "waitlist" &&
-        typeof wait === "number" &&
-        Number.isFinite(wait) &&
-        wait > 0
-          ? Math.ceil(wait)
-          : null,
-    };
-    const previous = best.get(candidate.format);
-    if (!previous || rank(candidate) < rank(previous)) {
-      best.set(candidate.format, candidate);
+    const edition = parseEdition(item, title, author, library);
+    if (!edition) continue;
+    const previous = best.get(edition.format);
+    if (!previous || daysToWait(edition) < daysToWait(previous)) {
+      best.set(edition.format, edition);
     }
   }
 
-  result.formats = (["ebook", "audiobook"] as const).flatMap((format) => {
-    const value = best.get(format);
-    return value ? [value] : [];
-  });
-  return result;
+  const formats = (["ebook", "audiobook"] as const).flatMap(
+    (format) => best.get(format) ?? []
+  );
+  return { library, checked: true, formats, searchUrl };
 }
 
 export const FORMAT_LABEL: Record<Format, string> = {
@@ -222,7 +243,7 @@ export const FORMAT_LABEL: Record<Format, string> = {
 
 /** "~5 days", "~3 weeks". */
 export function formatWait(days: number): string {
-  if (days < 14) return `~${days} ${days === 1 ? "day" : "days"}`;
+  if (days < 14) return `~${count(days, "day")}`;
   return `~${Math.round(days / 7)} weeks`;
 }
 
@@ -361,13 +382,9 @@ export function summarizeAvailability(
   results: LibraryAvailability[]
 ): AvailabilitySummary {
   let best: { value: FormatAvailability; libraryName: string } | null = null;
-  const wait = (value: FormatAvailability) =>
-    value.status === "available"
-      ? -1
-      : (value.estimatedWaitDays ?? Number.MAX_SAFE_INTEGER);
   const better = (a: FormatAvailability, b: FormatAvailability) =>
-    wait(a) !== wait(b)
-      ? wait(a) < wait(b)
+    daysToWait(a) !== daysToWait(b)
+      ? daysToWait(a) < daysToWait(b)
       : a.format === "ebook" && b.format === "audiobook";
 
   for (const { library, formats } of results) {

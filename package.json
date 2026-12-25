@@ -14,11 +14,14 @@
     "dev": "npm run dev -w @readers-choice/web",
     "dev:local": "scripts/dev-local.sh",
     "build": "npm run build -w @readers-choice/web",
+    "build:check": "NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co SUPABASE_SERVICE_ROLE_KEY=dummy npm run build",
     "start": "npm run start -w @readers-choice/web",
-    "lint": "eslint .",
+    "lint": "eslint --max-warnings 0 .",
+    "knip": "knip",
     "check": "scripts/check.sh",
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p apps/web && tsc --noEmit -p apps/mobile && tsc --noEmit -p packages/core && tsc --noEmit -p packages/contract && tsc --noEmit -p packages/tokens",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest",
     "test:run": "vitest run",
     "test:integration": "VITEST_INTEGRATION=1 vitest run",
@@ -31,8 +34,7 @@
     "demo:refresh": "scripts/demo-refresh.sh",
     "db:types": "scripts/db-types.sh",
     "db:types:check": "scripts/db-types.sh --check",
-    "db:sql": "scripts/db-sql.sh",
-    "format:check": "prettier --check ."
+    "db:sql": "scripts/db-sql.sh"
   },
   "repository": {
     "type": "git",
@@ -53,6 +55,7 @@
     "eslint-config-expo": "^58.0.4",
     "eslint-config-next": "^16.5.1",
     "eslint-import-resolver-typescript": "^3.10.1",
+    "knip": "^5.88.1",
     "prettier": "^3.6.2",
     "prettier-plugin-tailwindcss": "^0.7.1",
     "supabase": "^2.120.0",

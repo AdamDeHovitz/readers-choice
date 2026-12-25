@@ -2,6 +2,7 @@
  * Builds Hybrid IRV ballots from raw meeting vote rows.
  */
 
+import { compareStrings } from "./compare";
 import type { ApprovalBallot, RankedBallot } from "./voting-algorithm";
 
 export type VotingMethod = "approval" | "ranked";
@@ -54,19 +55,19 @@ export function buildMeetingBallots(rows: MeetingVoteRows): {
 
   const approvalBallots: ApprovalBallot[] = [...approvals.entries()]
     .filter(([userId]) => methodFor(userId) === "approval")
-    .map(([odId, approvedBookIds]) => ({
-      odId,
+    .map(([voterId, approvedBookIds]) => ({
+      voterId,
       approvedBookIds: [...approvedBookIds].sort(),
     }))
-    .sort((a, b) => compareStrings(a.odId, b.odId));
+    .sort((a, b) => compareStrings(a.voterId, b.voterId));
 
   const rankedBallots: RankedBallot[] = [...rankings.entries()]
     .filter(([userId]) => methodFor(userId) === "ranked")
-    .map(([odId, r]) => ({
-      odId,
+    .map(([voterId, r]) => ({
+      voterId,
       rankings: [...r].sort((a, b) => a.rank - b.rank),
     }))
-    .sort((a, b) => compareStrings(a.odId, b.odId));
+    .sort((a, b) => compareStrings(a.voterId, b.voterId));
 
   return { approvalBallots, rankedBallots };
 }
@@ -82,8 +83,4 @@ export function seedFromString(value: string): number {
     hash = Math.imul(hash, 0x01000193);
   }
   return (hash >>> 0) % 2147483648;
-}
-
-function compareStrings(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }

@@ -14,10 +14,8 @@ Standards and recipes: verifications/README.md.
 
 <!--
 Automated checks you ran, the exact command, and the result. For example:
-- `npm run lint`: clean
-- `npm run typecheck`: clean
-- `npm run test:run`: 212 passed
-- `npm run build` (dummy env): succeeded
+- `npm run check`: all ok, 940 tests passed
+- `npm run build:check`: succeeded
 - `npm run test:e2e`: 9 passed
 -->
 

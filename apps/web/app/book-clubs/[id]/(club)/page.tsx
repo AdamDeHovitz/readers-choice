@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { plural } from "@readers-choice/core/plural";
 
 export default async function BookClubPage({
   params,
@@ -43,7 +44,7 @@ export default async function BookClubPage({
           eyebrow={
             <Badge variant="outline">
               <UsersIcon aria-hidden />
-              {count} {count === 1 ? "member" : "members"}
+              {count} {plural(count, "member")}
             </Badge>
           }
         />

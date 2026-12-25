@@ -8,6 +8,8 @@
  *
  * An invite link admits its holder whatever the policy.
  */
+
+import { count } from "./plural";
 export const JOIN_POLICIES = ["invite_only", "request", "open"] as const;
 export type JoinPolicy = (typeof JOIN_POLICIES)[number];
 
@@ -55,6 +57,5 @@ export const JOIN_POLICY_COPY: Record<
 /** Next to "Open": choosing it also admits everyone waiting. Null if nobody is. */
 export function openAdmitsWaiting(pendingRequests: number): string | null {
   if (pendingRequests === 0) return null;
-  const people = pendingRequests === 1 ? "person" : "people";
-  return `Also lets in the ${pendingRequests} ${people} waiting on a request.`;
+  return `Also lets in the ${count(pendingRequests, "person", "people")} waiting on a request.`;
 }

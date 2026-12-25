@@ -175,7 +175,7 @@ describe("setJoinPolicy", () => {
       result: { success: true, data: undefined },
       invalidated: [["club", CLUB], ["clubs"]],
     });
-    expect(calls[1]![0]).toBe(
+    expect(calls[1][0]).toBe(
       `rpc("set_club_join_policy", {"p_book_club_id":"${CLUB}","p_policy":"request"})`
     );
   });
@@ -190,7 +190,7 @@ describe("joinClub", () => {
       result: { success: true, data: { status: "joined" } },
       invalidated: [["club", CLUB], ["clubs"], ["me", "clubs"]],
     });
-    expect(calls[1]![0]).toBe(
+    expect(calls[1][0]).toBe(
       `rpc("join_or_request_club", {"p_book_club_id":"${CLUB}","p_user_id":"${ME}"})`
     );
   });
@@ -201,7 +201,7 @@ describe("joinClub", () => {
       bookClubId: CLUB,
       message: "  Carol's friend  ",
     });
-    expect(withNote.calls[1]![0]).toContain(`"p_message":"Carol's friend"`);
+    expect(withNote.calls[1][0]).toContain(`"p_message":"Carol's friend"`);
 
     const blank = viewerWith([allowed, { data: "requested" }]);
     const { result } = await executeOperation(clubs.joinClub, blank.viewer, {
@@ -209,7 +209,7 @@ describe("joinClub", () => {
       message: "   ",
     });
     expect(result).toEqual({ success: true, data: { status: "requested" } });
-    expect(blank.calls[1]![0]).not.toContain("p_message");
+    expect(blank.calls[1][0]).not.toContain("p_message");
   });
 
   it("rejects an overlong note", async () => {
@@ -294,7 +294,7 @@ describe("approveJoinRequest", () => {
       result: { success: true, data: undefined },
       invalidated: [["club", CLUB], ["clubs"]],
     });
-    expect(calls[1]![0]).toBe(
+    expect(calls[1][0]).toBe(
       `rpc("approve_join_request", {"p_book_club_id":"${CLUB}","p_user_id":"${OTHER}"})`
     );
   });
@@ -334,7 +334,7 @@ describe("declineJoinRequest", () => {
       { bookClubId: CLUB, userId: OTHER }
     );
     expect(result).toEqual({ success: true, data: undefined });
-    expect(calls[1]![1]).toMatch(
+    expect(calls[1][1]).toMatch(
       new RegExp(
         `^update\\(\\{"status":"declined","decided_at":".+","decided_by":"${ME}"\\}\\)$`
       )
@@ -369,7 +369,7 @@ describe("removeMember", () => {
       result: { success: true, data: undefined },
       invalidated: [["club", CLUB], ["clubs"], ["me", "clubs"]],
     });
-    expect(calls[0]![0]).toContain('rpc("remove_club_member"');
+    expect(calls[0][0]).toContain('rpc("remove_club_member"');
   });
 
   it("refuses non-admins removing someone else", async () => {
@@ -394,7 +394,7 @@ describe("removeMember", () => {
       resetInvites: true,
     });
     expect(result.success).toBe(true);
-    expect(calls[2]![0]).toContain('rpc("remove_club_member"');
+    expect(calls[2][0]).toContain('rpc("remove_club_member"');
     expect(calls[1]).toEqual([
       'from("invite_links")',
       'update({"is_active":false})',

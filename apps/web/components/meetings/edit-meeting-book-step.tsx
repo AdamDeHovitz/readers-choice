@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { BookSearch } from "@/components/books/book-search";
 import type { FoundBook } from "@readers-choice/contract/schemas";
+import { MeetingSummary } from "./meeting-summary";
 
 interface EditMeetingBookStepProps {
   meetingDate: string;
@@ -28,22 +29,7 @@ export function EditMeetingBookStep({
 }: EditMeetingBookStepProps) {
   return (
     <div className="space-y-4">
-      <div className="bg-cream-100 border-border rounded-lg border p-3">
-        <p className="text-dark-600 text-sm">
-          <span className="font-inria font-medium">Date:</span>{" "}
-          {new Date(meetingDate).toLocaleDateString("en-US", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-          })}
-        </p>
-        {themeName && (
-          <p className="text-dark-600 mt-1 text-sm">
-            <span className="font-inria font-medium">Theme:</span> {themeName}
-          </p>
-        )}
-      </div>
+      <MeetingSummary meetingDate={meetingDate} themeName={themeName} />
 
       <BookSearch selectedBook={selectedBook} onSelectBook={onSelectBook} />
 

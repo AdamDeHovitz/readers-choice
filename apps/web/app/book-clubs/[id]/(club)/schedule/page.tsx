@@ -7,6 +7,7 @@ import { CreateMeetingDialog } from "@/components/meetings/create-meeting-dialog
 import { LogPastMeetingDialog } from "@/components/meetings/log-past-meeting-dialog";
 import { SubscribeCalendarDialog } from "@/components/meetings/subscribe-calendar-dialog";
 import { PageHeader } from "@/components/ui/page-header";
+import { count } from "@readers-choice/core/plural";
 
 export const metadata: Metadata = { title: "Schedule" };
 
@@ -27,7 +28,7 @@ export default async function SchedulePage({
     <>
       <PageHeader
         title="Schedule"
-        description={`${meetings.length} ${meetings.length === 1 ? "meeting" : "meetings"}`}
+        description={count(meetings.length, "meeting")}
         actions={
           <>
             {canSchedule && (

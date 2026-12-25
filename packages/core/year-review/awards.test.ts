@@ -55,8 +55,8 @@ function meeting(
       : null,
     themeSubmittedBy: null,
     options,
-    approvalBallots: Object.entries(votes).map(([odId, letters]) => ({
-      odId,
+    approvalBallots: Object.entries(votes).map(([voterId, letters]) => ({
+      voterId,
       approvedBookIds: letters.map((l) => `m${n}-${l}`),
     })),
     rankedBallots: [],
@@ -321,7 +321,9 @@ describe("computeYearReview", () => {
       m.id === "meeting-1"
         ? {
             ...m,
-            approvalBallots: m.approvalBallots.filter((b) => b.odId !== "ben"),
+            approvalBallots: m.approvalBallots.filter(
+              (b) => b.voterId !== "ben"
+            ),
           }
         : m
     );

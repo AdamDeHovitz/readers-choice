@@ -1,4 +1,9 @@
 {
   "extends": "./tsconfig.base.json",
-  "include": ["scripts/**/*.ts", "vitest.config.ts", "playwright.config.ts"]
+  "include": [
+    "scripts/**/*.ts",
+    "vitest.config.ts",
+    "knip.config.ts",
+    "playwright.config.ts"
+  ]
 }

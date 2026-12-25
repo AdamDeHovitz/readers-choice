@@ -1,36 +1,68 @@
 "use client";
 
 import { useId, useState } from "react";
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from "@dnd-kit/core";
+import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { saveMyRanking } from "@/app/actions/rankings";
 import { useAction } from "@/hooks/use-action";
+import { useSortableSensors } from "@/hooks/use-sortable-sensors";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GripVertical } from "lucide-react";
 import Image from "next/image";
 import { Alert } from "@/components/ui/alert";
+import { SaveStatus, useLastSaved } from "@/components/ui/save-status";
 import { LocalDate } from "@/components/ui/local-date";
+import { count } from "@readers-choice/core/plural";
 import type { YearBook } from "@readers-choice/contract/rankings";
 
 interface RankingInterfaceProps {
   bookClubId: string;
   year: number;
   initialBooks: YearBook[];
+}
+
+function BookInfo({
+  book,
+  muted = false,
+}: {
+  book: YearBook;
+  muted?: boolean;
+}) {
+  return (
+    <>
+      {book.coverUrl && (
+        <Image
+          src={book.coverUrl}
+          alt={book.title}
+          width={48}
+          height={72}
+          className="shrink-0 rounded shadow-sm"
+        />
+      )}
+
+      <div className="min-w-0 flex-1">
+        <h3
+          className={cn(
+            "font-inria truncate font-semibold",
+            muted ? "text-dark-600" : "text-dark-900"
+          )}
+        >
+          {book.title}
+        </h3>
+        <p className="text-dark-600 truncate text-sm">{book.author}</p>
+        <p className="text-dark-500 mt-1 text-xs">
+          <LocalDate iso={book.meetingDate} format="shortMonthYear" />
+        </p>
+      </div>
+    </>
+  );
 }
 
 function SortableBookItem({
@@ -70,27 +102,7 @@ function SortableBookItem({
         {rank}
       </div>
 
-      {/* Book cover */}
-      {book.coverUrl && (
-        <Image
-          src={book.coverUrl}
-          alt={book.title}
-          width={48}
-          height={72}
-          className="shrink-0 rounded shadow-sm"
-        />
-      )}
-
-      {/* Book info */}
-      <div className="min-w-0 flex-1">
-        <h3 className="font-inria text-dark-900 truncate font-semibold">
-          {book.title}
-        </h3>
-        <p className="text-dark-600 truncate text-sm">{book.author}</p>
-        <p className="text-dark-500 mt-1 text-xs">
-          <LocalDate iso={book.meetingDate} format="shortMonthYear" />
-        </p>
-      </div>
+      <BookInfo book={book} />
 
       {/* Mark as unread button */}
       <Button
@@ -114,27 +126,7 @@ function UnreadBookItem({
 }) {
   return (
     <div className="bg-muted/50 border-border flex items-center gap-3 rounded-2xl border p-3 opacity-70">
-      {/* Book cover */}
-      {book.coverUrl && (
-        <Image
-          src={book.coverUrl}
-          alt={book.title}
-          width={48}
-          height={72}
-          className="shrink-0 rounded shadow-sm"
-        />
-      )}
-
-      {/* Book info */}
-      <div className="min-w-0 flex-1">
-        <h3 className="font-inria text-dark-600 truncate font-semibold">
-          {book.title}
-        </h3>
-        <p className="text-dark-600 truncate text-sm">{book.author}</p>
-        <p className="text-dark-500 mt-1 text-xs">
-          <LocalDate iso={book.meetingDate} format="shortMonthYear" />
-        </p>
-      </div>
+      <BookInfo book={book} muted />
 
       {/* Add to ranking button */}
       <Button
@@ -158,33 +150,28 @@ export function RankingInterface({
   const [rankedBooks, setRankedBooks] = useState<YearBook[]>(
     initialBooks
       .filter((b) => b.rank !== null)
-      .sort((a, b) => a.rank! - b.rank!)
+      .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
   );
   const [unreadBooks, setUnreadBooks] = useState<YearBook[]>(
     initialBooks.filter((b) => b.rank === null)
   );
-  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const { lastSaved, markSaved } = useLastSaved();
   const {
     run: save,
     pending: isSaving,
     error,
   } = useAction(saveMyRanking, {
     refresh: false,
-    onSuccess: () => setLastSaved(new Date()),
+    onSuccess: markSaved,
   });
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
+  const sensors = useSortableSensors();
 
   /** Show the new ranking immediately and auto-save it. */
   function update(ranked: YearBook[], unread: YearBook[]) {
     setRankedBooks(ranked);
     setUnreadBooks(unread);
-    save({
+    void save({
       bookClubId,
       year,
       ranking: ranked.map((book) => book.id),
@@ -226,28 +213,11 @@ export function RankingInterface({
             Your Ranking
             {rankedBooks.length > 0 && (
               <span className="text-dark-500 ml-2 text-base font-normal">
-                ({rankedBooks.length}{" "}
-                {rankedBooks.length === 1 ? "book" : "books"})
+                ({count(rankedBooks.length, "book")})
               </span>
             )}
           </h3>
-          {/* Auto-save status */}
-          <div className="text-dark-600 text-sm">
-            {isSaving ? (
-              <span className="flex items-center gap-2">
-                <span className="bg-sage-500 inline-block h-2 w-2 animate-pulse rounded-full"></span>
-                Saving...
-              </span>
-            ) : lastSaved ? (
-              <span className="text-rust-700">
-                ✓ Saved{" "}
-                {lastSaved.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
-            ) : null}
-          </div>
+          <SaveStatus saving={isSaving} lastSaved={lastSaved} />
         </div>
 
         {error && (
@@ -295,8 +265,7 @@ export function RankingInterface({
           <h3 className="font-inria text-dark-900 mb-4 text-lg font-semibold">
             Not Read
             <span className="text-dark-500 ml-2 text-base font-normal">
-              ({unreadBooks.length}{" "}
-              {unreadBooks.length === 1 ? "book" : "books"})
+              ({count(unreadBooks.length, "book")})
             </span>
           </h3>
           <div className="space-y-2">

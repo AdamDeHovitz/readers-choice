@@ -145,6 +145,15 @@ What a reader waits for is mostly trips to the database, one after another. The 
 - **The budget.** `apps/web/test/query-budget.test.ts` runs every page and query operation on sample data and checks how many rounds of queries each one takes. It fails when a number changes, when more rows mean more queries, or when a new page or operation has no budget. It finds async components in what a page returns, but not ones that only appear inside a non-async component.
 - **Browser cache.** A page visited in the last 30 seconds shows again without a request (`staleTimes` in `apps/web/next.config.ts`), so another member's change can take that long to appear. The reader's own changes clear it, as long as the write invalidates its keys.
 
+## Code quality checks
+
+`npm run check` and CI's Lint job run these. A lint error for a banned pattern names the helper to use:
+
+- **ESLint** (`eslint.config.mjs`) uses type information to catch promises nobody awaits, `switch`es that miss a case, and deprecated APIs. It also limits how long and how branchy a function or file can be. When you hit a limit, split the code. Lower the limits when the largest offender goes; don't raise them.
+- **knip** (`npm run knip`, `knip.config.ts`) finds files, exports and dependencies nothing uses. A test counts as a use.
+
+To stop a pattern from coming back, add the helper, replace every copy, then add a `no-restricted-syntax` rule naming the helper. `count(n, "book")` in `packages/core/plural.ts` is an example.
+
 ## Tests
 
 - Unit tests sit next to the code (`*.test.ts`) and run offline with `npm run test:run`. `apps/web/server/` tests use the chainable fake in `apps/web/test/fake-db.ts`.

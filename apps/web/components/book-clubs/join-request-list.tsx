@@ -31,7 +31,7 @@ export function JoinRequestList({
   function act(action: typeof approve, other: typeof decline, userId: string) {
     setActingOn(userId);
     other.reset();
-    action.run({ bookClubId, userId });
+    void action.run({ bookClubId, userId });
   }
 
   return (

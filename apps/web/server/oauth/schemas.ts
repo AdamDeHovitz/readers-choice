@@ -15,7 +15,7 @@ export const clientName = z
 export const redirectUris = z
   .array(
     z.string().refine(isAllowedRedirectUri, {
-      message:
+      error:
         "Redirect URIs must use HTTPS or a loopback address, with no fragment",
     })
   )

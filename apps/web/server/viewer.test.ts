@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-const { session } = vi.hoisted(() => ({
-  session: { current: null as unknown },
+const { session } = vi.hoisted((): { session: { current: unknown } } => ({
+  session: { current: null },
 }));
 vi.mock("@/auth", () => ({ auth: async () => session.current }));
 vi.mock("./db", () => ({ createAdminClient: () => ({}) }));

@@ -13,6 +13,7 @@ import { MemberRows } from "@/features/members/member-rows";
 import { useClubMembers } from "@/features/members/use-club-members";
 import { confirm } from "@/lib/confirm";
 import { colors, space } from "@/theme";
+import { count } from "@readers-choice/core/plural";
 
 /** Who's in a club (clubs.members). Admins let people in and choose who can join. */
 export default function ClubMembers() {
@@ -84,9 +85,7 @@ export default function ClubMembers() {
                 </RowGroup>
               </Section>
             )}
-            <Section
-              title={`${members.length} ${members.length === 1 ? "member" : "members"}`}
-            >
+            <Section title={count(members.length, "member")}>
               <MemberRows
                 bookClubId={id}
                 members={members}

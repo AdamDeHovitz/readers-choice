@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { viewerIsSuperAdmin } from "@/server/authz";
 import { getBrowsableBookClubs, type BrowsableBookClub } from "@/server/clubs";
 import { getViewer } from "@/server/viewer";
+import { count } from "@readers-choice/core/plural";
 
 export const metadata: Metadata = { title: "Browse book clubs" };
 
@@ -66,8 +67,7 @@ export default async function BrowsePage() {
                   <div className="text-dark-500 mt-2 flex flex-wrap items-center gap-3 text-xs">
                     <span className="flex items-center gap-1">
                       <UsersIcon className="size-3.5" aria-hidden />
-                      {club.memberCount}{" "}
-                      {club.memberCount === 1 ? "member" : "members"}
+                      {count(club.memberCount, "member")}
                     </span>
                     <ClubStatus club={club} />
                   </div>

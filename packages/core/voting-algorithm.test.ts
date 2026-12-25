@@ -1,16 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { runHybridIRV, ApprovalBallot, RankedBallot } from "./voting-algorithm";
+import type { ApprovalBallot, RankedBallot } from "./voting-algorithm";
+import { runHybridIRV } from "./voting-algorithm";
 
 describe("Hybrid IRV Voting Algorithm", () => {
   describe("Basic majority wins", () => {
     it("should declare winner when one book has majority of approval votes", () => {
       const bookIds = ["A", "B", "C"];
       const approvalBallots: ApprovalBallot[] = [
-        { odId: "voter1", approvedBookIds: ["A"] },
-        { odId: "voter2", approvedBookIds: ["A"] },
-        { odId: "voter3", approvedBookIds: ["A"] },
-        { odId: "voter4", approvedBookIds: ["B"] },
-        { odId: "voter5", approvedBookIds: ["C"] },
+        { voterId: "voter1", approvedBookIds: ["A"] },
+        { voterId: "voter2", approvedBookIds: ["A"] },
+        { voterId: "voter3", approvedBookIds: ["A"] },
+        { voterId: "voter4", approvedBookIds: ["B"] },
+        { voterId: "voter5", approvedBookIds: ["C"] },
       ];
       const rankedBallots: RankedBallot[] = [];
 
@@ -30,11 +31,11 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const bookIds = ["A", "B", "C"];
       const approvalBallots: ApprovalBallot[] = [];
       const rankedBallots: RankedBallot[] = [
-        { odId: "voter1", rankings: [{ bookId: "A", rank: 1 }] },
-        { odId: "voter2", rankings: [{ bookId: "A", rank: 1 }] },
-        { odId: "voter3", rankings: [{ bookId: "A", rank: 1 }] },
-        { odId: "voter4", rankings: [{ bookId: "B", rank: 1 }] },
-        { odId: "voter5", rankings: [{ bookId: "C", rank: 1 }] },
+        { voterId: "voter1", rankings: [{ bookId: "A", rank: 1 }] },
+        { voterId: "voter2", rankings: [{ bookId: "A", rank: 1 }] },
+        { voterId: "voter3", rankings: [{ bookId: "A", rank: 1 }] },
+        { voterId: "voter4", rankings: [{ bookId: "B", rank: 1 }] },
+        { voterId: "voter5", rankings: [{ bookId: "C", rank: 1 }] },
       ];
 
       const result = runHybridIRV(bookIds, approvalBallots, rankedBallots);
@@ -49,11 +50,11 @@ describe("Hybrid IRV Voting Algorithm", () => {
       // In the real system, a voter picks one method. But algorithm should handle it.
       const bookIds = ["A", "B"];
       const approvalBallots: ApprovalBallot[] = [
-        { odId: "voter1", approvedBookIds: ["A"] },
+        { voterId: "voter1", approvedBookIds: ["A"] },
       ];
       const rankedBallots: RankedBallot[] = [
-        { odId: "voter1", rankings: [{ bookId: "B", rank: 1 }] }, // Same voter!
-        { odId: "voter2", rankings: [{ bookId: "B", rank: 1 }] },
+        { voterId: "voter1", rankings: [{ bookId: "B", rank: 1 }] }, // Same voter!
+        { voterId: "voter2", rankings: [{ bookId: "B", rank: 1 }] },
       ];
 
       const result = runHybridIRV(bookIds, approvalBallots, rankedBallots);
@@ -72,11 +73,11 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should mark approval voter as exhausted when all their books are eliminated", () => {
       const bookIds = ["A", "B", "C"];
       const approvalBallots: ApprovalBallot[] = [
-        { odId: "voter1", approvedBookIds: ["C"] }, // Only approves C
-        { odId: "voter2", approvedBookIds: ["A"] },
-        { odId: "voter3", approvedBookIds: ["A"] },
-        { odId: "voter4", approvedBookIds: ["B"] },
-        { odId: "voter5", approvedBookIds: ["B"] },
+        { voterId: "voter1", approvedBookIds: ["C"] }, // Only approves C
+        { voterId: "voter2", approvedBookIds: ["A"] },
+        { voterId: "voter3", approvedBookIds: ["A"] },
+        { voterId: "voter4", approvedBookIds: ["B"] },
+        { voterId: "voter5", approvedBookIds: ["B"] },
       ];
       const rankedBallots: RankedBallot[] = [];
 
@@ -98,7 +99,7 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should move ranked votes to the next choice, exhausting voters without one", () => {
       const voters = (count: number, ...bookIds: string[]): RankedBallot[] =>
         Array.from({ length: count }, (_, i) => ({
-          odId: `${bookIds.join("")}${i}`,
+          voterId: `${bookIds.join("")}${i}`,
           rankings: bookIds.map((bookId, r) => ({ bookId, rank: r + 1 })),
         }));
       const result = runHybridIRV(
@@ -136,13 +137,13 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "B", "C"],
         [
-          { odId: "v1", approvedBookIds: ["A"] },
-          { odId: "v2", approvedBookIds: ["B"] },
-          { odId: "v3", approvedBookIds: ["C"] },
+          { voterId: "v1", approvedBookIds: ["A"] },
+          { voterId: "v2", approvedBookIds: ["B"] },
+          { voterId: "v3", approvedBookIds: ["C"] },
         ],
         [
           {
-            odId: "v4",
+            voterId: "v4",
             rankings: [
               { bookId: "A", rank: 1 },
               { bookId: "B", rank: 2 },
@@ -166,21 +167,21 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "B", "C", "D"],
         [
-          { odId: "a1", approvedBookIds: ["A", "B"] },
-          { odId: "a2", approvedBookIds: ["A", "B"] },
-          { odId: "a3", approvedBookIds: ["C"] },
-          { odId: "a4", approvedBookIds: ["D"] },
+          { voterId: "a1", approvedBookIds: ["A", "B"] },
+          { voterId: "a2", approvedBookIds: ["A", "B"] },
+          { voterId: "a3", approvedBookIds: ["C"] },
+          { voterId: "a4", approvedBookIds: ["D"] },
         ],
         [
           {
-            odId: "r1",
+            voterId: "r1",
             rankings: [
               { bookId: "C", rank: 1 },
               { bookId: "B", rank: 2 },
             ],
           },
-          ...["r2", "r3"].map((odId) => ({
-            odId,
+          ...["r2", "r3"].map((voterId) => ({
+            voterId,
             rankings: [
               { bookId: "D", rank: 1 },
               { bookId: "C", rank: 2 },
@@ -206,19 +207,19 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "B", "C"],
         [
-          { odId: "x", approvedBookIds: ["B"] },
-          { odId: "y", approvedBookIds: ["C"] },
+          { voterId: "x", approvedBookIds: ["B"] },
+          { voterId: "y", approvedBookIds: ["C"] },
         ],
         [
           {
-            odId: "p",
+            voterId: "p",
             rankings: [
               { bookId: "A", rank: 1 },
               { bookId: "B", rank: 2 },
             ],
           },
           {
-            odId: "q",
+            voterId: "q",
             rankings: [
               { bookId: "A", rank: 1 },
               { bookId: "C", rank: 2 },
@@ -243,13 +244,13 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "B", "C"],
         [
-          { odId: "v1", approvedBookIds: ["A", "B"] },
-          { odId: "v2", approvedBookIds: ["A", "B"] },
-          { odId: "v3", approvedBookIds: ["A", "B"] },
+          { voterId: "v1", approvedBookIds: ["A", "B"] },
+          { voterId: "v2", approvedBookIds: ["A", "B"] },
+          { voterId: "v3", approvedBookIds: ["A", "B"] },
         ],
         [
           {
-            odId: "r1",
+            voterId: "r1",
             rankings: [
               { bookId: "C", rank: 1 },
               { bookId: "B", rank: 2 },
@@ -267,8 +268,8 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should use random tiebreaker when all else equal (with seed for determinism)", () => {
       const bookIds = ["A", "B"];
       const approvalBallots: ApprovalBallot[] = [
-        { odId: "voter1", approvedBookIds: ["A"] },
-        { odId: "voter2", approvedBookIds: ["B"] },
+        { voterId: "voter1", approvedBookIds: ["A"] },
+        { voterId: "voter2", approvedBookIds: ["B"] },
       ];
       const rankedBallots: RankedBallot[] = [];
 
@@ -301,9 +302,9 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should let some seed select each tied book", () => {
       const bookIds = ["A", "B", "C"];
       const approvalBallots: ApprovalBallot[] = [
-        { odId: "voter1", approvedBookIds: ["A"] },
-        { odId: "voter2", approvedBookIds: ["B"] },
-        { odId: "voter3", approvedBookIds: ["C"] },
+        { voterId: "voter1", approvedBookIds: ["A"] },
+        { voterId: "voter2", approvedBookIds: ["B"] },
+        { voterId: "voter3", approvedBookIds: ["C"] },
       ];
 
       const winners = new Set<string | null>();
@@ -331,21 +332,21 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "B", "C", "D"],
         [
-          { odId: "a1", approvedBookIds: ["A", "B"] },
-          { odId: "a2", approvedBookIds: ["A", "B"] },
-          { odId: "a3", approvedBookIds: ["C"] },
-          { odId: "a4", approvedBookIds: ["D"] },
+          { voterId: "a1", approvedBookIds: ["A", "B"] },
+          { voterId: "a2", approvedBookIds: ["A", "B"] },
+          { voterId: "a3", approvedBookIds: ["C"] },
+          { voterId: "a4", approvedBookIds: ["D"] },
         ],
         [
           {
-            odId: "r1",
+            voterId: "r1",
             rankings: [
               { bookId: "C", rank: 1 },
               { bookId: "B", rank: 2 },
             ],
           },
-          ...["r2", "r3"].map((odId) => ({
-            odId,
+          ...["r2", "r3"].map((voterId) => ({
+            voterId,
             rankings: [
               { bookId: "D", rank: 1 },
               { bookId: "C", rank: 2 },
@@ -367,13 +368,13 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "B", "C"],
         [
-          { odId: "v1", approvedBookIds: ["A", "B"] },
-          { odId: "v2", approvedBookIds: ["A", "B"] },
-          { odId: "v3", approvedBookIds: ["A", "B"] },
+          { voterId: "v1", approvedBookIds: ["A", "B"] },
+          { voterId: "v2", approvedBookIds: ["A", "B"] },
+          { voterId: "v3", approvedBookIds: ["A", "B"] },
         ],
         [
           {
-            odId: "r1",
+            voterId: "r1",
             rankings: [
               { bookId: "C", rank: 1 },
               { bookId: "B", rank: 2 },
@@ -393,7 +394,7 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should handle single book (automatic winner)", () => {
       const bookIds = ["A"];
       const approvalBallots: ApprovalBallot[] = [
-        { odId: "voter1", approvedBookIds: ["A"] },
+        { voterId: "voter1", approvedBookIds: ["A"] },
       ];
       const rankedBallots: RankedBallot[] = [];
 
@@ -419,10 +420,10 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should require >50% (strict majority)", () => {
       const bookIds = ["A", "B"];
       const approvalBallots: ApprovalBallot[] = [
-        { odId: "voter1", approvedBookIds: ["A"] },
-        { odId: "voter2", approvedBookIds: ["A"] },
-        { odId: "voter3", approvedBookIds: ["B"] },
-        { odId: "voter4", approvedBookIds: ["B"] },
+        { voterId: "voter1", approvedBookIds: ["A"] },
+        { voterId: "voter2", approvedBookIds: ["A"] },
+        { voterId: "voter3", approvedBookIds: ["B"] },
+        { voterId: "voter4", approvedBookIds: ["B"] },
       ];
       const rankedBallots: RankedBallot[] = [];
 
@@ -440,8 +441,8 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should return no winner and no rounds when there are no books", () => {
       const result = runHybridIRV(
         [],
-        [{ odId: "v1", approvedBookIds: ["A"] }],
-        [{ odId: "v2", rankings: [{ bookId: "A", rank: 1 }] }]
+        [{ voterId: "v1", approvedBookIds: ["A"] }],
+        [{ voterId: "v2", rankings: [{ bookId: "A", rank: 1 }] }]
       );
 
       expect(result.winner).toBeNull();
@@ -457,9 +458,9 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "A", "B"],
         [
-          { odId: "v1", approvedBookIds: ["A"] },
-          { odId: "v2", approvedBookIds: ["A"] },
-          { odId: "v3", approvedBookIds: ["B"] },
+          { voterId: "v1", approvedBookIds: ["A"] },
+          { voterId: "v2", approvedBookIds: ["A"] },
+          { voterId: "v3", approvedBookIds: ["B"] },
         ],
         []
       );
@@ -471,10 +472,10 @@ describe("Hybrid IRV Voting Algorithm", () => {
       const result = runHybridIRV(
         ["A", "B"],
         [
-          { odId: "v1", approvedBookIds: ["A", "ghost"] },
-          { odId: "v2", approvedBookIds: ["ghost"] },
-          { odId: "v3", approvedBookIds: ["B"] },
-          { odId: "v4", approvedBookIds: ["A"] },
+          { voterId: "v1", approvedBookIds: ["A", "ghost"] },
+          { voterId: "v2", approvedBookIds: ["ghost"] },
+          { voterId: "v3", approvedBookIds: ["B"] },
+          { voterId: "v4", approvedBookIds: ["A"] },
         ],
         []
       );
@@ -497,14 +498,14 @@ describe("Hybrid IRV Voting Algorithm", () => {
         [],
         [
           {
-            odId: "v1",
+            voterId: "v1",
             rankings: [
               { bookId: "ghost", rank: 1 },
               { bookId: "B", rank: 2 },
             ],
           },
-          { odId: "v2", rankings: [{ bookId: "B", rank: 1 }] },
-          { odId: "v3", rankings: [{ bookId: "A", rank: 1 }] },
+          { voterId: "v2", rankings: [{ bookId: "B", rank: 1 }] },
+          { voterId: "v3", rankings: [{ bookId: "A", rank: 1 }] },
         ]
       );
 
@@ -519,8 +520,8 @@ describe("Hybrid IRV Voting Algorithm", () => {
         ["A", "B"],
         [],
         [
-          { odId: "v1", rankings: [{ bookId: "ghost", rank: 1 }] },
-          { odId: "v2", rankings: [{ bookId: "A", rank: 1 }] },
+          { voterId: "v1", rankings: [{ bookId: "ghost", rank: 1 }] },
+          { voterId: "v2", rankings: [{ bookId: "A", rank: 1 }] },
         ]
       );
       expect(result.rounds[0].exhaustedVoters).toBe(1);
@@ -531,7 +532,7 @@ describe("Hybrid IRV Voting Algorithm", () => {
     it("should break duplicate ranks by candidate order, not ballot order", () => {
       const forward: RankedBallot[] = [
         {
-          odId: "v1",
+          voterId: "v1",
           rankings: [
             { bookId: "A", rank: 1 },
             { bookId: "B", rank: 1 },
@@ -540,7 +541,7 @@ describe("Hybrid IRV Voting Algorithm", () => {
       ];
       const reversed: RankedBallot[] = [
         {
-          odId: "v1",
+          voterId: "v1",
           rankings: [
             { bookId: "B", rank: 1 },
             { bookId: "A", rank: 1 },
@@ -565,17 +566,17 @@ describe("Hybrid IRV Voting Algorithm", () => {
         [],
         [
           {
-            odId: "v1",
+            voterId: "v1",
             rankings: [
               { bookId: "C", rank: 3 },
               { bookId: "A", rank: 1 },
               { bookId: "A", rank: 2 },
             ],
           },
-          { odId: "v2", rankings: [{ bookId: "B", rank: 1 }] },
-          { odId: "v3", rankings: [{ bookId: "B", rank: 1 }] },
-          { odId: "v4", rankings: [{ bookId: "C", rank: 1 }] },
-          { odId: "v5", rankings: [{ bookId: "C", rank: 1 }] },
+          { voterId: "v2", rankings: [{ bookId: "B", rank: 1 }] },
+          { voterId: "v3", rankings: [{ bookId: "B", rank: 1 }] },
+          { voterId: "v4", rankings: [{ bookId: "C", rank: 1 }] },
+          { voterId: "v5", rankings: [{ bookId: "C", rank: 1 }] },
         ]
       );
 

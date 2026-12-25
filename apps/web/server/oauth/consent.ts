@@ -38,14 +38,13 @@ export function paramsFromQuery(query: string): Params {
 export function queryFromParams(params: Params): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    for (const v of Array.isArray(value) ? value : value ? [value] : []) {
-      query.append(key, v);
-    }
+    if (!value) continue;
+    for (const v of [value].flat()) query.append(key, v);
   }
   return query.toString();
 }
 
-export async function requestUrls(): Promise<OAuthUrls> {
+async function requestUrls(): Promise<OAuthUrls> {
   return oauthUrls(siteOrigin(await headers()));
 }
 

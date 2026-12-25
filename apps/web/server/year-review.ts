@@ -168,7 +168,7 @@ export async function loadYearReviewInput(
     });
 
     const counted = new Set(
-      [...approvalBallots, ...rankedBallots].map((b) => b.odId)
+      [...approvalBallots, ...rankedBallots].map((b) => b.voterId)
     );
     const lastVoteAt = new Map<string, string>();
     for (const { user_id, created_at } of [

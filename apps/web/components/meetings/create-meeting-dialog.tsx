@@ -2,13 +2,10 @@
 
 import { useState } from "react";
 import { createMeeting } from "@/app/actions/meetings";
+import { fromDateTimeInput } from "@readers-choice/core/datetime-input";
 import {
-  END_OF_DAY,
-  fromDateTimeInput,
-} from "@readers-choice/core/datetime-input";
-import {
+  DEFAULT_MEETING_TIME,
   suggestMeetingSchedule,
-  type MeetingScheduleDefaults,
   type PastMeetingSchedule,
 } from "@readers-choice/core/meeting-defaults";
 import { useAction } from "@/hooks/use-action";
@@ -23,11 +20,8 @@ import {
 } from "@/components/ui/dialog";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DateTimeField } from "@/components/ui/date-time-field";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { ThemeCombobox } from "@/components/themes/theme-combobox";
 import { Alert } from "@/components/ui/alert";
+import { MeetingFields, type MeetingFormValues } from "./meeting-fields";
 
 interface CreateMeetingDialogProps {
   bookClubId: string;
@@ -40,11 +34,9 @@ export function CreateMeetingDialog({
   pastMeetings,
 }: CreateMeetingDialogProps) {
   const [open, setOpen] = useState(false);
-  const [themeName, setThemeName] = useState("");
   // Suggested on open, in the browser, so dates are in the user's time zone.
-  const [schedule, setSchedule] = useState<MeetingScheduleDefaults | null>(
-    null
-  );
+  const [values, setValues] = useState<MeetingFormValues | null>(null);
+  const [defaultTime, setDefaultTime] = useState(DEFAULT_MEETING_TIME);
   const {
     run: create,
     pending: isSubmitting,
@@ -52,40 +44,39 @@ export function CreateMeetingDialog({
   } = useAction(createMeeting, {
     onSuccess: () => {
       setOpen(false);
-      setThemeName("");
+      setValues((now) => now && { ...now, themeName: "", details: "" });
     },
   });
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!schedule) return;
-    const details = String(new FormData(e.currentTarget).get("details") ?? "");
+  function handleOpenChange(newOpen: boolean) {
+    if (newOpen) {
+      const { meetingTime, ...dates } = suggestMeetingSchedule(pastMeetings);
+      // What was typed before closing without saving is still there.
+      setValues((now) => ({
+        ...dates,
+        themeName: now?.themeName ?? "",
+        details: now?.details ?? "",
+      }));
+      setDefaultTime(meetingTime);
+    }
+    setOpen(newOpen);
+  }
 
-    create({
+  function handleSubmit(e: React.SubmitEvent) {
+    e.preventDefault();
+    if (!values) return;
+    void create({
       bookClubId,
-      meetingDate: fromDateTimeInput(schedule.meetingDate) ?? "",
-      nominationDeadline: fromDateTimeInput(schedule.nominationDeadline),
-      votingDeadline: fromDateTimeInput(schedule.votingDeadline),
-      themeName,
-      details,
+      meetingDate: fromDateTimeInput(values.meetingDate) ?? "",
+      nominationDeadline: fromDateTimeInput(values.nominationDeadline),
+      votingDeadline: fromDateTimeInput(values.votingDeadline),
+      themeName: values.themeName,
+      details: values.details,
     });
   }
 
-  function setScheduleField(
-    field: "meetingDate" | "nominationDeadline" | "votingDeadline",
-    value: string
-  ) {
-    setSchedule((prev) => prev && { ...prev, [field]: value });
-  }
-
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(newOpen) => {
-        if (newOpen) setSchedule(suggestMeetingSchedule(pastMeetings));
-        setOpen(newOpen);
-      }}
-    >
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button>
           <PlusIcon aria-hidden />
@@ -102,87 +93,18 @@ export function CreateMeetingDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="meetingDate">Meeting Date & Time</Label>
-            {schedule && (
-              <DateTimeField
-                id="meetingDate"
-                value={schedule.meetingDate}
-                onChange={(value) => setScheduleField("meetingDate", value)}
-                defaultTime={schedule.meetingTime}
-                disabled={isSubmitting}
-              />
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="themeName">Theme (Optional)</Label>
-            <ThemeCombobox
+          {values && (
+            <MeetingFields
               bookClubId={bookClubId}
-              value={themeName}
-              onChange={setThemeName}
+              idPrefix="new"
+              values={values}
+              onValueChange={(field, value) =>
+                setValues({ ...values, [field]: value })
+              }
+              defaultTime={defaultTime}
               disabled={isSubmitting}
-              id="themeName"
             />
-            <p className="text-dark-500 text-xs">
-              Popular unused themes shown first
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="details">
-              Details & Nomination Guidance (Optional)
-            </Label>
-            <Textarea
-              id="details"
-              name="details"
-              placeholder="e.g., When you nominate, add a note saying what your personal obsession is and how the book connects to it."
-              disabled={isSubmitting}
-              rows={3}
-            />
-            <p className="text-dark-500 text-xs">
-              Shown at the top of the meeting page. Use it to tell members what
-              to include in their nomination notes, or for reading instructions.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="nominationDeadline">
-              Nomination Deadline (Optional)
-            </Label>
-            {schedule && (
-              <DateTimeField
-                id="nominationDeadline"
-                value={schedule.nominationDeadline}
-                onChange={(value) =>
-                  setScheduleField("nominationDeadline", value)
-                }
-                defaultTime={END_OF_DAY}
-                clearable
-                disabled={isSubmitting}
-              />
-            )}
-            <p className="text-dark-500 text-xs">
-              When should nominations close? After this, members can only vote.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="votingDeadline">Voting Deadline (Optional)</Label>
-            {schedule && (
-              <DateTimeField
-                id="votingDeadline"
-                value={schedule.votingDeadline}
-                onChange={(value) => setScheduleField("votingDeadline", value)}
-                defaultTime={END_OF_DAY}
-                clearable
-                disabled={isSubmitting}
-              />
-            )}
-            <p className="text-dark-500 text-xs">
-              When should voting close? Usually set to meeting time.
-            </p>
-          </div>
+          )}
 
           {error && <Alert variant="destructive">{error}</Alert>}
 
@@ -197,7 +119,7 @@ export function CreateMeetingDialog({
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !schedule?.meetingDate}
+              disabled={isSubmitting || !values?.meetingDate}
             >
               {isSubmitting ? "Creating..." : "Create Meeting"}
             </Button>

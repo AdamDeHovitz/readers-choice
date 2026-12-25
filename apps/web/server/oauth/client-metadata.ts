@@ -1,5 +1,5 @@
 import "server-only";
-import { lookup, type LookupAddress } from "dns";
+import { lookup } from "dns";
 import { request } from "https";
 import { BlockList, isIP, type LookupFunction } from "net";
 import { z } from "zod";
@@ -105,8 +105,10 @@ export function isBlockedAddress(address: string): boolean {
 const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
   lookup(hostname, { ...options, all: true }, (error, addresses) => {
     if (error) return callback(error, "", 0);
-    const list = addresses as LookupAddress[];
-    if (list.length === 0 || list.some((a) => isBlockedAddress(a.address))) {
+    if (
+      addresses.length === 0 ||
+      addresses.some((a) => isBlockedAddress(a.address))
+    ) {
       return callback(
         Object.assign(new Error(`${hostname} resolves to a blocked address`), {
           code: "EBLOCKED",
@@ -115,8 +117,8 @@ const publicOnlyLookup: LookupFunction = (hostname, options, callback) => {
         0
       );
     }
-    if (options.all) return callback(null, list as never);
-    callback(null, list[0].address, list[0].family);
+    if (options.all) return callback(null, addresses);
+    callback(null, addresses[0].address, addresses[0].family);
   });
 };
 

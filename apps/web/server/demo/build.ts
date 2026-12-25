@@ -3,13 +3,19 @@ import {
   seedFromString,
   type VotingMethod,
 } from "@readers-choice/core/meeting-ballots";
+import { seededRandom } from "@readers-choice/core/seeded-random";
 import { getUtcYear } from "@readers-choice/core/utc-year";
 import {
   CURRENT_TALLY_RULES,
   runHybridIRV,
   type TallyRules,
 } from "@readers-choice/core/voting-algorithm";
-import { PAST_MEETINGS, type DemoCatalog, type DemoMonth } from "./catalog";
+import {
+  PAST_MEETINGS,
+  WINDOW_MEETINGS,
+  type DemoCatalog,
+  type DemoMonth,
+} from "./catalog";
 import { DEMO_CLUB_ID, DEMO_VISITOR_ID, demoEmail, demoId } from "./ids";
 
 /**
@@ -101,11 +107,7 @@ const MEETING_INTERVAL_DAYS = 30;
 
 /** A number in [0, 1) that depends only on `key`. */
 function chance(key: string): number {
-  // mulberry32, one step: spreads FNV's output across the range.
-  let t = (seedFromString(key) + 0x6d2b79f5) | 0;
-  t = Math.imul(t ^ (t >>> 15), t | 1);
-  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  return seededRandom(seedFromString(key))();
 }
 
 function pick<T>(items: readonly T[], key: string): T {
@@ -114,6 +116,23 @@ function pick<T>(items: readonly T[], key: string): T {
 
 const bookId = (bookKey: string) => demoId(`book:${bookKey}`);
 const themeId = (name: string) => demoId(`theme:${name}`);
+
+/** How much a person likes a book: their ballots and rankings follow it. */
+const byTaste = (personKey: string) => (a: string, b: string) =>
+  chance(`taste:${personKey}:${b}`) - chance(`taste:${personKey}:${a}`);
+
+interface Person {
+  key: string;
+  id: string;
+  name: string;
+  isAdmin: boolean;
+}
+
+interface Nomination {
+  book: DemoMonth["books"][number];
+  optionId: string;
+  nominatorId: string;
+}
 
 export function buildDemoClub(catalog: DemoCatalog, now: Date): DemoClubData {
   const today = Date.UTC(
@@ -124,7 +143,7 @@ export function buildDemoClub(catalog: DemoCatalog, now: Date): DemoClubData {
   const day = (offset: number) =>
     new Date(today + offset * DAY_MS + MEETING_TIME_MS).toISOString();
 
-  const people = [
+  const people: Person[] = [
     ...catalog.members.map((m) => ({
       key: m.key,
       id: demoId(`user:${m.key}`),
@@ -141,13 +160,32 @@ export function buildDemoClub(catalog: DemoCatalog, now: Date): DemoClubData {
   ];
   const members = people.filter((p) => p.id !== DEMO_VISITOR_ID);
   const founder = members[0];
-  const memberIds = new Set(people.map((p) => p.id));
 
-  /** How much a person likes a book: their ballots and rankings follow it. */
-  const byTaste = (personKey: string) => (a: string, b: string) =>
-    chance(`taste:${personKey}:${b}`) - chance(`taste:${personKey}:${a}`);
+  const themes = [
+    ...catalog.months.map((m) => m.theme),
+    ...catalog.themeIdeas,
+  ].map((theme) => ({
+    id: themeId(theme.name),
+    name: theme.name,
+    description: theme.description,
+    submitted_by: pick(members, `theme-author:${theme.name}`).id,
+  }));
 
-  const data: DemoClubData = {
+  // Rotate through the catalog one month at a time.
+  const monthIndex = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  const meetings = Array.from({ length: WINDOW_MEETINGS }, (_, position) =>
+    buildMeeting({
+      month: catalog.months[(monthIndex + position) % catalog.months.length],
+      cycle: position - PAST_MEETINGS,
+      details: catalog.meetingDetails,
+      people,
+      members,
+      founderId: founder.id,
+      day,
+    })
+  );
+
+  return {
     club: {
       id: DEMO_CLUB_ID,
       name: catalog.club.name,
@@ -172,178 +210,200 @@ export function buildDemoClub(catalog: DemoCatalog, now: Date): DemoClubData {
       }))
     ),
     members: people.map((p) => ({ user_id: p.id, is_admin: p.isAdmin })),
-    themes: [...catalog.months.map((m) => m.theme), ...catalog.themeIdeas].map(
-      (theme) => ({
-        id: themeId(theme.name),
-        name: theme.name,
-        description: theme.description,
-        submitted_by: pick(members, `theme-author:${theme.name}`).id,
-      })
+    themes,
+    theme_votes: themes.flatMap((theme) =>
+      members
+        .filter((m) => chance(`theme-vote:${theme.name}:${m.key}`) < 0.35)
+        .map((m) => ({ theme_id: theme.id, user_id: m.id }))
     ),
-    theme_votes: [],
-    meetings: [],
-    book_options: [],
-    voting_preferences: [],
-    votes: [],
-    ranked_votes: [],
-    personal_rankings: [],
+    meetings: meetings.map((m) => m.meeting),
+    book_options: meetings.flatMap((m) => m.options),
+    voting_preferences: meetings.flatMap((m) => m.ballots.voting_preferences),
+    votes: meetings.flatMap((m) => m.ballots.votes),
+    ranked_votes: meetings.flatMap((m) => m.ballots.ranked_votes),
+    personal_rankings: rankPicks(
+      meetings.flatMap((m) => m.pick ?? []),
+      people
+    ),
   };
+}
 
-  for (const theme of data.themes) {
-    for (const member of members) {
-      if (chance(`theme-vote:${theme.name}:${member.key}`) < 0.35) {
-        data.theme_votes.push({ theme_id: theme.id, user_id: member.id });
-      }
-    }
-  }
+function stageOf(cycle: number): Stage {
+  if (cycle < 0) return "finalized";
+  return cycle === 0 ? "voting" : "nominating";
+}
 
-  // Rotate through the catalog one month at a time.
-  const monthIndex = now.getUTCFullYear() * 12 + now.getUTCMonth();
-  const monthAt = (position: number) =>
-    catalog.months[(monthIndex + position) % catalog.months.length];
+/** One meeting's rows. `cycle` is 0 for the voting meeting, negative before it. */
+function buildMeeting({
+  month,
+  cycle,
+  details,
+  people,
+  members,
+  founderId,
+  day,
+}: {
+  month: DemoMonth;
+  cycle: number;
+  details: DemoCatalog["meetingDetails"];
+  /** Everyone, including the visitor. */
+  people: readonly Person[];
+  members: readonly Person[];
+  founderId: string;
+  /** A timestamp this many days from today. */
+  day: (offset: number) => string;
+}) {
+  const stage = stageOf(cycle);
+  const finalized = stage === "finalized";
+  const meetingId = demoId(`meeting:${month.key}`);
+  const meetingDay = NEXT_MEETING_IN_DAYS + cycle * MEETING_INTERVAL_DAYS;
+  const schedule = {
+    finalized: { nominations: meetingDay - 24, voting: meetingDay - 4 },
+    voting: { nominations: -5, voting: 5 },
+    nominating: { nominations: 20, voting: 34 },
+  }[stage];
 
-  const finalizedPicks: { bookKey: string; meetingDate: string }[] = [];
+  const nominations = nominationsFor(month, stage, members);
+  const ballots = castBallots(
+    meetingId,
+    month.key,
+    votersFor(stage, month.key, people, members),
+    nominations
+  );
+  const pickedKey = finalized
+    ? tallyWinner(meetingId, nominations, ballots, people)
+    : null;
 
-  for (let position = 0; position <= PAST_MEETINGS + 1; position++) {
-    const month = monthAt(position);
-    const stage: Stage =
-      position < PAST_MEETINGS
-        ? "finalized"
-        : position === PAST_MEETINGS
-          ? "voting"
-          : "nominating";
-    // 0 is the voting meeting; past ones are negative.
-    const cycle = position - PAST_MEETINGS;
-    const meetingDay = NEXT_MEETING_IN_DAYS + cycle * MEETING_INTERVAL_DAYS;
-    const meetingId = demoId(`meeting:${month.key}`);
-
-    const nominations = nominationsFor(month, stage, members);
-    for (const n of nominations) {
-      data.book_options.push({
-        id: n.optionId,
-        meeting_id: meetingId,
-        book_id: bookId(n.book.key),
-        added_by: n.nominatorId,
-        nomination_note: n.book.note ?? null,
-      });
-    }
-
-    let selectedBookId: string | null = null;
-    if (stage !== "nominating") {
-      // Everyone voted on past meetings; most members (not the visitor)
-      // have voted on the open one.
-      const voters =
-        stage === "finalized"
-          ? people
-          : [...members]
-              .sort(
-                (a, b) =>
-                  chance(`turnout:${month.key}:${a.key}`) -
-                  chance(`turnout:${month.key}:${b.key}`)
-              )
-              .slice(0, Math.ceil((members.length * 2) / 3));
-      const optionIdByBook = new Map(
-        nominations.map((n) => [n.book.key, n.optionId])
-      );
-
-      for (const voter of voters) {
-        const preferred = nominations
-          .map((n) => n.book.key)
-          .sort(byTaste(voter.key))
-          .map((key) => optionIdByBook.get(key)!);
-        const ranked = chance(`method:${month.key}:${voter.key}`) < 0.4;
-        data.voting_preferences.push({
-          meeting_id: meetingId,
-          user_id: voter.id,
-          voting_method: ranked ? "ranked" : "approval",
-        });
-        if (ranked) {
-          const count =
-            chance(`ranked-count:${month.key}:${voter.key}`) < 0.5
-              ? preferred.length
-              : 2;
-          preferred.slice(0, count).forEach((optionId, i) =>
-            data.ranked_votes.push({
-              meeting_id: meetingId,
-              user_id: voter.id,
-              book_option_id: optionId,
-              rank: i + 1,
-            })
-          );
-        } else {
-          const count =
-            chance(`approval-count:${month.key}:${voter.key}`) < 0.5 ? 1 : 2;
-          for (const optionId of preferred.slice(0, count)) {
-            data.votes.push({ book_option_id: optionId, user_id: voter.id });
-          }
-        }
-      }
-
-      if (stage === "finalized") {
-        const winner = tallyWinner(data, meetingId, memberIds);
-        const book = nominations.find((n) => n.optionId === winner)!.book;
-        selectedBookId = bookId(book.key);
-        finalizedPicks.push({
-          bookKey: book.key,
-          meetingDate: day(meetingDay),
-        });
-      }
-    }
-
-    const schedule = {
-      finalized: { nominations: meetingDay - 24, voting: meetingDay - 4 },
-      voting: { nominations: -5, voting: 5 },
-      nominating: { nominations: 20, voting: 34 },
-    }[stage];
-    data.meetings.push({
+  return {
+    meeting: {
       id: meetingId,
       meeting_date: day(meetingDay),
       nomination_deadline: day(schedule.nominations),
       voting_deadline: day(schedule.voting),
       theme_id: themeId(month.theme.name),
-      is_finalized: stage === "finalized",
-      finalized_at: stage === "finalized" ? day(meetingDay - 3) : null,
-      finalized_by: stage === "finalized" ? founder.id : null,
-      selected_book_id: selectedBookId,
-      details: pick(catalog.meetingDetails, `details:${month.key}`) ?? null,
+      is_finalized: finalized,
+      finalized_at: finalized ? day(meetingDay - 3) : null,
+      finalized_by: finalized ? founderId : null,
+      selected_book_id: pickedKey && bookId(pickedKey),
+      details: pick(details, `details:${month.key}`) ?? null,
       tally_rules: CURRENT_TALLY_RULES,
-    });
-  }
+    },
+    options: nominations.map((n) => ({
+      id: n.optionId,
+      meeting_id: meetingId,
+      book_id: bookId(n.book.key),
+      added_by: n.nominatorId,
+      nomination_note: n.book.note ?? null,
+    })),
+    ballots,
+    pick: pickedKey
+      ? {
+          bookKey: pickedKey,
+          year: getUtcYear(day(meetingDay)),
+        }
+      : null,
+  };
+}
 
-  // Each person ranks the books the club read each year. Members skip the
-  // odd one; the visitor has read everything, so their list is full.
-  const years = Map.groupBy(finalizedPicks, (p) => getUtcYear(p.meetingDate));
-  for (const [year, picks] of years) {
-    for (const person of people) {
-      const keys = picks.map((p) => p.bookKey);
-      const unread = new Set(
-        person.id === DEMO_VISITOR_ID || keys.length < 2
-          ? []
-          : keys.filter((k) => chance(`unread:${person.key}:${k}`) < 0.12)
-      );
-      const ranked = keys
-        .filter((k) => !unread.has(k))
-        .sort(byTaste(person.key));
-      ranked.forEach((key, i) =>
-        data.personal_rankings.push({
-          user_id: person.id,
-          book_id: bookId(key),
-          year,
+/**
+ * Everyone voted on past meetings; most members (not the visitor) have voted
+ * on the open one.
+ */
+function votersFor(
+  stage: Stage,
+  monthKey: string,
+  people: readonly Person[],
+  members: readonly Person[]
+): readonly Person[] {
+  if (stage === "nominating") return [];
+  if (stage === "finalized") return people;
+  const turnout = (p: Person) => chance(`turnout:${monthKey}:${p.key}`);
+  return [...members]
+    .sort((a, b) => turnout(a) - turnout(b))
+    .slice(0, Math.ceil((members.length * 2) / 3));
+}
+
+type Ballots = Pick<
+  DemoClubData,
+  "voting_preferences" | "votes" | "ranked_votes"
+>;
+
+/** Each voter's ballot, approval or ranked, from what they like best. */
+function castBallots(
+  meetingId: string,
+  monthKey: string,
+  voters: readonly Person[],
+  nominations: readonly Nomination[]
+): Ballots {
+  const ballots: Ballots = {
+    voting_preferences: [],
+    votes: [],
+    ranked_votes: [],
+  };
+  for (const voter of voters) {
+    const likes = byTaste(voter.key);
+    const preferred = [...nominations]
+      .sort((a, b) => likes(a.book.key, b.book.key))
+      .map((n) => n.optionId);
+    const roll = (what: string) => chance(`${what}:${monthKey}:${voter.key}`);
+    const ranked = roll("method") < 0.4;
+    ballots.voting_preferences.push({
+      meeting_id: meetingId,
+      user_id: voter.id,
+      voting_method: ranked ? "ranked" : "approval",
+    });
+    if (ranked) {
+      const length = roll("ranked-count") < 0.5 ? preferred.length : 2;
+      ballots.ranked_votes.push(
+        ...preferred.slice(0, length).map((optionId, i) => ({
+          meeting_id: meetingId,
+          user_id: voter.id,
+          book_option_id: optionId,
           rank: i + 1,
-        })
+        }))
       );
-      for (const key of unread) {
-        data.personal_rankings.push({
-          user_id: person.id,
-          book_id: bookId(key),
-          year,
-          rank: null,
-        });
-      }
+    } else {
+      const length = roll("approval-count") < 0.5 ? 1 : 2;
+      ballots.votes.push(
+        ...preferred
+          .slice(0, length)
+          .map((optionId) => ({ book_option_id: optionId, user_id: voter.id }))
+      );
     }
   }
+  return ballots;
+}
 
-  return data;
+/**
+ * Each person ranks the books the club read each year. Members skip the odd
+ * one; the visitor has read everything, so their list is full.
+ */
+function rankPicks(
+  picks: readonly { bookKey: string; year: number }[],
+  people: readonly Person[]
+): DemoClubData["personal_rankings"] {
+  const years = [...Map.groupBy(picks, (p) => p.year)];
+  return years.flatMap(([year, yearPicks]) =>
+    people.flatMap((person) => {
+      const keys = yearPicks.map((p) => p.bookKey);
+      const readsAll = person.id === DEMO_VISITOR_ID || keys.length < 2;
+      const isUnread = (key: string) =>
+        !readsAll && chance(`unread:${person.key}:${key}`) < 0.12;
+      const row = (key: string, rank: number | null) => ({
+        user_id: person.id,
+        book_id: bookId(key),
+        year,
+        rank,
+      });
+      return [
+        ...keys
+          .filter((key) => !isUnread(key))
+          .sort(byTaste(person.key))
+          .map((key, i) => row(key, i + 1)),
+        ...keys.filter(isUnread).map((key) => row(key, null)),
+      ];
+    })
+  );
 }
 
 /**
@@ -354,8 +414,8 @@ export function buildDemoClub(catalog: DemoCatalog, now: Date): DemoClubData {
 function nominationsFor(
   month: DemoMonth,
   stage: Stage,
-  members: readonly { id: string; key: string }[]
-) {
+  members: readonly Person[]
+): Nomination[] {
   const books = stage === "nominating" ? month.books.slice(0, 2) : month.books;
   const start = Math.floor(chance(`nominators:${month.key}`) * members.length);
   return books.map((book, i) => ({
@@ -365,33 +425,28 @@ function nominationsFor(
   }));
 }
 
-/** The winning option, counted exactly as the results page counts it. */
+/** The winning book's key, counted exactly as the results page counts it. */
 function tallyWinner(
-  data: DemoClubData,
   meetingId: string,
-  memberIds: ReadonlySet<string>
+  nominations: readonly Nomination[],
+  ballots: Ballots,
+  people: readonly Person[]
 ): string {
-  const optionIds = data.book_options
-    .filter((o) => o.meeting_id === meetingId)
-    .map((o) => o.id)
-    // The server reads options ordered by id.
-    .sort();
-  const options = new Set(optionIds);
   const { approvalBallots, rankedBallots } = buildMeetingBallots({
-    approvalVotes: data.votes.filter((v) => options.has(v.book_option_id)),
-    rankedVotes: data.ranked_votes.filter((v) => v.meeting_id === meetingId),
-    preferences: data.voting_preferences.filter(
-      (p) => p.meeting_id === meetingId
-    ),
-    memberIds,
+    approvalVotes: ballots.votes,
+    rankedVotes: ballots.ranked_votes,
+    preferences: ballots.voting_preferences,
+    memberIds: new Set(people.map((p) => p.id)),
   });
   const { winner } = runHybridIRV(
-    optionIds,
+    // The server reads options ordered by id.
+    nominations.map((n) => n.optionId).sort(),
     approvalBallots,
     rankedBallots,
     seedFromString(meetingId),
     CURRENT_TALLY_RULES
   );
-  if (!winner) throw new Error(`Demo meeting ${meetingId} has no winner`);
-  return winner;
+  const picked = nominations.find((n) => n.optionId === winner);
+  if (!picked) throw new Error(`Demo meeting ${meetingId} has no winner`);
+  return picked.book.key;
 }

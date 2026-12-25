@@ -1,136 +1,69 @@
 "use client";
 
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useAction } from "@/hooks/use-action";
+import { AuthField, AuthFormFooter, signUp, textField } from "./password-form";
 
 interface RegisterFormProps {
   onSwitchToLogin: () => void;
-  callbackUrl?: string;
+  redirectTo: string;
 }
 
 export function RegisterForm({
   onSwitchToLogin,
-  callbackUrl = "/dashboard",
+  redirectTo,
 }: RegisterFormProps) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { run, pending, error } = useAction(signUp, {
+    refresh: false,
+  });
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, name }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      setError(data.error || "Registration failed");
-      setLoading(false);
-      return;
-    }
-
-    // Auto-login after successful registration
-    const result = await signIn("credentials", {
-      email,
-      password,
-      callbackUrl,
-      redirect: false,
-    });
-
-    setLoading(false);
-
-    if (result?.ok) {
-      window.location.href = result.url ?? callbackUrl;
-    } else {
-      setError("Account created but login failed. Please try logging in.");
-    }
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    void run(
+      {
+        name: textField(form, "name"),
+        email: textField(form, "email"),
+        password: textField(form, "password"),
+      },
+      redirectTo
+    );
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label
-          htmlFor="name"
-          className="text-foreground mb-1.5 block text-sm font-bold"
-        >
-          Name
-        </label>
-        <Input
-          id="name"
-          autoComplete="name"
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          placeholder="Your name"
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="register-email"
-          className="text-foreground mb-1.5 block text-sm font-bold"
-        >
-          Email
-        </label>
-        <Input
-          id="register-email"
-          autoComplete="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          placeholder="you@example.com"
-        />
-      </div>
-
-      <div>
-        <label
-          htmlFor="register-password"
-          className="text-foreground mb-1.5 block text-sm font-bold"
-        >
-          Password
-        </label>
-        <Input
-          id="register-password"
-          autoComplete="new-password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={8}
-          placeholder="At least 8 characters"
-        />
-      </div>
-
-      {error && <Alert variant="destructive">{error}</Alert>}
-
-      <Button type="submit" disabled={loading} size="lg" className="w-full">
-        {loading ? "Creating account..." : "Create Account"}
-      </Button>
-
-      <p className="text-muted-foreground text-center text-sm">
-        Already have an account?{" "}
-        <button
-          type="button"
-          onClick={onSwitchToLogin}
-          className="text-primary font-bold hover:underline"
-        >
-          Sign in
-        </button>
-      </p>
+      <AuthField
+        label="Name"
+        id="name"
+        name="name"
+        autoComplete="name"
+        placeholder="Your name"
+      />
+      <AuthField
+        label="Email"
+        id="register-email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+      />
+      <AuthField
+        label="Password"
+        id="register-password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        minLength={8}
+        placeholder="At least 8 characters"
+      />
+      <AuthFormFooter
+        error={error}
+        loading={pending}
+        submitLabel="Create Account"
+        loadingLabel="Creating account..."
+        question="Already have an account?"
+        switchLabel="Sign in"
+        onSwitch={onSwitchToLogin}
+      />
     </form>
   );
 }

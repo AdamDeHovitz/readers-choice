@@ -20,7 +20,7 @@ const DEMO_SIGN_IN_IP_LIMIT = {
   windowSeconds: 15 * 60,
 };
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, auth } = NextAuth({
   trustHost: true,
   providers: [
     Google({

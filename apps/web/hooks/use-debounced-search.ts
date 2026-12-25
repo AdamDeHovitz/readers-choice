@@ -33,7 +33,7 @@ export function useDebouncedSearch<T>(
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    const timer = setTimeout(async () => {
+    async function load() {
       let result: ActionResult<T[]>;
       try {
         result = await search(trimmed);
@@ -50,7 +50,8 @@ export function useDebouncedSearch<T>(
         results: result.success ? result.data : [],
         error: result.success ? null : result.error,
       });
-    }, delayMs);
+    }
+    const timer = setTimeout(() => void load(), delayMs);
     return () => {
       cancelled = true;
       clearTimeout(timer);

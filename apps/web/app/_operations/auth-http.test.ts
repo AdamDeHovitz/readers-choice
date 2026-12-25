@@ -2,9 +2,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import bcrypt from "bcryptjs";
 import { fakeDb } from "@/test/fake-db";
 
-const { state } = vi.hoisted(() => ({
-  state: { db: null as unknown, google: null as unknown },
-}));
+const { state } = vi.hoisted(
+  (): { state: { db: unknown; google: unknown } } => ({
+    state: { db: null, google: null },
+  })
+);
 vi.mock("@/server/db", () => ({ createAdminClient: () => state.db }));
 vi.mock("@/server/google-id-token", () => ({
   verifyGoogleIdToken: async () => state.google,

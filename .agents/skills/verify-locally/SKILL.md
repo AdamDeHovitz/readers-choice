@@ -75,4 +75,4 @@ Paste what you observed (snapshot text, URLs, `db:sql` output) into the PR's `ve
 - **The port may already be serving.** `test:e2e` reuses any server on this checkout's port (`reuseExistingServer`). A server started with plain `npm run dev` uses `.env.local`, which can point at production. In the main checkout, check what's running (`lsof -i :3000`) before running specs or mutating data.
 - **Need a second server?** Don't start another in the same checkout, since they share `.next`. Create a git worktree and run `npm ci` in it.
 - **Build fails right after many file changes while a dev server runs in this checkout?** They share `.next`; rerun the build before debugging.
-- **Production build check:** `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co SUPABASE_SERVICE_ROLE_KEY=dummy npm run build`.
+- **Production build check:** `npm run build:check`.

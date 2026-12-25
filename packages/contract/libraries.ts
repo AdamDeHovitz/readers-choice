@@ -47,7 +47,7 @@ export const searchLibraries = defineContract({
 });
 
 const libraryKey = z.string().refine(isLibraryKey, {
-  message: "Please choose libraries from the search results.",
+  error: "Please choose libraries from the search results.",
 });
 
 export const addLibrary = defineContract({

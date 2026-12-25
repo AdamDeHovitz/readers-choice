@@ -217,11 +217,8 @@ export const getBookClubThemes = cache(async function getBookClubThemes(
 
   return data.map((theme) => {
     const own = theme.theme_votes.find((vote) => vote.user_id === userId);
-    const userVote: ThemeVote | null = own
-      ? own.interested
-        ? "interested"
-        : "not_interested"
-      : null;
+    const answer: ThemeVote = own?.interested ? "interested" : "not_interested";
+    const userVote = own ? answer : null;
     return {
       id: theme.id,
       name: theme.name,

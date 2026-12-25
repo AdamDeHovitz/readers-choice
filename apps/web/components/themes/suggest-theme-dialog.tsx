@@ -50,10 +50,10 @@ export function SuggestThemeDialog({ bookClubId }: SuggestThemeDialogProps) {
     reset();
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.SubmitEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    suggest({ bookClubId, name, pitch });
+    void suggest({ bookClubId, name, pitch });
   }
 
   const remaining = THEME_PITCH_MAX_LENGTH - pitch.length;

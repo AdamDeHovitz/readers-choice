@@ -23,38 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci
-      # All three at once, and each reports even if another fails.
-      - name: Start the checks (background)
-        run: |
-          scripts/ci-background.sh start lint npm run lint
-          scripts/ci-background.sh start format npm run format:check
-          scripts/ci-background.sh start typecheck npm run typecheck
-      - name: Lint
-        run: scripts/ci-background.sh wait lint
-      - name: Format
-        if: ${{ !cancelled() }}
-        run: scripts/ci-background.sh wait format
-      # Every workspace, including the packages and the mobile app; the web
-      # build only type-checks what the website imports.
-      - name: Types
-        if: ${{ !cancelled() }}
-        run: scripts/ci-background.sh wait typecheck
+      - uses: ./.github/actions/setup
+      # `npm run check` without the tests, which have their own job.
+      - run: npm run check -- lint format:check typecheck knip
+        env:
+          CHECK_LINES: 1000
 
   test:
     name: Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run test:run
       # The test above fails on a gap nobody listed; this shows the count.
       - name: Count what the mobile app is missing
@@ -72,21 +52,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci
-      - run: npm run build
-        env:
-          # Dummy env vars for build process
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy_key
-          SUPABASE_SERVICE_ROLE_KEY: dummy_key
-          AUTH_SECRET: dummy_secret
-          AUTH_GOOGLE_ID: dummy_id
-          AUTH_GOOGLE_SECRET: dummy_secret
-          NEXTAUTH_URL: http://localhost:3000
+      - uses: ./.github/actions/setup
+      - run: npm run build:check
 
   # The mobile app can't run in CI without a simulator, but bundling it for
   # iOS catches what tsc can't: Metro resolution in the monorepo, native-only
@@ -97,11 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - name: Bundle the iOS app
         run: npm run export:ios -w @readers-choice/mobile
 
@@ -122,11 +85,7 @@ jobs:
       - uses: supabase/setup-cli@v3
       - name: Start Supabase (background)
         run: scripts/ci-background.sh start supabase supabase start -x studio,postgres-meta
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "npm"
-      - run: npm ci
+      - uses: ./.github/actions/setup
       # Build meanwhile too: serving a build beats next dev compiling pages
       # mid-test. The URL is the local stack's (supabase/config.toml api.port);
       # dev-local.sh --prebuilt checks it.
@@ -214,7 +173,7 @@ jobs:
         run: ../scripts/ci-background.sh start supabase supabase start -x studio,postgres-meta
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: "npm"
           cache-dependency-path: main/package-lock.json
       - run: npm ci

@@ -11,6 +11,7 @@ import { Section } from "@/components/section";
 import { Text } from "@/components/text";
 import { BookLine } from "@/features/books/book-line";
 import { colors, palette, radius, space } from "@/theme";
+import { count } from "@readers-choice/core/plural";
 
 type Round = VotingResults["rounds"][number];
 
@@ -43,8 +44,8 @@ export function VoteWinner({
       {book && <BookLine book={book} />}
       <Text variant="caption">
         Reached a majority in round {winner.wonInRound} with{" "}
-        {voteCountLabel(winner.finalSupport)}. {voters.totalVoters}{" "}
-        {voters.totalVoters === 1 ? "member" : "members"} voted
+        {voteCountLabel(winner.finalSupport)}.{" "}
+        {count(voters.totalVoters, "member")} voted
         {voters.approvalVoters > 0 && voters.rankedVoters > 0
           ? ` (${voters.approvalVoters} by approval, ${voters.rankedVoters} ranked).`
           : "."}
@@ -146,7 +147,7 @@ function RoundCard({
               ` ${voteCountLabel(t.count)} moved to ${title(t.toBookOptionId)}.`
           )}
           {round.exhaustedVoters > 0 &&
-            ` ${round.exhaustedVoters} ${round.exhaustedVoters === 1 ? "ballot has" : "ballots have"} no choices left.`}
+            ` ${count(round.exhaustedVoters, "ballot has", "ballots have")} no choices left.`}
         </Text>
       )}
     </View>

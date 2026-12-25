@@ -33,7 +33,8 @@ export function ThemeCombobox({
       const result = await getThemeSuggestions({ bookClubId });
       setSuggestions(result.success ? result.data : []);
     }
-    loadSuggestions();
+    // Only a convenience: without them, the theme can still be typed.
+    loadSuggestions().catch(() => setSuggestions([]));
   }, [bookClubId]);
 
   function handleInputChange(newValue: string) {

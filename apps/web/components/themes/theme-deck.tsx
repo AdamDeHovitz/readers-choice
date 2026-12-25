@@ -189,39 +189,13 @@ export function ThemeDeck({
           ))}
         </div>
 
-        <div className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center pt-2">
-          <Button
-            variant="ghost"
-            className={cn(
-              "col-start-1 justify-self-start",
-              deck.history.length === 0 && "invisible"
-            )}
-            title="Undo (⌘Z or Ctrl+Z)"
-            aria-keyshortcuts="Meta+Z Control+Z"
-            onClick={undo}
-          >
-            Undo
-          </Button>
-          {top && (
-            <>
-              <div className="flex items-center gap-3">
-                <Key>←</Key>
-                <AnswerButton vote="not_interested" onAnswer={act} />
-                <AnswerButton vote="interested" onAnswer={act} />
-                <Key>→</Key>
-              </div>
-              <Button
-                variant="ghost"
-                className={cn("justify-self-end", !next && "invisible")}
-                title="Skip (↓)"
-                aria-keyshortcuts="ArrowDown"
-                onClick={() => act("skip")}
-              >
-                Skip
-              </Button>
-            </>
-          )}
-        </div>
+        <DeckButtons
+          answering={!!top}
+          canSkip={!!next}
+          canUndo={deck.history.length > 0}
+          onAction={act}
+          onUndo={undo}
+        />
       </div>
     </div>
   );
@@ -249,6 +223,58 @@ function Stamp({ dx }: { dx: number }) {
         <XIcon />
       )}
     </span>
+  );
+}
+
+/** Undo, the two answers and skip. Hidden ones keep their place in the row. */
+function DeckButtons({
+  answering,
+  canSkip,
+  canUndo,
+  onAction,
+  onUndo,
+}: {
+  /** Whether a card is waiting for an answer. */
+  answering: boolean;
+  canSkip: boolean;
+  canUndo: boolean;
+  onAction: (action: DeckAction) => void;
+  onUndo: () => void;
+}) {
+  return (
+    <div className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center pt-2">
+      <Button
+        variant="ghost"
+        className={cn(
+          "col-start-1 justify-self-start",
+          !canUndo && "invisible"
+        )}
+        title="Undo (⌘Z or Ctrl+Z)"
+        aria-keyshortcuts="Meta+Z Control+Z"
+        onClick={onUndo}
+      >
+        Undo
+      </Button>
+      {answering && (
+        <>
+          <div className="flex items-center gap-3">
+            <Key>←</Key>
+            <AnswerButton vote="not_interested" onAnswer={onAction} />
+            <AnswerButton vote="interested" onAnswer={onAction} />
+            <Key>→</Key>
+          </div>
+          <Button
+            variant="ghost"
+            className={cn("justify-self-end", !canSkip && "invisible")}
+            title="Skip (↓)"
+            aria-keyshortcuts="ArrowDown"
+            onClick={() => onAction("skip")}
+          >
+            Skip
+          </Button>
+        </>
+      )}
+    </div>
   );
 }
 

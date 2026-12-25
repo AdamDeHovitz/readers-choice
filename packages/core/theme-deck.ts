@@ -1,5 +1,6 @@
 import { areThemesFuzzyMatch } from "./fuzzy-match";
 import { themeScore, type ThemeVote } from "./themes";
+import { count } from "./plural";
 
 /**
  * The theme deck: one card at a time, which a member says yes or no to.
@@ -115,9 +116,8 @@ export function isStarterCard(card: ThemeCard): boolean {
  * there are always more starters, and a nudge that never clears is noise.
  */
 export function themesWaiting(cards: readonly ThemeCard[]): string | null {
-  const count = cards.filter((card) => !isStarterCard(card)).length;
-  if (count === 0) return null;
-  return count === 1 ? "1 theme to answer" : `${count} themes to answer`;
+  const waiting = cards.filter((card) => !isStarterCard(card)).length;
+  return waiting === 0 ? null : `${count(waiting, "theme")} to answer`;
 }
 
 /** A stable id for a card, the same before and after someone answers it. */

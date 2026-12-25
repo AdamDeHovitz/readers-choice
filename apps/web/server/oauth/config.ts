@@ -8,7 +8,7 @@ import "server-only";
  * for itself: a token's audience is that deployment's MCP URL.
  */
 
-export const MCP_PATH = "/api/mcp";
+const MCP_PATH = "/api/mcp";
 
 /** How long an authorization code stays redeemable. */
 export const CODE_TTL_SECONDS = 5 * 60;

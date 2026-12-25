@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { getMeetingResults } from "@/app/actions/meetings";
+import { useAction } from "@/hooks/use-action";
+import { cn } from "@/lib/utils";
 import type { VotingResults } from "@readers-choice/contract/meetings";
 import { VotingResultsDisplay } from "./voting-results";
 
@@ -22,25 +24,18 @@ export function VotingResultsDropdown({
   live = false,
 }: VotingResultsDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
+  // Null when there's no tally to show.
   const [results, setResults] = useState<VotingResults | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const load = useAction(getMeetingResults, {
+    refresh: false,
+    onSuccess: (data) => setResults(data.results),
+  });
 
-  async function toggle() {
-    const opening = !isOpen;
-    setIsOpen(opening);
-    if (!opening || isLoading) return;
-
+  function toggle() {
+    setIsOpen(!isOpen);
+    if (isOpen || load.pending) return;
     setResults(null);
-    setIsLoading(true);
-    setError(null);
-    const result = await getMeetingResults({ meetingId });
-    setIsLoading(false);
-    if (result.success && result.data.results) {
-      setResults(result.data.results);
-    } else {
-      setError("Couldn't load voting results.");
-    }
+    void load.run({ meetingId });
   }
 
   const noun = live ? "current results" : "voting results";
@@ -53,8 +48,9 @@ export function VotingResultsDropdown({
         aria-expanded={isOpen}
         className="text-sage-700 hover:text-sage-800 flex items-center gap-2 text-sm font-medium"
       >
-        <ChevronRight
-          className={`h-4 w-4 transition-transform ${isOpen ? "rotate-90" : ""}`}
+        <ChevronRightIcon
+          className={cn("size-4 transition-transform", isOpen && "rotate-90")}
+          aria-hidden
         />
         {isOpen ? `Hide ${noun}` : `See ${noun}`}
       </button>
@@ -66,12 +62,16 @@ export function VotingResultsDropdown({
               Only admins can see the tally until voting closes.
             </p>
           )}
-          {isLoading && (
+          {load.pending && (
             <p className="text-dark-500 py-4 text-center text-sm">
               Calculating results...
             </p>
           )}
-          {error && <Alert variant="destructive">{error}</Alert>}
+          {!load.pending && !results && (
+            <Alert variant="destructive">
+              Couldn&apos;t load voting results.
+            </Alert>
+          )}
           {results && (
             <VotingResultsDisplay
               results={results}

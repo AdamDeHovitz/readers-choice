@@ -45,7 +45,7 @@ describe("check.sh", () => {
     stub("npm", 'echo "noise from $*"');
     expect(run("check.sh", [])).toEqual({
       status: 0,
-      out: "ok    lint\nok    format\nok    typecheck\nok    test\n",
+      out: "ok    lint\nok    format:check\nok    typecheck\nok    knip\nok    test:run\n",
       err: "",
     });
   });
@@ -60,12 +60,13 @@ describe("check.sh", () => {
     expect(out).toContain("FAIL  typecheck");
     expect(out).toContain("      bad type\n");
     expect(out).not.toContain("early");
-    expect(out).toContain("ok    test");
+    expect(out).toContain("ok    test:run");
   });
 
   it("stops what the checks started when it is stopped", async () => {
-    // Each fake check starts a child that would leave a file behind.
-    stub("npm", `(sleep 1; touch "${bin}/orphan") & touch "${bin}/up"; wait`);
+    // Each fake check starts a child that would leave a file behind. `&&`, as
+    // the signal can end `sleep` a moment before the shell that runs `touch`.
+    stub("npm", `(sleep 1 && touch "${bin}/orphan") & touch "${bin}/up"; wait`);
     const child = spawn(path.join(__dirname, "check.sh"), ["lint"], {
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: bin },
     });

@@ -5,6 +5,35 @@ import type { DeckAction } from "@readers-choice/core/theme-deck";
 const OWN_KEYS =
   "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox], [role=radiogroup], [role=tablist]";
 
+const ACTIONS: Partial<Record<string, DeckAction>> = {
+  ArrowRight: "interested",
+  ArrowLeft: "not_interested",
+  ArrowDown: "skip",
+};
+
+function keyAction(event: KeyboardEvent): DeckAction | null {
+  const modified =
+    event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  return modified ? null : (ACTIONS[event.key] ?? null);
+}
+
+function isUndo(event: KeyboardEvent): boolean {
+  const command = event.ctrlKey || event.metaKey;
+  return (
+    event.key.toLowerCase() === "z" &&
+    command &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+/** Whether the element's middle is in the window. */
+function isOnScreen(element: HTMLElement): boolean {
+  const { top, bottom } = element.getBoundingClientRect();
+  const middle = (top + bottom) / 2;
+  return middle >= 0 && middle <= window.innerHeight;
+}
+
 /**
  * Arrow keys for the theme deck: → interested, ← not for me, ↓ skip, and
  * Ctrl/Cmd+Z to undo. They work from anywhere on the page while the card is on
@@ -21,32 +50,17 @@ export function useDeckKeys(
     const root = deck.current;
     if (!root || event.defaultPrevented || event.repeat) return;
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest(OWN_KEYS)) return;
-    const { top, bottom } = root.getBoundingClientRect();
-    const middle = (top + bottom) / 2;
-    if (middle < 0 || middle > window.innerHeight) return;
+    if (target?.closest(OWN_KEYS) || !isOnScreen(root)) return;
 
-    if (event.key.toLowerCase() === "z") {
-      const command = event.ctrlKey || event.metaKey;
-      if (!command || event.shiftKey || event.altKey) return;
+    if (isUndo(event)) {
       event.preventDefault();
       onUndo();
       return;
     }
 
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-      return;
-    }
     const focused = root.contains(document.activeElement);
-    const action: DeckAction | null =
-      event.key === "ArrowRight"
-        ? "interested"
-        : event.key === "ArrowLeft"
-          ? "not_interested"
-          : event.key === "ArrowDown" && focused
-            ? "skip"
-            : null;
-    if (!action) return;
+    const action = keyAction(event);
+    if (!action || (action === "skip" && !focused)) return;
     event.preventDefault();
     // From here on ↓ skips too, and its hint shows.
     if (!focused) root.focus({ preventScroll: true });
