@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import type { MyClub } from "@readers-choice/contract/clubs";
+import { formatDate } from "@readers-choice/core/date-format";
 import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icon";
 import { PressableLink } from "@/components/pressable-link";
@@ -9,6 +10,9 @@ import { ClubTile } from "./club-tile";
 
 /** One of the member's clubs, as on the website's dashboard. Opens its home. */
 export function ClubCard({ club }: { club: MyClub }) {
+  const detail =
+    club.description ||
+    (club.joinedAt && `Joined ${formatDate(club.joinedAt, "shortMonthYear")}`);
   return (
     <PressableLink
       href={{ pathname: "/clubs/[id]", params: { id: club.id } }}
@@ -24,9 +28,9 @@ export function ClubCard({ club }: { club: MyClub }) {
           </Text>
           {club.isAdmin && <Badge label="Admin" />}
         </View>
-        {club.description && (
+        {detail && (
           <Text variant="caption" muted numberOfLines={1}>
-            {club.description}
+            {detail}
           </Text>
         )}
       </View>

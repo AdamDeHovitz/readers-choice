@@ -44,7 +44,10 @@ export default function BookReaders() {
         <EmptyState title={`Nobody has ranked this book for ${year}`} />
       )}
       {query.data && query.data.readers.length > 0 && (
-        <Section title={`How members ranked it in ${year}`}>
+        <Section
+          title={`How members ranked it in ${year}`}
+          description={book && `Average rank ${book.averageRank.toFixed(1)}`}
+        >
           <RowGroup>
             {query.data.readers.map((reader) => (
               <View key={reader.userId} style={styles.row}>
