@@ -147,7 +147,7 @@ What a reader waits for is mostly trips to the database, one after another. The 
 
 ## Code quality checks
 
-CI's Lint job runs these, and each error says how to fix it:
+`npm run check` and CI's Lint job run these. A lint error for a banned pattern names the helper to use:
 
 - **ESLint** (`eslint.config.mjs`) uses type information to catch promises nobody awaits, `switch`es that miss a case, and deprecated APIs. It also limits how long and how branchy a function or file can be. When you hit a limit, split the code. Lower the limits when the largest offender goes; don't raise them.
 - **knip** (`npm run knip`, `knip.config.ts`) finds files, exports and dependencies nothing uses. A test counts as a use.

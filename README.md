@@ -198,10 +198,9 @@ We welcome contributions! Here's how you can help:
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Make your changes following the existing code style
-4. Ensure tests pass and the build succeeds: `npm run build`
-5. Run the linter: `npm run lint`
-6. Commit your changes with a clear message
-7. Push to your fork and submit a pull request
+4. Run the checks CI runs: `npm run check` and `npm run build:check`
+5. Commit your changes with a clear message
+6. Push to your fork and submit a pull request
 
 ### Good First Issues
 

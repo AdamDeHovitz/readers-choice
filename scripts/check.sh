@@ -3,29 +3,20 @@
 # unused code, tests.
 # Prints one line per check, plus the end of the log of any that fail, so an
 # agent doesn't fill its context with passing output.
-#   npm run check                 everything
-#   npm run check -- lint test    only these
+# CI's Lint and Test jobs run the same list. Each name is an npm script.
+#   npm run check                          everything
+#   npm run check -- lint test:run         only these
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 
+all=(lint format:check typecheck knip test:run)
 lines="${CHECK_LINES:-40}"
 names=("$@")
-[[ $# -gt 0 ]] || names=(lint format typecheck knip test)
-
-command_for() {
-  case "$1" in
-    lint) echo lint ;;
-    format) echo format:check ;;
-    typecheck) echo typecheck ;;
-    knip) echo knip ;;
-    test) echo test:run ;;
-    *) return 1 ;;
-  esac
-}
+[[ $# -gt 0 ]] || names=("${all[@]}")
 
 for name in "${names[@]}"; do
-  if ! command_for "$name" >/dev/null; then
-    echo "Unknown check '$name'. Choose from: lint format typecheck knip test" >&2
+  if [[ " ${all[*]} " != *" $name "* ]]; then
+    echo "Unknown check '$name'. Choose from: ${all[*]}" >&2
     exit 2
   fi
 done
@@ -43,7 +34,7 @@ stop() {
 }
 trap stop INT TERM
 for name in "${names[@]}"; do
-  NO_COLOR=1 npm run --silent "$(command_for "$name")" >"$logs/$name.log" 2>&1 &
+  NO_COLOR=1 npm run --silent "$name" >"$logs/${name/:/-}.log" 2>&1 &
   pids+=($!)
 done
 
@@ -54,8 +45,8 @@ for i in "${!names[@]}"; do
     echo "ok    $name"
   else
     failed=1
-    echo "FAIL  $name (last $lines lines; all of it: $logs/$name.log)"
-    tail -n "$lines" "$logs/$name.log" | sed 's/^/      /'
+    echo "FAIL  $name (last $lines lines; all of it: $logs/${name/:/-}.log)"
+    tail -n "$lines" "$logs/${name/:/-}.log" | sed 's/^/      /'
   fi
 done
 

@@ -4,7 +4,19 @@
 
 CI (`.github/workflows/ci.yml`) never touches production. It uses dummy env vars and a throwaway local Supabase stack.
 
-- **Every PR:** Lint, Test, Build, and E2E. E2E runs this PR's code on its own migrations and seed, and first checks that `apps/web/server/database.types.ts` matches the migrations.
+Each job on a PR is one command you can run yourself:
+
+| Job    | Command                                                              |
+| ------ | -------------------------------------------------------------------- |
+| Lint   | `npm run check -- lint format:check typecheck knip`                  |
+| Test   | `npm run test:run` (plain `npm run check` runs this and all of Lint) |
+| Build  | `npm run build:check`                                                |
+| Mobile | `npm run export:ios -w @readers-choice/mobile`                       |
+| E2E    | `npm run test:e2e`                                                   |
+
+To add a check, make it an npm script, then add its name to `scripts/check.sh` and the Lint job.
+
+- **E2E** runs this PR's code on its own migrations and seed, and first checks that `apps/web/server/database.types.ts` matches the migrations.
 - **Speed (E2E and Migration compat):** Supabase is the slowest step, so it starts first, in the background (`scripts/ci-background.sh`), and the app builds while it starts. The specs run against that build (`E2E_PREBUILT=1` → `scripts/dev-local.sh --prebuilt`) instead of `next dev`. Each background log line starts with the seconds since that step began, so you can see what was slow.
 - **Migration compat** (only when `supabase/migrations/` changes): loads main's migrations and seed, applies the PR's migrations on top (production's order), then runs main's app and main's e2e specs. A failure means the migration would break the deployed code.
 - **Verification** (`.github/workflows/verification.yml`, every PR): fails a PR marked ready for review unless `verifications/<pr-number>.md` has all its sections filled in (`verifications/README.md`). Drafts get a warning. Its run also warns when the PR changes the check itself, or when files changed after the verification file was last updated.

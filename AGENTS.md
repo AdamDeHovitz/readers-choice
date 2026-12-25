@@ -11,7 +11,7 @@ You own this codebase. There is no other team: you wrote most of it, you will ma
 
 ## Commands
 
-- Run everything from the repo root (npm workspaces). Before committing: `npm run check` (lint, format, types, unused code and tests at once; prints only failures; `npx prettier --write <files>` fixes formatting), and the build with dummy env: `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co SUPABASE_SERVICE_ROLE_KEY=dummy npm run build`.
+- Run everything from the repo root (npm workspaces). Before committing: `npm run check` (lint, format, types, unused code and tests at once; prints only failures; `npx prettier --write <files>` fixes formatting), then `npm run build:check` (a production build with dummy env). CI runs these same commands.
 - Local app and database: the `verify-locally` skill. The iPhone app in the Simulator: the `ios-simulator` skill. Schema changes: the `database-migrations` skill.
 
 ## Saving tokens
