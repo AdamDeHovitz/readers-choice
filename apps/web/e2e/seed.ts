@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 
 /** Mirrors supabase/seed.sql. Every seeded user's password is "password123". */
@@ -25,11 +27,25 @@ export const meetings = {
   otherClub: "44444444-0000-4000-8000-000000000005",
 } as const;
 
+/** Where sign-in.setup.ts saves a user's session for the specs. */
+export const sessionFile = (email: string) =>
+  path.join(__dirname, "../../../test-results/sessions", `${email}.json`);
+
+/**
+ * Sign in as a seed user with the session the setup project saved. Signing in
+ * through the form each time is slow, and the app limits it to 20 per 15
+ * minutes. Doesn't open a page.
+ */
 export async function logIn(page: Page, email: string) {
+  const { cookies } = JSON.parse(await readFile(sessionFile(email), "utf8"));
+  await page.context().addCookies(cookies);
+}
+
+/** Sign in through the login page. */
+export async function logInWithForm(page: Page, email: string) {
   await page.goto("/login");
   await page.getByRole("button", { name: "Email & Password" }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password" }).fill(SEED_PASSWORD);
   await page.getByRole("button", { name: "Sign In" }).click();
-  await page.waitForURL("**/dashboard");
 }

@@ -2,10 +2,12 @@
 # Run the app against the local Supabase stack, never production.
 # Starts the stack if needed; data comes from supabase/seed.sql (npm run db:reset).
 #   scripts/dev-local.sh             next dev
+#   scripts/dev-local.sh --build     build, then serve that, as production does
 #   scripts/dev-local.sh --prebuilt  serve an existing `next build` (CI builds
 #                                    while Supabase starts; see ci.yml)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/stack-env.sh
 
 if ! npx supabase status >/dev/null 2>&1; then
   npx supabase start
@@ -21,8 +23,6 @@ case "${LOCAL_API_URL:-}" in
     ;;
 esac
 
-PORT="${PORT:-3000}"
-
 # Real environment variables take precedence over .env.local, so these
 # override any production values there.
 export NEXT_PUBLIC_SUPABASE_URL="$LOCAL_API_URL"
@@ -34,6 +34,10 @@ export CRON_SECRET="local-dev-cron-secret"
 
 echo "Readers' Choice on http://localhost:$PORT -> local Supabase $LOCAL_API_URL (Studio: ${LOCAL_STUDIO_URL:-not running})"
 
+if [[ "${1:-}" == "--build" ]]; then
+  npm run build
+  set -- --prebuilt
+fi
 if [[ "${1:-}" == "--prebuilt" ]]; then
   # The build inlines NEXT_PUBLIC_SUPABASE_URL, so make sure it was built
   # against this local stack and not, say, production from .env.local.

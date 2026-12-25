@@ -6,13 +6,13 @@
 #   npm run db:sql < file.sql
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/stack-env.sh
 
 if command -v psql >/dev/null 2>&1; then
-  exec psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 "$@"
+  exec psql "postgresql://postgres:postgres@127.0.0.1:$SUPABASE_DB_PORT/postgres" -v ON_ERROR_STOP=1 "$@"
 fi
 
-project_id=$(sed -n 's/^project_id = "\(.*\)"/\1/p' supabase/config.toml)
-container="supabase_db_${project_id}"
+container="supabase_db_${SUPABASE_PROJECT_ID}"
 # A TTY only for an interactive session: with one, psql colors and pages its
 # output, which corrupts anything redirected or piped.
 if [[ -t 0 && -t 1 ]]; then
