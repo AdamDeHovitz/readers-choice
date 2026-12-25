@@ -42,7 +42,7 @@ describe("joinViaInvite", () => {
       },
       invalidated: [["me", "clubs"], ["club", CLUB], ["clubs"]],
     });
-    expect(calls[3]![0]).toBe('from("members")');
+    expect(calls[3][0]).toBe('from("members")');
     expect(calls[4]).toEqual([
       'from("join_requests")',
       "delete()",

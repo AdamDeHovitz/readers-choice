@@ -1,33 +1,41 @@
+"use client";
+
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { Nomination } from "@readers-choice/contract/meetings";
+import { useFinalizeMeeting } from "./use-finalize-meeting";
 
 interface AdminFinalizeSectionProps {
+  meetingId: string;
   bookOptions: Nomination[];
-  finalizingBookId: string | null;
-  onFinalize: (bookId: string) => void;
 }
 
 /** Admin-only row of buttons for picking the winning book and finalizing the meeting. */
 export function AdminFinalizeSection({
+  meetingId,
   bookOptions,
-  finalizingBookId,
-  onFinalize,
 }: AdminFinalizeSectionProps) {
+  const { finalize, finalizingBookId, error } = useFinalizeMeeting(meetingId);
   return (
     <div className="border-border mt-4 border-t pt-4">
       <p className="text-dark-600 mb-2 text-sm">
         Admin: Select winning book to finalize
       </p>
+      {error && (
+        <Alert variant="destructive" className="mb-3">
+          {error}
+        </Alert>
+      )}
       <div className="flex flex-wrap gap-2">
-        {bookOptions.map((option) => (
+        {bookOptions.map(({ id, book }) => (
           <Button
-            key={option.id}
+            key={id}
             size="sm"
             variant="outline"
-            onClick={() => onFinalize(option.book.id)}
-            disabled={finalizingBookId === option.book.id}
+            onClick={() => finalize(book.id)}
+            disabled={finalizingBookId === book.id}
           >
-            {finalizingBookId === option.book.id ? "..." : option.book.title}
+            {finalizingBookId === book.id ? "Finalizing…" : book.title}
           </Button>
         ))}
       </div>

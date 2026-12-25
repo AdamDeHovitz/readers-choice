@@ -20,6 +20,7 @@ import { colors, radius, space } from "@/theme";
 import { Ballot } from "./ballot";
 import { NominationRow } from "./nomination-row";
 import { VoteWinner } from "./results";
+import { count } from "@readers-choice/core/plural";
 
 /** What there is to do at a meeting right now, by its phase. */
 export function MeetingStage({ meeting }: { meeting: Meeting }) {
@@ -36,8 +37,7 @@ export function MeetingStage({ meeting }: { meeting: Meeting }) {
 }
 
 function bookCount(meeting: Meeting): string {
-  const count = meeting.nominations.length;
-  return `${count} ${count === 1 ? "book" : "books"}`;
+  return count(meeting.nominations.length, "book");
 }
 
 function NoNominations() {

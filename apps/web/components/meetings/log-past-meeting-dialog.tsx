@@ -23,6 +23,7 @@ import type { FoundBook } from "@readers-choice/contract/schemas";
 import { Alert } from "@/components/ui/alert";
 import { fromDateTimeInput } from "@readers-choice/core/datetime-input";
 import { DEFAULT_MEETING_TIME } from "@readers-choice/core/meeting-defaults";
+import { MeetingSummary } from "./meeting-summary";
 
 interface LogPastMeetingDialogProps {
   bookClubId: string;
@@ -60,7 +61,7 @@ export function LogPastMeetingDialog({
 
   function handleSubmit() {
     if (!selectedBook || !meetingDate) return;
-    logMeeting({
+    void logMeeting({
       bookClubId,
       meetingDate: fromDateTimeInput(meetingDate) ?? "",
       themeName,
@@ -147,23 +148,7 @@ export function LogPastMeetingDialog({
 
         {step === "book" && (
           <div className="space-y-4">
-            <div className="bg-cream-100 border-border rounded-lg border p-3">
-              <p className="text-dark-600 text-sm">
-                <span className="font-inria font-medium">Date:</span>{" "}
-                {new Date(meetingDate).toLocaleDateString("en-US", {
-                  weekday: "long",
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </p>
-              {themeName && (
-                <p className="text-dark-600 mt-1 text-sm">
-                  <span className="font-inria font-medium">Theme:</span>{" "}
-                  {themeName}
-                </p>
-              )}
-            </div>
+            <MeetingSummary meetingDate={meetingDate} themeName={themeName} />
 
             <BookSearch
               label="Search for the book you read"

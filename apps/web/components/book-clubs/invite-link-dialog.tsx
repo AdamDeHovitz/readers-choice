@@ -13,9 +13,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CopyLinkField } from "@/components/ui/copy-link-field";
 import { Alert } from "@/components/ui/alert";
-import { UserPlusIcon, CopyIcon, CheckIcon, XIcon } from "lucide-react";
+import { UserPlusIcon, XIcon } from "lucide-react";
 
 interface InviteLinkDialogProps {
   bookClubId: string;
@@ -28,7 +28,6 @@ export function InviteLinkDialog({
 }: InviteLinkDialogProps) {
   const [open, setOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const create = useAction(createInviteLink, {
     refresh: false,
     onSuccess: ({ code }) => setInviteCode(code),
@@ -47,28 +46,19 @@ export function InviteLinkDialog({
 
   function handleCreateLink() {
     deactivate.reset();
-    create.run({ bookClubId });
-  }
-
-  async function handleCopy() {
-    if (inviteUrl) {
-      await navigator.clipboard.writeText(inviteUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    void create.run({ bookClubId });
   }
 
   function handleDeactivate() {
     if (!inviteCode) return;
     create.reset();
-    deactivate.run({ bookClubId, code: inviteCode });
+    void deactivate.run({ bookClubId, code: inviteCode });
   }
 
   function resetDialog() {
     setInviteCode(null);
     create.reset();
     deactivate.reset();
-    setCopied(false);
   }
 
   return (
@@ -97,38 +87,18 @@ export function InviteLinkDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {isLoading && !inviteCode ? (
+          {isLoading && !inviteCode && (
             <div className="py-8 text-center">
               <p className="text-dark-600 text-sm">Generating invite link...</p>
             </div>
-          ) : inviteCode ? (
+          )}
+          {inviteCode && (
             <>
-              <div className="space-y-2">
-                <label className="font-inria text-dark-600 text-sm font-medium">
-                  Invite Link
-                </label>
-                <div className="flex gap-2">
-                  <Input
-                    value={inviteUrl}
-                    readOnly
-                    className="flex-1 font-mono text-sm"
-                  />
-                  <Button
-                    variant="outline"
-                    onClick={handleCopy}
-                    className="shrink-0"
-                  >
-                    {copied ? (
-                      <CheckIcon className="h-4 w-4" />
-                    ) : (
-                      <CopyIcon className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
-                {copied && (
-                  <p className="text-rust-700 text-sm">Copied to clipboard!</p>
-                )}
-              </div>
+              <CopyLinkField
+                id="invite-link"
+                label="Invite Link"
+                url={inviteUrl}
+              />
 
               <div className="bg-sage-50 border-sage-600 rounded-lg border p-3">
                 <p className="text-dark-900 text-sm">
@@ -152,7 +122,7 @@ export function InviteLinkDialog({
                 </Button>
               </div>
             </>
-          ) : null}
+          )}
 
           {error && <Alert variant="destructive">{error}</Alert>}
         </div>

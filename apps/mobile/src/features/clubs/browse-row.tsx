@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import type { BrowsableClub } from "@readers-choice/contract/clubs";
 import { JOIN_POLICY_COPY } from "@readers-choice/core/join-policy";
+import { count } from "@readers-choice/core/plural";
 import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icon";
 import { PressableLink } from "@/components/pressable-link";
@@ -9,7 +10,7 @@ import { ClubTile } from "@/features/clubs/club-tile";
 import { colors, radius, space } from "@/theme";
 
 export function memberCount(club: BrowsableClub): string {
-  return `${club.memberCount} ${club.memberCount === 1 ? "member" : "members"}`;
+  return count(club.memberCount, "member");
 }
 
 /** How the reader stands with a club: in it, asked, or how to get in. */

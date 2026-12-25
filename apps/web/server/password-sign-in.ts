@@ -16,7 +16,7 @@ import { findAccountByEmail, type Account } from "./users";
  *   response time doesn't reveal which emails have accounts.
  */
 
-export const SIGN_IN_EMAIL_LIMIT: RateLimitRule = {
+const SIGN_IN_EMAIL_LIMIT: RateLimitRule = {
   scope: "signin:email",
   limit: 10,
   windowSeconds: 15 * 60,

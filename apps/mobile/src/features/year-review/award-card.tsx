@@ -30,9 +30,6 @@ export function AwardCard({
 }) {
   const { outcome } = award;
   const faded = award.hidden || outcome.status !== "ready";
-  const isBook = award.kind === "book";
-  const runnersUp =
-    outcome.status === "ready" ? nextPlace(outcome.runnersUp) : [];
 
   return (
     <View style={styles.card}>
@@ -55,38 +52,50 @@ export function AwardCard({
       )}
       <View style={[styles.body, faded && styles.faded]}>
         {award.note && <AwardNote>{award.note}</AwardNote>}
-        {outcome.status !== "ready" ? (
-          <Text variant="caption" muted>
-            {outcome.reason}
-          </Text>
-        ) : award.display === "podium" ? (
-          // Only first place gets its detail, so the card stays short and
-          // the runners-up don't get picked apart.
-          [...outcome.winners, ...outcome.runnersUp].map((entry, index) => (
-            <Entry
-              key={index}
-              entry={entry}
-              isBook={isBook}
-              showPlace
-              featured={entry.place === 1}
-            />
-          ))
-        ) : (
-          <>
-            {outcome.winners.map((entry, index) => (
-              <Entry key={index} entry={entry} isBook={isBook} featured />
-            ))}
-            {runnersUp.length > 0 && (
-              <Text variant="caption" muted>
-                Runners-up:{" "}
-                {runnersUp.map((e) => `${e.name} (${e.stat})`).join(" · ")}
-              </Text>
-            )}
-          </>
-        )}
+        <Outcome award={award} />
       </View>
       <HowItWorks>{award.description}</HowItWorks>
     </View>
+  );
+}
+
+/** Who won, or why nobody has yet. */
+function Outcome({ award }: { award: YearReviewAward }) {
+  const { outcome } = award;
+  const isBook = award.kind === "book";
+  if (outcome.status !== "ready") {
+    return (
+      <Text variant="caption" muted>
+        {outcome.reason}
+      </Text>
+    );
+  }
+  if (award.display === "podium") {
+    // Only first place gets its detail, so the card stays short and the
+    // runners-up don't get picked apart.
+    return [...outcome.winners, ...outcome.runnersUp].map((entry, index) => (
+      <Entry
+        key={index}
+        entry={entry}
+        isBook={isBook}
+        showPlace
+        featured={entry.place === 1}
+      />
+    ));
+  }
+  const runnersUp = nextPlace(outcome.runnersUp);
+  return (
+    <>
+      {outcome.winners.map((entry, index) => (
+        <Entry key={index} entry={entry} isBook={isBook} featured />
+      ))}
+      {runnersUp.length > 0 && (
+        <Text variant="caption" muted>
+          Runners-up:{" "}
+          {runnersUp.map((e) => `${e.name} (${e.stat})`).join(" · ")}
+        </Text>
+      )}
+    </>
   );
 }
 

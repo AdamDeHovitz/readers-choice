@@ -1,4 +1,4 @@
-import type { AwardKind, AwardOutcome, AwardReveals } from "./awards";
+import type { AwardKind, AwardOutcome, AwardReveals } from "./award";
 
 /** How both apps lay out a year in review. */
 

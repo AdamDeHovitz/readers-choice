@@ -47,7 +47,7 @@ export function EditBookOptionMetadataDialog({
 
   function handleSave() {
     // The server validates the page count (positive whole number).
-    save({
+    void save({
       bookOptionId,
       description,
       pageCount: pageCount.trim() ? Number(pageCount) : null,

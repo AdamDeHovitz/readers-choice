@@ -20,7 +20,7 @@ export interface GoogleProfile {
   image: string | null;
 }
 
-export function mobileGoogleClientIds(): string[] {
+function mobileGoogleClientIds(): string[] {
   return (process.env.GOOGLE_MOBILE_CLIENT_IDS ?? "")
     .split(",")
     .map((id) => id.trim())

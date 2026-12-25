@@ -19,7 +19,7 @@ export function DemoBanner() {
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => signOut({ callbackUrl: "/" })}
+            onClick={() => signOut({ redirectTo: "/" })}
           >
             Exit demo
           </Button>
@@ -27,7 +27,7 @@ export function DemoBanner() {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            onClick={() => signOut({ redirectTo: "/login" })}
           >
             Start your own club
           </Button>

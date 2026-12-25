@@ -106,7 +106,7 @@ export function AwardControls({
               className="space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                save.run({
+                void save.run({
                   bookClubId,
                   year,
                   awardKey: award.key,

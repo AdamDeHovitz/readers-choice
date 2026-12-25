@@ -9,6 +9,7 @@ import { InviteLinkDialog } from "@/components/book-clubs/invite-link-dialog";
 import { JoinPolicySetting } from "@/components/book-clubs/join-policy-setting";
 import { JoinRequestList } from "@/components/book-clubs/join-request-list";
 import { PageHeader, Section } from "@/components/ui/page-header";
+import { count } from "@readers-choice/core/plural";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -34,7 +35,7 @@ export default async function MembersPage({
     <div className="space-y-8">
       <PageHeader
         title="Members"
-        description={`${members.length} ${members.length === 1 ? "member" : "members"}`}
+        description={count(members.length, "member")}
         actions={
           admin && (
             <InviteLinkDialog

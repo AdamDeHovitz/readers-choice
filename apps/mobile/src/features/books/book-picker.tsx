@@ -49,27 +49,11 @@ export function BookPicker({
 
   if (value) {
     return (
-      <RowGroup>
-        <View style={styles.row}>
-          <BookLine
-            book={value}
-            detail={value.publishedYear ? String(value.publishedYear) : null}
-            trailing={
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Choose a different book"
-                disabled={disabled}
-                hitSlop={space[3]}
-                onPress={() => onChange(null)}
-              >
-                <Text variant="bodyBold" style={styles.change}>
-                  Change
-                </Text>
-              </Pressable>
-            }
-          />
-        </View>
-      </RowGroup>
+      <PickedBook
+        book={value}
+        disabled={disabled}
+        onClear={() => onChange(null)}
+      />
     );
   }
 
@@ -87,52 +71,111 @@ export function BookPicker({
         returnKeyType="search"
         editable={!disabled}
       />
-      {active && search.isError && settled && (
-        <Alert message={search.error.message} />
-      )}
-      {active && !settled && books.length === 0 && (
-        <Text muted>Searching…</Text>
-      )}
-      {active && settled && search.isSuccess && books.length === 0 && (
-        <Text muted>No books found. Try a different search.</Text>
+      {active && (
+        <SearchStatus
+          searching={!settled}
+          error={search.error}
+          found={books.length}
+        />
       )}
       {books.length > 0 && (
         <RowGroup>
-          {books.map((book) => {
-            const reason = unavailableReason?.(book) ?? null;
-            return (
-              <Pressable
-                key={book.externalId}
-                accessibilityRole="button"
-                accessibilityLabel={[
-                  `${book.title} by ${book.author}`,
-                  book.publishedYear,
-                  reason,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-                accessibilityState={{ disabled: !!reason }}
-                disabled={!!reason}
-                onPress={() => onChange(book)}
-                style={({ pressed }) => [
-                  styles.row,
-                  pressed && styles.pressed,
-                  !!reason && styles.unavailable,
-                ]}
-              >
-                <BookLine
-                  book={book}
-                  detail={
-                    book.publishedYear ? String(book.publishedYear) : null
-                  }
-                  trailing={reason && <Badge label={reason} />}
-                />
-              </Pressable>
-            );
-          })}
+          {books.map((book) => (
+            <FoundBookRow
+              key={book.externalId}
+              book={book}
+              reason={unavailableReason?.(book) ?? null}
+              onPress={() => onChange(book)}
+            />
+          ))}
         </RowGroup>
       )}
     </View>
+  );
+}
+
+/** What the results themselves don't say: searching, failed, or none. */
+function SearchStatus({
+  searching,
+  error,
+  found,
+}: {
+  searching: boolean;
+  error: Error | null;
+  found: number;
+}) {
+  if (searching) return found === 0 && <Text muted>Searching…</Text>;
+  if (error) return <Alert message={error.message} />;
+  if (found > 0) return null;
+  return <Text muted>No books found. Try a different search.</Text>;
+}
+
+function PickedBook({
+  book,
+  disabled,
+  onClear,
+}: {
+  book: FoundBook;
+  disabled: boolean;
+  onClear: () => void;
+}) {
+  return (
+    <RowGroup>
+      <View style={styles.row}>
+        <BookLine
+          book={book}
+          detail={book.publishedYear ? String(book.publishedYear) : null}
+          trailing={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose a different book"
+              disabled={disabled}
+              hitSlop={space[3]}
+              onPress={onClear}
+            >
+              <Text variant="bodyBold" style={styles.change}>
+                Change
+              </Text>
+            </Pressable>
+          }
+        />
+      </View>
+    </RowGroup>
+  );
+}
+
+/** A search result to pick, or greyed out with the reason it can't be. */
+function FoundBookRow({
+  book,
+  reason,
+  onPress,
+}: {
+  book: FoundBook;
+  reason: string | null;
+  onPress: () => void;
+}) {
+  const year = book.publishedYear ? String(book.publishedYear) : null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[`${book.title} by ${book.author}`, year, reason]
+        .filter(Boolean)
+        .join(", ")}
+      accessibilityState={{ disabled: !!reason }}
+      disabled={!!reason}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && styles.pressed,
+        !!reason && styles.unavailable,
+      ]}
+    >
+      <BookLine
+        book={book}
+        detail={year}
+        trailing={reason && <Badge label={reason} />}
+      />
+    </Pressable>
   );
 }
 

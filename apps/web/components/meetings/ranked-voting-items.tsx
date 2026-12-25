@@ -5,6 +5,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import Image from "next/image";
+import { RANKED_ZONE_ID } from "@/hooks/use-ranked-ballot";
 import { Button } from "@/components/ui/button";
 import { BookMeta } from "@/components/books/book-meta";
 import { sanitizeDescription } from "@readers-choice/core/sanitize-description";
@@ -12,8 +13,6 @@ import { NominationNote } from "@/components/nominations/nomination-note";
 import { EditBookOptionMetadataDialog } from "./edit-book-option-metadata-dialog";
 import type { Book } from "@/server/books";
 import type { Nomination } from "@readers-choice/contract/meetings";
-
-export const RANKED_ZONE_ID = "ranked-zone";
 
 function CoverThumbnail({ book }: { book: Book }) {
   if (!book.coverUrl) return null;
@@ -134,6 +133,7 @@ export function SortableRankedBookItem({
     >
       {/* Drag handle */}
       <div
+        aria-label={`Move ${bookOption.book.title}`}
         {...attributes}
         {...listeners}
         className="cursor-grab touch-none active:cursor-grabbing"
@@ -191,6 +191,7 @@ export function SortableUnrankedBookItem({
     >
       {/* Drag handle */}
       <div
+        aria-label={`Move ${bookOption.book.title}`}
         {...attributes}
         {...listeners}
         className="cursor-grab touch-none active:cursor-grabbing"

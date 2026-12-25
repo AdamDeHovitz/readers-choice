@@ -28,17 +28,21 @@ jobs:
           node-version: "22"
           cache: "npm"
       - run: npm ci
-      # All three at once, and each reports even if another fails.
+      # All at once, and each reports even if another fails.
       - name: Start the checks (background)
         run: |
           scripts/ci-background.sh start lint npm run lint
           scripts/ci-background.sh start format npm run format:check
           scripts/ci-background.sh start typecheck npm run typecheck
+          scripts/ci-background.sh start knip npm run knip
       - name: Lint
         run: scripts/ci-background.sh wait lint
       - name: Format
         if: ${{ !cancelled() }}
         run: scripts/ci-background.sh wait format
+      - name: Unused code
+        if: ${{ !cancelled() }}
+        run: scripts/ci-background.sh wait knip
       # Every workspace, including the packages and the mobile app; the web
       # build only type-checks what the website imports.
       - name: Types

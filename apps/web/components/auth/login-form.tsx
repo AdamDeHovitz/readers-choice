@@ -62,7 +62,7 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
           <div>
             {mode === "google" && (
               <>
-                <SignInButton callbackUrl={callbackUrl} />
+                <SignInButton redirectTo={callbackUrl} />
                 <p className="text-dark-500 mt-6 text-center text-sm">
                   Sign in to create or join book clubs, vote on books, and rank
                   your favorites
@@ -71,13 +71,13 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
             )}
             {mode === "credentials" && (
               <CredentialsForm
-                callbackUrl={callbackUrl}
+                redirectTo={callbackUrl}
                 onSwitchToRegister={() => setMode("register")}
               />
             )}
             {mode === "register" && (
               <RegisterForm
-                callbackUrl={callbackUrl}
+                redirectTo={callbackUrl}
                 onSwitchToLogin={() => setMode("credentials")}
               />
             )}

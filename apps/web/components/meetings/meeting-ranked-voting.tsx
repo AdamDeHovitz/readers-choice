@@ -1,35 +1,25 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId } from "react";
+import { DndContext, closestCenter, DragOverlay } from "@dnd-kit/core";
 import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-  DragOverEvent,
-  DragOverlay,
-  DragStartEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
   SortableContext,
-  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { saveRanking } from "@/app/actions/meetings";
 import { useAction } from "@/hooks/use-action";
+import { useRankedBallot } from "@/hooks/use-ranked-ballot";
+import { useSortableSensors } from "@/hooks/use-sortable-sensors";
 import { Alert } from "@/components/ui/alert";
+import { SaveStatus, useLastSaved } from "@/components/ui/save-status";
 import {
   BookDragOverlay,
   DroppableRankedZone,
-  RANKED_ZONE_ID,
   SortableRankedBookItem,
   SortableUnrankedBookItem,
 } from "./ranked-voting-items";
 import type { Nomination } from "@readers-choice/contract/meetings";
+import { count } from "@readers-choice/core/plural";
 
 interface MeetingRankedVotingProps {
   meetingId: string;
@@ -46,125 +36,20 @@ export function MeetingRankedVoting({
   currentUserIsAdmin,
 }: MeetingRankedVotingProps) {
   const dndId = useId();
-  const [rankedIds, setRankedIds] = useState(initialRanking);
-  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const sensors = useSortableSensors();
+  const { lastSaved, markSaved } = useLastSaved();
   // Local state already reflects the ballot, so no page refresh is needed.
-  const {
-    run: save,
-    pending: isSaving,
-    error,
-  } = useAction(saveRanking, {
-    refresh: false,
-    onSuccess: () => setLastSaved(new Date()),
-  });
-  const [activeId, setActiveId] = useState<string | null>(null);
-
-  const rankedBooks = rankedIds
-    .map((id) => bookOptions.find((bo) => bo.id === id))
-    .filter((bo): bo is Nomination => bo !== undefined);
-
-  const unrankedBooks = bookOptions.filter((bo) => !rankedIds.includes(bo.id));
-  const unrankedIds = unrankedBooks.map((bo) => bo.id);
-
-  const activeBook = activeId
-    ? bookOptions.find((bo) => bo.id === activeId)
-    : null;
-
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+  const save = useAction(saveRanking, { refresh: false, onSuccess: markSaved });
+  const { rankedIds, draggedId, add, remove, dragHandlers } = useRankedBallot(
+    initialRanking,
+    (ranking) => void save.run({ meetingId, ranking })
   );
 
-  function saveRankings(newRankedIds: string[]) {
-    save({ meetingId, ranking: newRankedIds });
-  }
-
-  function handleDragStart(event: DragStartEvent) {
-    setActiveId(event.active.id as string);
-  }
-
-  function handleDragOver(event: DragOverEvent) {
-    const { active, over } = event;
-    if (!over) return;
-
-    const activeIdStr = active.id as string;
-    const overIdStr = over.id as string;
-
-    const isActiveInRanked = rankedIds.includes(activeIdStr);
-    const isOverRankedZone = overIdStr === RANKED_ZONE_ID;
-    const isOverInRanked = rankedIds.includes(overIdStr);
-
-    // Dragging from unranked to ranked zone or onto a ranked item
-    if (!isActiveInRanked && (isOverRankedZone || isOverInRanked)) {
-      setRankedIds((prev) => {
-        if (prev.includes(activeIdStr)) return prev;
-
-        if (isOverInRanked) {
-          // Insert at the position of the item we're over
-          const overIndex = prev.indexOf(overIdStr);
-          const newRanked = [...prev];
-          newRanked.splice(overIndex, 0, activeIdStr);
-          return newRanked;
-        }
-
-        // Add to end of ranked list
-        return [...prev, activeIdStr];
-      });
-    }
-
-    // Dragging from ranked to unranked area
-    if (
-      isActiveInRanked &&
-      !isOverInRanked &&
-      !isOverRankedZone &&
-      unrankedIds.includes(overIdStr)
-    ) {
-      setRankedIds((prev) => prev.filter((id) => id !== activeIdStr));
-    }
-  }
-
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    setActiveId(null);
-
-    if (!over) return;
-
-    const activeIdStr = active.id as string;
-    const overIdStr = over.id as string;
-
-    // Both in ranked - reorder
-    if (rankedIds.includes(activeIdStr) && rankedIds.includes(overIdStr)) {
-      if (activeIdStr !== overIdStr) {
-        const newOrder = arrayMove(
-          rankedIds,
-          rankedIds.indexOf(activeIdStr),
-          rankedIds.indexOf(overIdStr)
-        );
-        setRankedIds(newOrder);
-        saveRankings(newOrder);
-      } else {
-        // Position may have changed during drag over, save current state
-        saveRankings(rankedIds);
-      }
-    } else if (rankedIds.includes(activeIdStr)) {
-      // Was moved during dragOver, save
-      saveRankings(rankedIds);
-    }
-  }
-
-  function handleRemove(bookOptionId: string) {
-    const newRankedIds = rankedIds.filter((id) => id !== bookOptionId);
-    setRankedIds(newRankedIds);
-    saveRankings(newRankedIds);
-  }
-
-  function handleAdd(bookOptionId: string) {
-    const newRankedIds = [...rankedIds, bookOptionId];
-    setRankedIds(newRankedIds);
-    saveRankings(newRankedIds);
-  }
+  const rankedBooks = rankedIds.flatMap(
+    (id) => bookOptions.find((option) => option.id === id) ?? []
+  );
+  const unrankedBooks = bookOptions.filter((bo) => !rankedIds.includes(bo.id));
+  const draggedBook = bookOptions.find((option) => option.id === draggedId);
 
   return (
     <DndContext
@@ -172,9 +57,7 @@ export function MeetingRankedVoting({
       id={dndId}
       sensors={sensors}
       collisionDetection={closestCenter}
-      onDragStart={handleDragStart}
-      onDragOver={handleDragOver}
-      onDragEnd={handleDragEnd}
+      {...dragHandlers}
     >
       <div className="space-y-4">
         {/* Ranked books section */}
@@ -184,33 +67,16 @@ export function MeetingRankedVoting({
               Your Ranking
               {rankedBooks.length > 0 && (
                 <span className="text-dark-500 ml-2 text-xs font-normal">
-                  ({rankedBooks.length}{" "}
-                  {rankedBooks.length === 1 ? "book" : "books"})
+                  ({count(rankedBooks.length, "book")})
                 </span>
               )}
             </h4>
-            {/* Auto-save status */}
-            <div className="text-dark-600 text-xs">
-              {isSaving ? (
-                <span className="flex items-center gap-1">
-                  <span className="bg-sage-500 inline-block h-1.5 w-1.5 animate-pulse rounded-full"></span>
-                  Saving...
-                </span>
-              ) : lastSaved ? (
-                <span className="text-rust-700">
-                  Saved{" "}
-                  {lastSaved.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
-              ) : null}
-            </div>
+            <SaveStatus saving={save.pending} lastSaved={lastSaved} />
           </div>
 
-          {error && (
+          {save.error && (
             <Alert variant="destructive" className="mb-3 p-2 text-xs">
-              {error}
+              {save.error}
             </Alert>
           )}
 
@@ -237,7 +103,7 @@ export function MeetingRankedVoting({
                       key={bookOption.id}
                       bookOption={bookOption}
                       rank={index + 1}
-                      onRemove={handleRemove}
+                      onRemove={remove}
                       currentUserIsAdmin={currentUserIsAdmin}
                     />
                   ))}
@@ -253,15 +119,14 @@ export function MeetingRankedVoting({
             <h4 className="font-inria text-dark-900 mb-3 text-sm font-semibold">
               Not Ranked
               <span className="text-dark-500 ml-2 text-xs font-normal">
-                ({unrankedBooks.length}{" "}
-                {unrankedBooks.length === 1 ? "book" : "books"})
+                ({count(unrankedBooks.length, "book")})
               </span>
             </h4>
             <p className="text-dark-500 mb-2 text-xs">
               These books will receive 0 points from your ballot.
             </p>
             <SortableContext
-              items={unrankedIds}
+              items={unrankedBooks.map((option) => option.id)}
               strategy={verticalListSortingStrategy}
             >
               <div className="space-y-2">
@@ -269,7 +134,7 @@ export function MeetingRankedVoting({
                   <SortableUnrankedBookItem
                     key={bookOption.id}
                     bookOption={bookOption}
-                    onAdd={handleAdd}
+                    onAdd={add}
                     currentUserIsAdmin={currentUserIsAdmin}
                   />
                 ))}
@@ -281,7 +146,7 @@ export function MeetingRankedVoting({
 
       {/* Drag overlay for better visual feedback */}
       <DragOverlay>
-        {activeBook ? <BookDragOverlay bookOption={activeBook} /> : null}
+        {draggedBook && <BookDragOverlay bookOption={draggedBook} />}
       </DragOverlay>
     </DndContext>
   );

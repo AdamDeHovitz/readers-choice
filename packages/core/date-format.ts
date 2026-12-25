@@ -19,6 +19,8 @@ export const DATE_FORMATS = {
     hour: "numeric",
     minute: "2-digit",
   },
+  /** "Wednesday, December 2, 2026" */
+  fullDate: { weekday: "long", month: "long", day: "numeric", year: "numeric" },
   /** "December 2, 2026" */
   date: { month: "long", day: "numeric", year: "numeric" },
   /** "December 2026" */

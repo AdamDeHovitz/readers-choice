@@ -12,6 +12,7 @@ import {
   pickUpcomingMeeting,
   UP_NEXT_ACTIONS,
 } from "@readers-choice/core/meeting-schedule";
+import { count } from "@readers-choice/core/plural";
 import { themesWaiting } from "@readers-choice/core/theme-deck";
 import { defaultYearReviewYear } from "@readers-choice/core/year-review/season";
 import { useOperationQuery } from "@/api/queries";
@@ -42,7 +43,6 @@ export default function ClubHome() {
         now
       )
     : null;
-  const count = data?.meetings.length ?? 0;
 
   return (
     <>
@@ -96,7 +96,7 @@ export default function ClubHome() {
                 href={{ pathname: "/clubs/[id]/schedule", params: { id } }}
                 icon="calendar-outline"
                 label="Schedule"
-                detail={`${count} ${count === 1 ? "meeting" : "meetings"}`}
+                detail={count(data.meetings.length, "meeting")}
               />
               <LinkRow
                 href={{ pathname: "/clubs/[id]/themes", params: { id } }}
@@ -135,8 +135,7 @@ function peopleDetail(data: ClubMembers | undefined): string {
   if (!data) return "See who's in the club";
   const asking = data.admin?.requests.length ?? 0;
   if (asking > 0) return `${asking} asking to join`;
-  const count = data.members.length;
-  return `${count} ${count === 1 ? "member" : "members"}`;
+  return count(data.members.length, "member");
 }
 
 const styles = StyleSheet.create({

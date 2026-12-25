@@ -1,7 +1,9 @@
 import { expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 
-const { state } = vi.hoisted(() => ({ state: { db: null as unknown } }));
+const { state } = vi.hoisted((): { state: { db: unknown } } => ({
+  state: { db: null },
+}));
 vi.mock("@/server/db", () => ({ createAdminClient: () => state.db }));
 
 import { POST } from "./route";

@@ -1,28 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import { TrophyIcon, UsersIcon } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { BookCover } from "@/components/books/book-cover";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getBookReaders } from "@/app/actions/rankings";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAction } from "@/hooks/use-action";
 import { Section } from "@/components/ui/page-header";
 import {
   clubScore,
   explainClubRanking,
 } from "@readers-choice/core/club-ranking";
+import type { ActionResult } from "@readers-choice/contract/result";
 import type {
   BookReader,
   ClubRanking,
   ClubRankingBook,
 } from "@readers-choice/contract/rankings";
+import { BookReadersDialog } from "./book-readers-dialog";
 
 interface GlobalRankingsListProps {
   bookClubId: string;
@@ -36,30 +31,21 @@ export function GlobalRankingsList({
   const [selectedBook, setSelectedBook] = useState<ClubRankingBook | null>(
     null
   );
-  const [individualRankings, setIndividualRankings] = useState<BookReader[]>(
-    []
-  );
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  // By book id, so a slow answer or failure never shows under another book.
+  const [answers, setAnswers] = useState<
+    Partial<Record<string, ActionResult<{ readers: BookReader[] }>>>
+  >({});
+  const { run: load } = useAction(getBookReaders, { refresh: false });
 
-  async function handleBookClick(book: ClubRankingBook) {
+  async function showReaders(book: ClubRankingBook) {
+    const { bookId } = book;
     setSelectedBook(book);
-    setIsDialogOpen(true);
-    setIsLoading(true);
-
-    try {
-      const result = await getBookReaders({
-        bookClubId,
-        bookId: book.bookId,
-        year: ranking.year,
-      });
-      setIndividualRankings(result.success ? result.data.readers : []);
-    } catch (error) {
-      console.error("Error fetching individual rankings:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    setAnswers((all) => ({ ...all, [bookId]: undefined }));
+    const answer = await load({ bookClubId, bookId, year: ranking.year });
+    setAnswers((all) => ({ ...all, [bookId]: answer }));
   }
+
+  const answer = selectedBook && answers[selectedBook.bookId];
 
   const { placed, tooFewReaders, members, minReaders } = ranking;
 
@@ -79,7 +65,7 @@ export function GlobalRankingsList({
               book={book}
               place={index + 1}
               members={members}
-              onClick={() => handleBookClick(book)}
+              onClick={() => void showReaders(book)}
             />
           ))}
         </div>
@@ -96,7 +82,7 @@ export function GlobalRankingsList({
                 key={book.bookId}
                 book={book}
                 members={members}
-                onClick={() => handleBookClick(book)}
+                onClick={() => void showReaders(book)}
               />
             ))}
           </div>
@@ -113,76 +99,12 @@ export function GlobalRankingsList({
         </p>
       </div>
 
-      {/* Individual Rankings Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="font-inria text-dark-900">
-              Individual Rankings
-            </DialogTitle>
-            {selectedBook && (
-              <div className="border-border mt-3 flex gap-3 border-b pb-3">
-                {selectedBook.coverUrl && (
-                  <Image
-                    src={selectedBook.coverUrl}
-                    alt={selectedBook.title}
-                    width={60}
-                    height={90}
-                    className="rounded object-cover shadow-sm"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-dark-900 text-base font-semibold">
-                    {selectedBook.title}
-                  </h3>
-                  <p className="text-dark-600 text-sm">{selectedBook.author}</p>
-                </div>
-              </div>
-            )}
-          </DialogHeader>
-
-          <div className="mt-4">
-            {isLoading ? (
-              <div className="text-dark-500 py-8 text-center">
-                Loading rankings...
-              </div>
-            ) : individualRankings.length === 0 ? (
-              <div className="text-dark-500 py-8 text-center">
-                No members have ranked this book yet.
-              </div>
-            ) : (
-              <div className="max-h-96 space-y-3 overflow-y-auto">
-                {individualRankings.map((reader) => (
-                  <div
-                    key={reader.userId}
-                    className="bg-cream-100 border-border flex items-center gap-3 rounded-lg border p-3"
-                  >
-                    <Avatar className="h-10 w-10">
-                      <AvatarImage src={reader.avatarUrl || undefined} />
-                      <AvatarFallback className="bg-sage-200 text-dark-900 font-medium">
-                        {reader.name.charAt(0).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-dark-900 truncate font-medium">
-                        {reader.name}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-dark-500 text-sm">Ranked:</span>
-                      <span className="font-inria text-dark-900 text-lg font-bold">
-                        #{reader.rank}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <BookReadersDialog
+        book={selectedBook}
+        readers={answer?.success ? answer.data.readers : null}
+        error={answer?.success === false ? answer.error : null}
+        onClose={() => setSelectedBook(null)}
+      />
     </div>
   );
 }

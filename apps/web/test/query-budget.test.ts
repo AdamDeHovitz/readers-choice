@@ -172,11 +172,14 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
   },
 };
 
-const mocks = vi.hoisted(() => ({
-  viewer: null as unknown,
-  forget: [] as (() => void)[],
-  remember: true,
-}));
+interface Mocks {
+  viewer: unknown;
+  forget: (() => void)[];
+  remember: boolean;
+}
+const mocks = vi.hoisted(
+  (): Mocks => ({ viewer: null, forget: [], remember: true })
+);
 
 vi.mock("@/auth", () => ({ auth: vi.fn(), signIn: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));

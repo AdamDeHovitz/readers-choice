@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The checks to pass before committing, all at once: lint, format, types, tests.
+# The checks to pass before committing, all at once: lint, format, types,
+# unused code, tests.
 # Prints one line per check, plus the end of the log of any that fail, so an
 # agent doesn't fill its context with passing output.
 #   npm run check                 everything
@@ -9,13 +10,14 @@ cd "$(dirname "$0")/.." || exit 2
 
 lines="${CHECK_LINES:-40}"
 names=("$@")
-[[ $# -gt 0 ]] || names=(lint format typecheck test)
+[[ $# -gt 0 ]] || names=(lint format typecheck knip test)
 
 command_for() {
   case "$1" in
     lint) echo lint ;;
     format) echo format:check ;;
     typecheck) echo typecheck ;;
+    knip) echo knip ;;
     test) echo test:run ;;
     *) return 1 ;;
   esac
@@ -23,7 +25,7 @@ command_for() {
 
 for name in "${names[@]}"; do
   if ! command_for "$name" >/dev/null; then
-    echo "Unknown check '$name'. Choose from: lint format typecheck test" >&2
+    echo "Unknown check '$name'. Choose from: lint format typecheck knip test" >&2
     exit 2
   fi
 done

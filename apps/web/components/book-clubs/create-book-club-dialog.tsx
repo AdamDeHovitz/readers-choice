@@ -35,7 +35,7 @@ export function CreateBookClubDialog() {
   });
 
   function handleSubmit(formData: FormData) {
-    create({
+    void create({
       name: String(formData.get("name") ?? ""),
       description: String(formData.get("description") ?? ""),
     });

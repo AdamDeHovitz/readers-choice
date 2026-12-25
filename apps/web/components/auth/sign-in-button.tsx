@@ -3,15 +3,13 @@
 import { signIn } from "next-auth/react";
 
 interface SignInButtonProps {
-  callbackUrl?: string;
+  redirectTo: string;
 }
 
-export function SignInButton({
-  callbackUrl = "/dashboard",
-}: SignInButtonProps) {
+export function SignInButton({ redirectTo }: SignInButtonProps) {
   return (
     <button
-      onClick={() => signIn("google", { callbackUrl })}
+      onClick={() => signIn("google", { redirectTo })}
       className="border-dark-900/20 text-foreground hover:bg-muted bg-card flex h-12 w-full items-center justify-center gap-3 rounded-xl border px-6 font-bold transition-colors"
     >
       <svg className="h-5 w-5" viewBox="0 0 24 24">

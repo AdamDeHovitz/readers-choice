@@ -24,11 +24,10 @@ test("the demo refuses changes", async ({ page }) => {
   await openDemo(page);
   await page.getByRole("link", { name: "Vote for a book" }).click();
 
-  const dialog = page.waitForEvent("dialog");
   await page.getByRole("button", { name: "Vote", exact: true }).first().click();
-  const message = await dialog;
-  expect(message.message()).toContain("This is a demo");
-  await message.dismiss();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "This is a demo" })
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Vote", exact: true }).first()
   ).toHaveAttribute("aria-pressed", "false");

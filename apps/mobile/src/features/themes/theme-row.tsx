@@ -125,13 +125,7 @@ export function ThemeRow({
               ]}
             >
               <Icon
-                name={
-                  vote === "not_interested"
-                    ? "close"
-                    : selected
-                      ? "heart"
-                      : "heart-outline"
-                }
+                name={voteIcon(vote, selected)}
                 size={18}
                 color={selected ? colors.primaryForeground : colors.foreground}
               />
@@ -146,6 +140,11 @@ export function ThemeRow({
       </View>
     </View>
   );
+}
+
+function voteIcon(vote: ThemeVote, selected: boolean) {
+  if (vote === "not_interested") return "close";
+  return selected ? "heart" : "heart-outline";
 }
 
 const styles = StyleSheet.create({

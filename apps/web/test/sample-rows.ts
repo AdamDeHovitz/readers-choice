@@ -1,7 +1,7 @@
 import type { SampleTables } from "./counting-db";
 
 /** Real-looking ids: contracts reject anything that isn't a row id. */
-export const sampleId = (kind: number, n = 1) =>
+const sampleId = (kind: number, n = 1) =>
   `${String(kind).repeat(8)}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 export const ME = sampleId(1);

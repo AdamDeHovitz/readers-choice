@@ -27,11 +27,9 @@ export function JoinClub({
   club: BrowsableClub;
   onOpen: () => void;
 }) {
-  const [message, setMessage] = useState("");
   const join = useOperationMutation(joinClub);
   const cancel = useOperationMutation(cancelJoinRequest);
   const error = join.error ?? cancel.error;
-  const asks = club.joinPolicy === "request";
 
   return (
     <View style={styles.page}>
@@ -52,54 +50,79 @@ export function JoinClub({
       {club.description && <Text>{club.description}</Text>}
       {error && <Alert message={error.message} />}
 
-      {club.isMember ? (
-        <Button title="Open club" onPress={onOpen} />
-      ) : club.hasPendingRequest ? (
-        <>
-          <Text muted>
-            Request sent. An admin will review it, and the club shows up in My
-            clubs once you&apos;re in.
-          </Text>
-          <Button
-            title="Cancel request"
-            variant="secondary"
-            pending={cancel.isPending}
-            onPress={() => {
-              join.reset();
-              cancel.mutate({ bookClubId: club.id });
-            }}
-          />
-        </>
-      ) : club.canRequestAgainAt ? (
-        <Text muted>
-          You can&apos;t ask to join right now. You can ask again on{" "}
-          {formatDate(club.canRequestAgainAt, "date")}, or join any time with an
-          invite link from a member.
-        </Text>
-      ) : (
-        <>
-          {asks && (
-            <TextField
-              label="Note to the admins"
-              hint="(optional)"
-              placeholder="Who you are, or how you know the club"
-              value={message}
-              onChangeText={setMessage}
-              maxLength={JOIN_REQUEST_MESSAGE_MAX}
-              multiline
-            />
-          )}
-          <Button
-            title={asks ? "Ask to join" : "Join club"}
-            pending={join.isPending}
-            onPress={() => {
-              cancel.reset();
-              join.mutate({ bookClubId: club.id, message });
-            }}
-          />
-        </>
-      )}
+      <NextStep club={club} join={join} cancel={cancel} onOpen={onOpen} />
     </View>
+  );
+}
+
+function NextStep({
+  club,
+  join,
+  cancel,
+  onOpen,
+}: {
+  club: BrowsableClub;
+  join: ReturnType<typeof useOperationMutation<typeof joinClub>>;
+  cancel: ReturnType<typeof useOperationMutation<typeof cancelJoinRequest>>;
+  onOpen: () => void;
+}) {
+  const [message, setMessage] = useState("");
+
+  if (club.isMember) return <Button title="Open club" onPress={onOpen} />;
+
+  if (club.hasPendingRequest) {
+    return (
+      <>
+        <Text muted>
+          Request sent. An admin will review it, and the club shows up in My
+          clubs once you&apos;re in.
+        </Text>
+        <Button
+          title="Cancel request"
+          variant="secondary"
+          pending={cancel.isPending}
+          onPress={() => {
+            join.reset();
+            cancel.mutate({ bookClubId: club.id });
+          }}
+        />
+      </>
+    );
+  }
+
+  if (club.canRequestAgainAt) {
+    return (
+      <Text muted>
+        You can&apos;t ask to join right now. You can ask again on{" "}
+        {formatDate(club.canRequestAgainAt, "date")}, or join any time with an
+        invite link from a member.
+      </Text>
+    );
+  }
+
+  const asks = club.joinPolicy === "request";
+  return (
+    <>
+      {asks && (
+        <TextField
+          label="Note to the admins"
+          hint="(optional)"
+          placeholder="Who you are, or how you know the club"
+          value={message}
+          onChangeText={setMessage}
+          maxLength={JOIN_REQUEST_MESSAGE_MAX}
+          multiline
+        />
+      )}
+      <Button
+        title={asks ? "Ask to join" : "Join club"}
+        pending={join.isPending}
+        onPress={() => {
+          cancel.reset();
+          join.mutate({ bookClubId: club.id, message });
+        }}
+      />
+    </>
   );
 }
 

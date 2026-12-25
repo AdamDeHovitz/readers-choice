@@ -28,7 +28,7 @@ export function JoinPolicySetting({
 
   function choose(policy: JoinPolicy) {
     if (policy === joinPolicy || pending) return;
-    run({ bookClubId, policy });
+    void run({ bookClubId, policy });
   }
 
   return (

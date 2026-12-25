@@ -19,7 +19,7 @@ import { derivedKey, hashToken, newOpaqueToken } from "./tokens";
  */
 
 const ACCESS_TOKEN_SECONDS = 15 * 60;
-export const IDLE_DAYS = 90;
+const IDLE_DAYS = 90;
 const REUSE_GRACE_SECONDS = 60;
 const ISSUER = "readers-choice";
 const AUDIENCE = "readers-choice-mobile";

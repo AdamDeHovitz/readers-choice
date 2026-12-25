@@ -48,7 +48,7 @@ export function JoinClubPanel({
               disabled={cancel.pending}
               onClick={() => {
                 join.reset();
-                cancel.run({ bookClubId });
+                void cancel.run({ bookClubId });
               }}
             >
               {cancel.pending ? "Cancelling..." : "Cancel request"}
@@ -102,7 +102,7 @@ export function JoinClubPanel({
       onSubmit={(event) => {
         event.preventDefault();
         cancel.reset();
-        join.run({ bookClubId, message });
+        void join.run({ bookClubId, message });
       }}
     >
       <div className="space-y-1">

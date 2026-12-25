@@ -42,12 +42,7 @@ const OPEN_LIBRARY_WORK_ID = /^OL\d+W$/;
  * description).
  */
 export async function saveBook(db: Db, picked: PickedBook): Promise<string> {
-  if (
-    picked?.externalSource !== "open_library" ||
-    typeof picked.externalId !== "string" ||
-    !OPEN_LIBRARY_WORK_ID.test(picked.externalId) ||
-    typeof picked.title !== "string"
-  ) {
+  if (!OPEN_LIBRARY_WORK_ID.test(picked.externalId)) {
     throw new UserError("Invalid book");
   }
 

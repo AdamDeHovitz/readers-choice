@@ -18,71 +18,44 @@ import {
 } from "@readers-choice/core/datetime-input";
 import { useAction } from "@/hooks/use-action";
 import type { FoundBook } from "@readers-choice/contract/schemas";
-import {
-  EditMeetingDetailsStep,
-  type EditMeetingFormValues,
-} from "./edit-meeting-details-step";
+import type { Meeting } from "@readers-choice/contract/meetings";
+import { EditMeetingDetailsStep } from "./edit-meeting-details-step";
+import type { MeetingFormValues } from "./meeting-fields";
 import { EditMeetingBookStep } from "./edit-meeting-book-step";
 
-interface CurrentBook {
-  id: string;
-  title: string;
-  author: string;
+/** The meeting's book as a picker shows it, before another is chosen. */
+function toFoundBook(book: Meeting["selectedBook"]): FoundBook | null {
+  return (
+    book && {
+      title: book.title,
+      author: book.author,
+      coverUrl: null,
+      publishedYear: null,
+      // Not a real work id: it only marks the book as unchanged.
+      externalId: book.id,
+      externalSource: "open_library",
+    }
+  );
 }
 
-interface EditMeetingDialogProps {
-  meetingId: string;
-  bookClubId: string;
-  currentDate: string;
-  currentNominationDeadline?: string | null;
-  currentVotingDeadline?: string | null;
-  currentTheme: string | null;
-  currentDetails?: string | null;
-  currentBook: CurrentBook | null;
+function toFormValues(meeting: Meeting): MeetingFormValues {
+  const { meetingDate, nominationDeadline, votingDeadline } = meeting;
+  return {
+    meetingDate: toDateTimeInput(meetingDate),
+    nominationDeadline: nominationDeadline
+      ? toDateTimeInput(nominationDeadline)
+      : "",
+    votingDeadline: votingDeadline ? toDateTimeInput(votingDeadline) : "",
+    themeName: meeting.theme?.name ?? "",
+    details: meeting.details ?? "",
+  };
 }
 
-function toFoundBook(book: CurrentBook | null): FoundBook | null {
-  return book
-    ? {
-        title: book.title,
-        author: book.author,
-        coverUrl: null,
-        publishedYear: null,
-        // Not a real work id: it only marks the book as unchanged.
-        externalId: book.id,
-        externalSource: "open_library" as const,
-      }
-    : null;
-}
-
-export function EditMeetingDialog({
-  meetingId,
-  bookClubId,
-  currentDate,
-  currentNominationDeadline,
-  currentVotingDeadline,
-  currentTheme,
-  currentDetails,
-  currentBook,
-}: EditMeetingDialogProps) {
+export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
+  const currentBook = meeting.selectedBook;
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"details" | "book">("details");
-
-  function getInitialValues(): EditMeetingFormValues {
-    return {
-      meetingDate: toDateTimeInput(currentDate),
-      nominationDeadline: currentNominationDeadline
-        ? toDateTimeInput(currentNominationDeadline)
-        : "",
-      votingDeadline: currentVotingDeadline
-        ? toDateTimeInput(currentVotingDeadline)
-        : "",
-      themeName: currentTheme || "",
-      details: currentDetails || "",
-    };
-  }
-
-  const [values, setValues] = useState<EditMeetingFormValues>(getInitialValues);
+  const [values, setValues] = useState(() => toFormValues(meeting));
   const [selectedBook, setSelectedBook] = useState<FoundBook | null>(() =>
     toFoundBook(currentBook)
   );
@@ -95,44 +68,29 @@ export function EditMeetingDialog({
   });
   const { pending: isSubmitting, error } = update;
 
-  const {
-    meetingDate,
-    nominationDeadline,
-    votingDeadline,
-    themeName,
-    details,
-  } = values;
-
-  function handleValueChange(
-    field: keyof EditMeetingFormValues,
-    value: string
-  ) {
-    setValues((prev) => ({ ...prev, [field]: value }));
-  }
-
   function resetDialog() {
     setStep("details");
-    setValues(getInitialValues());
+    setValues(toFormValues(meeting));
     setSelectedBook(toFoundBook(currentBook));
     setChangeBook(false);
     update.reset();
   }
 
   function handleSubmit() {
-    if (!meetingDate) return;
+    if (!values.meetingDate) return;
 
     const newBook =
       changeBook && selectedBook && selectedBook.externalId !== currentBook?.id
         ? selectedBook
         : null;
 
-    update.run({
-      meetingId,
-      meetingDate: fromDateTimeInput(meetingDate) ?? "",
-      nominationDeadline: fromDateTimeInput(nominationDeadline),
-      votingDeadline: fromDateTimeInput(votingDeadline),
-      themeName,
-      details,
+    void update.run({
+      meetingId: meeting.id,
+      meetingDate: fromDateTimeInput(values.meetingDate) ?? "",
+      nominationDeadline: fromDateTimeInput(values.nominationDeadline),
+      votingDeadline: fromDateTimeInput(values.votingDeadline),
+      themeName: values.themeName,
+      details: values.details,
       newBook,
     });
   }
@@ -161,9 +119,11 @@ export function EditMeetingDialog({
 
         {step === "details" && (
           <EditMeetingDetailsStep
-            bookClubId={bookClubId}
+            bookClubId={meeting.club.id}
             values={values}
-            onValueChange={handleValueChange}
+            onValueChange={(field, value) =>
+              setValues((prev) => ({ ...prev, [field]: value }))
+            }
             currentBook={currentBook}
             changeBook={changeBook}
             onChangeBookToggle={setChangeBook}
@@ -177,8 +137,8 @@ export function EditMeetingDialog({
 
         {step === "book" && (
           <EditMeetingBookStep
-            meetingDate={meetingDate}
-            themeName={themeName}
+            meetingDate={values.meetingDate}
+            themeName={values.themeName}
             selectedBook={selectedBook}
             onSelectBook={setSelectedBook}
             error={error}

@@ -45,7 +45,7 @@ describe("check.sh", () => {
     stub("npm", 'echo "noise from $*"');
     expect(run("check.sh", [])).toEqual({
       status: 0,
-      out: "ok    lint\nok    format\nok    typecheck\nok    test\n",
+      out: "ok    lint\nok    format\nok    typecheck\nok    knip\nok    test\n",
       err: "",
     });
   });

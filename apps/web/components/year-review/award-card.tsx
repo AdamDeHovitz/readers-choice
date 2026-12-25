@@ -14,6 +14,11 @@ import { cn } from "@/lib/utils";
 import { AwardControls } from "./award-controls";
 
 const PLACE = ["1st", "2nd", "3rd"];
+const MEDAL = [
+  "bg-rust-600 text-cream-50 size-10 text-lg",
+  "bg-sage-200 text-sage-800 size-8 text-sm",
+  "bg-cream-200 text-dark-600 size-8 text-sm",
+];
 
 /** One award: its podium or winners, and how it's worked out. */
 export function AwardCard({
@@ -29,10 +34,6 @@ export function AwardCard({
 }) {
   const { outcome } = award;
   const muted = award.hidden || outcome.status !== "ready";
-  const isBook = award.kind === "book";
-  // A passing mention: just the next place, all of it if tied.
-  const secondPlace =
-    outcome.status === "ready" ? nextPlace(outcome.runnersUp) : [];
 
   return (
     <Card className="gap-4 px-5">
@@ -67,30 +68,7 @@ export function AwardCard({
           </p>
         )}
 
-        {outcome.status !== "ready" ? (
-          <p className="text-muted-foreground text-sm">{outcome.reason}</p>
-        ) : award.display === "podium" ? (
-          <Podium
-            entries={[...outcome.winners, ...outcome.runnersUp]}
-            isBook={isBook}
-          />
-        ) : (
-          <>
-            <ul className="space-y-4">
-              {outcome.winners.map((entry, i) => (
-                <Featured key={i} entry={entry} isBook={isBook} />
-              ))}
-            </ul>
-            {secondPlace.length > 0 && (
-              <p className="text-muted-foreground text-sm">
-                <span className="text-foreground font-bold">Runners-up: </span>
-                {secondPlace
-                  .map((entry) => `${entry.name} (${entry.stat})`)
-                  .join(" · ")}
-              </p>
-            )}
-          </>
-        )}
+        <Outcome award={award} />
 
         <details className="group text-dark-500 text-xs">
           <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-bold select-none [&::-webkit-details-marker]:hidden">
@@ -104,6 +82,42 @@ export function AwardCard({
         </details>
       </div>
     </Card>
+  );
+}
+
+/** Who won, or why nobody has yet. */
+function Outcome({ award }: { award: YearReviewAward }) {
+  const { outcome } = award;
+  const isBook = award.kind === "book";
+  if (outcome.status !== "ready") {
+    return <p className="text-muted-foreground text-sm">{outcome.reason}</p>;
+  }
+  if (award.display === "podium") {
+    return (
+      <Podium
+        entries={[...outcome.winners, ...outcome.runnersUp]}
+        isBook={isBook}
+      />
+    );
+  }
+  // A passing mention: just the next place, all of it if tied.
+  const secondPlace = nextPlace(outcome.runnersUp);
+  return (
+    <>
+      <ul className="space-y-4">
+        {outcome.winners.map((entry, i) => (
+          <Featured key={i} entry={entry} isBook={isBook} />
+        ))}
+      </ul>
+      {secondPlace.length > 0 && (
+        <p className="text-muted-foreground text-sm">
+          <span className="text-foreground font-bold">Runners-up: </span>
+          {secondPlace
+            .map((entry) => `${entry.name} (${entry.stat})`)
+            .join(" · ")}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -151,11 +165,7 @@ function Podium({
             <span
               className={cn(
                 "font-display flex shrink-0 items-center justify-center rounded-full",
-                first
-                  ? "bg-rust-600 text-cream-50 size-10 text-lg"
-                  : entry.place === 2
-                    ? "bg-sage-200 text-sage-800 size-8 text-sm"
-                    : "bg-cream-200 text-dark-600 size-8 text-sm"
+                MEDAL[entry.place - 1]
               )}
             >
               <span className="sr-only">{PLACE[entry.place - 1]} place: </span>

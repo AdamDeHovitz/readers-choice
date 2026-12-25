@@ -9,7 +9,6 @@ import { useAction } from "@/hooks/use-action";
 interface VotingMethodToggleProps {
   meetingId: string;
   currentMethod: "approval" | "ranked" | null;
-  disabled?: boolean;
 }
 
 /**
@@ -20,7 +19,6 @@ interface VotingMethodToggleProps {
 export function VotingMethodToggle({
   meetingId,
   currentMethod,
-  disabled = false,
 }: VotingMethodToggleProps) {
   const [isRanked, setIsRanked] = useState(currentMethod === "ranked");
   // Refreshing swaps in the ballot UI for the new method.
@@ -44,11 +42,11 @@ export function VotingMethodToggle({
               method: checked ? "ranked" : "approval",
             })
           }
-          disabled={disabled || isSwitching}
+          disabled={isSwitching}
         />
         <Label
           htmlFor="voting-method"
-          className={`cursor-pointer text-sm ${disabled ? "text-dark-500" : "text-dark-700"}`}
+          className="text-dark-700 cursor-pointer text-sm"
         >
           {isSwitching ? "Switching…" : "Ranked Choice"}
         </Label>
@@ -58,9 +56,6 @@ export function VotingMethodToggle({
         <p role="alert" className="text-destructive mt-1 text-xs">
           {error}
         </p>
-      )}
-      {disabled && (
-        <p className="text-dark-500 mt-1 text-xs">Voting has closed</p>
       )}
     </div>
   );

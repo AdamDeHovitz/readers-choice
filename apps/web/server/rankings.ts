@@ -57,7 +57,7 @@ export async function getBookClubYears(
 }
 
 /** The ids of books the club picked in a (UTC) year. */
-export async function getYearBookIds(
+async function getYearBookIds(
   db: Db,
   bookClubId: string,
   year: number

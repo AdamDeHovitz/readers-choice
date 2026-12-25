@@ -1,8 +1,6 @@
-import type {
-  EliminationReason,
-  TallyRules,
-  TiebreakReason,
-} from "./voting-algorithm";
+import { count } from "./plural";
+import type { TiebreakReason } from "./tie-break";
+import type { EliminationReason, TallyRules } from "./voting-algorithm";
 
 /** Wording for a meeting's vote count, the same in both apps. */
 
@@ -38,6 +36,6 @@ export function tallySteps(rules: TallyRules): string[] {
 }
 
 /** "1 vote", "3 votes". */
-export function voteCountLabel(count: number): string {
-  return `${count} ${count === 1 ? "vote" : "votes"}`;
+export function voteCountLabel(votes: number): string {
+  return count(votes, "vote");
 }

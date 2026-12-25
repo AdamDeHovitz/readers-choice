@@ -30,7 +30,7 @@ export function EditableNominationNote({
   });
 
   function handleSave() {
-    save({ bookOptionId, note: draft });
+    void save({ bookOptionId, note: draft });
   }
 
   if (!isEditing) {

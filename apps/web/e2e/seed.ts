@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 
 /** Mirrors supabase/seed.sql. Every seeded user's password is "password123". */
-export const SEED_PASSWORD = "password123";
+const SEED_PASSWORD = "password123";
 
 /** CRON_SECRET in scripts/dev-local.sh, for the demo club refresh. */
 export const LOCAL_CRON_SECRET = "local-dev-cron-secret";

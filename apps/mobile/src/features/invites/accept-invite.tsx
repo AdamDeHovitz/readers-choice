@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
-import { getInvite, joinViaInvite } from "@readers-choice/contract/invites";
+import type { getInvite } from "@readers-choice/contract/invites";
+import { joinViaInvite } from "@readers-choice/contract/invites";
 import type { OutputOf } from "@readers-choice/contract/operation";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";

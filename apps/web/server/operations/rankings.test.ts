@@ -185,7 +185,7 @@ describe("saveMyRanking", () => {
         ["club", CLUB, "yearReview", "2026"],
       ],
     });
-    expect(calls[2]![0]).toContain(
+    expect(calls[2][0]).toContain(
       `"p_ranked":[{"book_id":"${B}","rank":1}],"p_unread":["${A}"]`
     );
   });

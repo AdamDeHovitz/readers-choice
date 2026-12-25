@@ -64,12 +64,10 @@ export function AvailabilityButton({
     configured && "format" in summary
       ? FORMAT_ICON[summary.format]
       : LibraryIcon;
-  const tone =
-    !configured || !("format" in summary)
-      ? "border-dark-900/15 bg-card text-dark-700 hover:bg-cream-50"
-      : summary.kind === "available"
-        ? "border-sage-700/50 bg-sage-200 text-dark-900 hover:bg-sage-300"
-        : "border-sage-600/40 bg-cream-50 text-dark-900 hover:bg-cream-200";
+  const foundTone =
+    summary.kind === "available"
+      ? "border-sage-700/50 bg-sage-200 text-dark-900 hover:bg-sage-300"
+      : "border-sage-600/40 bg-cream-50 text-dark-900 hover:bg-cream-200";
 
   return (
     <Dialog>
@@ -77,7 +75,9 @@ export function AvailabilityButton({
         className={cn(
           "font-inria flex w-full max-w-sm items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
           "focus-visible:outline-rust-600 focus-visible:outline-2 focus-visible:outline-offset-2",
-          tone
+          configured && "format" in summary
+            ? foundTone
+            : "border-dark-900/15 bg-card text-dark-700 hover:bg-cream-50"
         )}
         aria-label={`Library availability for ${title}`}
       >
@@ -192,6 +192,10 @@ function LibraryResult({ result }: { result: LibraryAvailability }) {
   );
 }
 
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function FormatRow({
   format,
   href,
@@ -219,11 +223,7 @@ function FormatRow({
           available ? "bg-sage-200 text-dark-900" : "bg-cream-200 text-dark-700"
         )}
       >
-        {available
-          ? "Available now"
-          : status === "waitlist"
-            ? "Waitlist"
-            : status}
+        {available ? "Available now" : capitalize(status)}
       </span>
       <ArrowUpRightIcon className="text-dark-500 size-4" aria-hidden />
     </a>

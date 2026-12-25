@@ -1,0 +1,113 @@
+import type { ReactNode } from "react";
+import { DateTimeField } from "@/components/ui/date-time-field";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ThemeCombobox } from "@/components/themes/theme-combobox";
+import { END_OF_DAY } from "@readers-choice/core/datetime-input";
+
+/** Dates are date-time input values, in the reader's time zone. */
+export interface MeetingFormValues {
+  meetingDate: string;
+  nominationDeadline: string;
+  votingDeadline: string;
+  themeName: string;
+  details: string;
+}
+
+interface MeetingFieldsProps {
+  bookClubId: string;
+  /** Tells apart the fields of two forms on one page. */
+  idPrefix: string;
+  values: MeetingFormValues;
+  onValueChange: (field: keyof MeetingFormValues, value: string) => void;
+  /** The time a newly picked meeting date starts with. */
+  defaultTime: string;
+  disabled: boolean;
+}
+
+/** An upcoming meeting's fields, the same when scheduling and editing it. */
+export function MeetingFields({
+  bookClubId,
+  idPrefix,
+  values,
+  onValueChange,
+  defaultTime,
+  disabled,
+}: MeetingFieldsProps) {
+  const field = (name: keyof MeetingFormValues) => ({
+    id: `${idPrefix}-${name}`,
+    value: values[name],
+    onChange: (value: string) => onValueChange(name, value),
+    disabled,
+  });
+  const details = field("details");
+
+  return (
+    <>
+      <Field id={field("meetingDate").id} label="Meeting Date & Time">
+        <DateTimeField {...field("meetingDate")} defaultTime={defaultTime} />
+      </Field>
+      <Field
+        id={field("themeName").id}
+        label="Theme (Optional)"
+        hint="Popular unused themes shown first"
+      >
+        <ThemeCombobox bookClubId={bookClubId} {...field("themeName")} />
+      </Field>
+      <Field
+        id={details.id}
+        label="Details & Nomination Guidance (Optional)"
+        hint="Shown at the top of the meeting page. Use it to tell members what to include in their nomination notes, or for reading instructions."
+      >
+        <Textarea
+          {...details}
+          onChange={(e) => details.onChange(e.target.value)}
+          placeholder="e.g., When you nominate, add a note saying what your personal obsession is and how the book connects to it."
+          rows={3}
+        />
+      </Field>
+      <Field
+        id={field("nominationDeadline").id}
+        label="Nomination Deadline (Optional)"
+        hint="When should nominations close? After this, members can only vote."
+      >
+        <DateTimeField
+          {...field("nominationDeadline")}
+          defaultTime={END_OF_DAY}
+          clearable
+        />
+      </Field>
+      <Field
+        id={field("votingDeadline").id}
+        label="Voting Deadline (Optional)"
+        hint="When should voting close? Usually set to meeting time."
+      >
+        <DateTimeField
+          {...field("votingDeadline")}
+          defaultTime={END_OF_DAY}
+          clearable
+        />
+      </Field>
+    </>
+  );
+}
+
+function Field({
+  id,
+  label,
+  hint,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {hint && <p className="text-dark-500 text-xs">{hint}</p>}
+    </div>
+  );
+}

@@ -14,8 +14,8 @@ function viewerWith(results: Parameters<typeof fakeDb>[0], userId = "user") {
 }
 
 describe.each<[string, Operation]>([
-  ["getCalendarFeed", calendar.getCalendarFeed as Operation],
-  ["resetCalendarFeed", calendar.resetCalendarFeed as Operation],
+  ["getCalendarFeed", calendar.getCalendarFeed],
+  ["resetCalendarFeed", calendar.resetCalendarFeed],
 ])("%s", (_, operation) => {
   it("rejects non-members before reading or writing tokens", async () => {
     const { viewer, calls } = viewerWith([{ data: null }]);

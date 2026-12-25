@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Trash2Icon } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { deleteMeeting } from "@/app/actions/meetings";
 import { useAction } from "@/hooks/use-action";
@@ -19,12 +20,16 @@ export function DeleteMeetingButton({
   meetingName,
 }: DeleteMeetingButtonProps) {
   const router = useRouter();
-  const { run: remove, pending: isDeleting } = useAction(deleteMeeting, {
+  const {
+    run: remove,
+    pending: isDeleting,
+    error,
+  } = useAction(deleteMeeting, {
     refresh: false,
     onSuccess: () => router.push(`/book-clubs/${bookClubId}`),
   });
 
-  async function handleDelete() {
+  function handleDelete() {
     if (
       !confirm(
         `Are you sure you want to delete ${meetingName ? `"${meetingName}"` : "this meeting"}? This action cannot be undone.`
@@ -33,20 +38,27 @@ export function DeleteMeetingButton({
       return;
     }
 
-    const result = await remove({ meetingId });
-    if (!result.success) alert(`Error: ${result.error}`);
+    void remove({ meetingId });
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      onClick={handleDelete}
-      disabled={isDeleting}
-      className="!text-red-600 hover:!bg-red-50 hover:!text-red-700"
-      title="Delete meeting"
-    >
-      <Trash2Icon className="h-4 w-4" />
-    </Button>
+    <div>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={handleDelete}
+        disabled={isDeleting}
+        className="!text-red-600 hover:!bg-red-50 hover:!text-red-700"
+        title="Delete meeting"
+        aria-label="Delete meeting"
+      >
+        <Trash2Icon className="h-4 w-4" />
+      </Button>
+      {error && (
+        <Alert variant="destructive" className="mt-2">
+          {error}
+        </Alert>
+      )}
+    </div>
   );
 }

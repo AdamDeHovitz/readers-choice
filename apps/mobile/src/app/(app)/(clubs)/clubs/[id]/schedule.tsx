@@ -10,6 +10,7 @@ import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { Text } from "@/components/text";
 import { MeetingRow } from "@/features/meetings/meeting-row";
 import { colors, radius, space } from "@/theme";
+import { count } from "@readers-choice/core/plural";
 
 /** A club's meetings (meetings.list): upcoming soonest first, then past. */
 export default function ClubSchedule() {
@@ -59,10 +60,7 @@ export default function ClubSchedule() {
           <QueryStatus query={query} loading="Loading the schedule…" />
           {query.data && (
             <View style={styles.header}>
-              <Text muted>
-                {meetings.length}{" "}
-                {meetings.length === 1 ? "meeting" : "meetings"}
-              </Text>
+              <Text muted>{count(meetings.length, "meeting")}</Text>
               {query.data.canSchedule && (
                 <>
                   <Button

@@ -86,7 +86,7 @@ export function NominationForm({
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
-              submit(selectedBook);
+              void submit(selectedBook);
             }}
           >
             <NominationNoteField

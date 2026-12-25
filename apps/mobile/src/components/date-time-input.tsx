@@ -34,9 +34,9 @@ export function DateTimeInput({
       disabled={disabled}
       accentColor={colors.primary}
       themeVariant="light"
-      onChange={(_event, date) => {
-        if (date) onChange(toDateTimeInput(date.toISOString()));
-      }}
+      onValueChange={(_event, date) =>
+        onChange(toDateTimeInput(date.toISOString()))
+      }
     />
   );
 }

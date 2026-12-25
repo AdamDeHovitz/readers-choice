@@ -15,7 +15,9 @@ describe("buildMeetingBallots", () => {
       memberIds,
     });
 
-    expect(approvalBallots).toEqual([{ odId: "u1", approvedBookIds: ["A"] }]);
+    expect(approvalBallots).toEqual([
+      { voterId: "u1", approvedBookIds: ["A"] },
+    ]);
     expect(rankedBallots).toEqual([]);
   });
 
@@ -36,8 +38,8 @@ describe("buildMeetingBallots", () => {
       memberIds,
     });
 
-    expect(approvalBallots.map((b) => b.odId)).toEqual(["u2"]);
-    expect(rankedBallots.map((b) => b.odId)).toEqual(["u1"]);
+    expect(approvalBallots.map((b) => b.voterId)).toEqual(["u2"]);
+    expect(rankedBallots.map((b) => b.voterId)).toEqual(["u1"]);
   });
 
   it("without a preference, uses ranked votes if present, else approval", () => {
@@ -54,10 +56,10 @@ describe("buildMeetingBallots", () => {
       memberIds,
     });
 
-    expect(approvalBallots.map((b) => b.odId)).toEqual(["u1"]);
+    expect(approvalBallots.map((b) => b.voterId)).toEqual(["u1"]);
     expect(rankedBallots).toEqual([
       {
-        odId: "u2",
+        voterId: "u2",
         rankings: [
           { bookId: "A", rank: 1 },
           { bookId: "B", rank: 2 },

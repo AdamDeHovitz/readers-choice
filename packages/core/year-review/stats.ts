@@ -180,7 +180,7 @@ function meetingStats(meeting: YearMeeting): MeetingStats {
     );
     if (included.size === 0) continue;
     ballots.push({
-      userId: b.odId,
+      userId: b.voterId,
       method: "approval",
       included,
       order: [],
@@ -194,7 +194,7 @@ function meetingStats(meeting: YearMeeting): MeetingStats {
       .filter((id, i, all) => optionById.has(id) && all.indexOf(id) === i);
     if (order.length === 0) continue;
     ballots.push({
-      userId: b.odId,
+      userId: b.voterId,
       method: "ranked",
       included: new Set(order),
       order,
