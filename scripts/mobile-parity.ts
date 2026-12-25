@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { z } from "zod";
 import { contracts } from "@readers-choice/contract";
 
@@ -9,7 +10,7 @@ import { contracts } from "@readers-choice/contract";
  * reason; mobile-parity.test.ts fails otherwise, so a feature can't ship on
  * the web alone without anyone deciding that.
  *
- * "Everything" is every operation, every server action that isn't an
+ * "Everything" is every operation and each field it takes, every server action that isn't an
  * operation yet, every route handler outside the app's own API, and every
  * page.
  */
@@ -51,21 +52,75 @@ export function contractImports(source: string): string[] {
   });
 }
 
-/** Every operation's name, and whether the app's code imports its contract. */
-export function operationsInApp(): Map<string, boolean> {
-  const imported = new Set(
-    globSync("**/*.{ts,tsx}", { cwd: MOBILE_SRC })
-      .filter((file) => !/\.test\.tsx?$/.test(file))
-      .flatMap((file) => contractImports(read(MOBILE_SRC, file)))
-  );
-  return new Map(
-    Object.entries(contracts).flatMap(([domain, exports]) =>
-      Object.entries(exports).map(
-        ([exportName, contract]) =>
-          [contract.name, imported.has(`${domain}.${exportName}`)] as const
-      )
+/** Every property set in an object literal: `{ book: x }` or `{ book }`. */
+export function fieldsSet(source: string): Set<string> {
+  const fields = new Set<string>();
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isPropertyAssignment(node) ||
+      ts.isShorthandPropertyAssignment(node)
+    ) {
+      if (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) {
+        fields.add(node.name.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(
+    ts.createSourceFile(
+      "app.tsx",
+      source,
+      ts.ScriptTarget.Latest,
+      false,
+      ts.ScriptKind.TSX
     )
   );
+  return fields;
+}
+
+/**
+ * Every operation's name, and whether the app's code imports its contract.
+ * For those it does, also each input field ("meetings.create book"), and
+ * whether a file that imports the contract sets it: an option added to an
+ * operation the app already has is a feature too. It goes by file, so a field
+ * two operations share can hide a gap, and a field built elsewhere looks missing.
+ */
+export function operationsInApp(): Map<string, boolean> {
+  const files = globSync("**/*.{ts,tsx}", { cwd: MOBILE_SRC })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .map((file) => read(MOBILE_SRC, file))
+    .map((source) => ({
+      fields: fieldsSet(source),
+      imports: contractImports(source),
+    }));
+  return new Map(
+    Object.entries(contracts).flatMap(([domain, exports]) =>
+      Object.entries(exports).flatMap(([exportName, contract]) => {
+        const users = files.filter(({ imports }) =>
+          imports.includes(`${domain}.${exportName}`)
+        );
+        const inputs = users.length > 0 ? inputFields(contract.input) : [];
+        return [
+          [contract.name, users.length > 0] as const,
+          ...inputs.map(
+            (field) =>
+              [
+                `${contract.name} ${field}`,
+                users.some(({ fields }) => fields.has(field)),
+              ] as const
+          ),
+        ];
+      })
+    )
+  );
+}
+
+function inputFields(input: z.ZodType): string[] {
+  const { properties } = z.toJSONSchema(input, {
+    io: "input",
+    unrepresentable: "any",
+  });
+  return Object.keys(properties ?? {});
 }
 
 /**
