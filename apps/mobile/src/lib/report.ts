@@ -9,7 +9,7 @@ import { useOperationMutation } from "@/api/queries";
 
 function askReason(what: string): Promise<ReportReason | null> {
   return new Promise((resolve) => {
-    Alert.alert(`Report ${what}`, "What's wrong with it?", [
+    Alert.alert(`Report ${what}`, "What's wrong?", [
       ...REPORT_REASONS.map(({ value, label }) => ({
         text: label,
         onPress: () => resolve(value),

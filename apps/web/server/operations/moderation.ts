@@ -3,6 +3,7 @@ import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/moderation";
 import { UserError } from "@readers-choice/core/user-error";
 import { isSuperAdmin } from "../authz";
+import { getMyBookClubs } from "../clubs";
 import type { Db } from "../db";
 import * as moderation from "../moderation";
 import { implement } from "../operation";
@@ -51,7 +52,7 @@ export const resolveReport = implement(
     if (resolution === "removed") {
       await moderation.eraseReported(ctx.db, found);
     }
-    await moderation.closeReports(ctx.db, found, resolution, ctx.userId);
+    await moderation.closeReport(ctx.db, reportId, resolution, ctx.userId);
     ctx.invalidate(keys.reports());
     if (resolution === "removed" && found.bookClubId) {
       ctx.invalidate(
@@ -62,6 +63,12 @@ export const resolveReport = implement(
     }
     if (resolution === "removed" && found.kind === "meeting") {
       ctx.invalidate(keys.meeting(found.targetId));
+    }
+    if (resolution === "removed" && found.kind === "person") {
+      // Their name showed in every club they're in.
+      const person = { db: ctx.db, userId: found.targetId };
+      const theirClubs = await getMyBookClubs(person);
+      ctx.invalidate(...theirClubs.map((club) => keys.club(club.id)));
     }
   }
 );

@@ -56,6 +56,7 @@ function BookDetails({
       <NominationNote
         note={bookOption.nominationNote}
         nominatorName={bookOption.nominatorName}
+        reportId={bookOption.isViewerNomination ? undefined : bookOption.id}
         compact
         className="mt-1"
       />

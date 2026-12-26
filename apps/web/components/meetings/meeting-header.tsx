@@ -43,6 +43,14 @@ export function MeetingHeader({
             {phase === "voting" && (
               <Deadline label="Voting closes" at={meeting.votingDeadline} />
             )}
+            {meeting.theme && !meeting.canManage && (
+              <ReportDialog
+                target={{ kind: "theme", themeId: meeting.theme.id }}
+                what="this theme"
+                label="Report theme"
+                className="-ml-2"
+              />
+            )}
           </>
         }
         actions={

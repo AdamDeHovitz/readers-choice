@@ -1071,6 +1071,7 @@ export type Database = {
           is_super_admin: boolean;
           name: string;
           password_hash: string | null;
+          profile_removed_at: string | null;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -1085,6 +1086,7 @@ export type Database = {
           is_super_admin?: boolean;
           name: string;
           password_hash?: string | null;
+          profile_removed_at?: string | null;
           updated_at?: string | null;
         };
         Update: {
@@ -1098,6 +1100,7 @@ export type Database = {
           is_super_admin?: boolean;
           name?: string;
           password_hash?: string | null;
+          profile_removed_at?: string | null;
           updated_at?: string | null;
         };
         Relationships: [];

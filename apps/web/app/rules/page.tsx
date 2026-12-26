@@ -57,8 +57,8 @@ export default function RulesPage() {
         <h2>Tell us</h2>
         <p>
           If you see something that breaks these rules, use the Report button
-          next to it, or email <ContactLink />. We read every report, and we
-          don&apos;t tell the person who reported them.
+          next to it. If there isn&apos;t one, email <ContactLink />. We read
+          every report, and we don&apos;t tell the person who reported them.
         </p>
       </section>
     </InfoPage>

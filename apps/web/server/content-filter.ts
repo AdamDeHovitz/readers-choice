@@ -50,6 +50,9 @@ const LOOKALIKES: Record<string, string> = {
   $: "s",
 };
 
+/** Innocent phrases with a listed word in them. */
+const FINE = /\ben retard\b/g; // French for "late"
+
 /** The text's words, lowercase, with the usual disguises taken off. */
 function wordsIn(text: string): string[] {
   const plain = text
@@ -59,16 +62,29 @@ function wordsIn(text: string): string[] {
     .toLowerCase()
     // Punctuation between words isn't a lookalike: "Oh shit!"
     .replace(/[!@$]+(?![\p{L}\p{N}])/gu, " ")
-    .replace(/[01345!@$]/g, (char) => LOOKALIKES[char] ?? char)
-    // Spelled out: "c.u.n.t", "c u n t".
-    .replace(/(?<!\p{L})\p{L}(?:[ .*_-]\p{L}(?!\p{L})){2,}/gu, (spelled) =>
-      spelled.replace(/[^\p{L}]/gu, "")
-    );
+    .replace(FINE, " ")
+    // A number in front of a word is a number: "5pics".
+    .replace(/(?<![\p{L}\p{N}])\d+/gu, " ")
+    .replace(/[01345!@$]/g, (char) => LOOKALIKES[char] ?? char);
   return plain.match(/\p{L}+/gu) ?? [];
 }
 
+/** Letters written one at a time, joined up: "you c.u.n.t" gives "cunt". */
+function spelledOut(words: string[]): string {
+  return words
+    .map((word) => (word.length === 1 ? word : " "))
+    .join("")
+    .trim();
+}
+
 export function isObjectionable(text: string, audience: Audience): boolean {
-  return wordsIn(text).some((word) =>
+  const words = wordsIn(text);
+  const spelled = spelledOut(words);
+  // Short ones could be initials.
+  for (const word of blocked[audience]) {
+    if (word.length > 3 && spelled.includes(word)) return true;
+  }
+  return words.some((word) =>
     // Drawn out: "fuuuck" is "fuck", and "niggger" is "nigger".
     [
       word,

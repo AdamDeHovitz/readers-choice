@@ -2930,11 +2930,18 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "avatarUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "id",
-                        "name"
+                        "name",
+                        "avatarUrl"
                       ],
                       "additionalProperties": false
                     },
@@ -2991,7 +2998,7 @@
     {
       "name": "moderation.resolve",
       "kind": "mutation",
-      "description": "Answer a report: dismiss it, or remove the text it's about (super admins only).",
+      "description": "Answer a report: dismiss it, or remove what it's about (super admins only).",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

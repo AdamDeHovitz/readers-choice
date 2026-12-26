@@ -12,6 +12,7 @@ import { JoinRequestRow } from "@/features/members/join-request-row";
 import { MemberRows } from "@/features/members/member-rows";
 import { useClubMembers } from "@/features/members/use-club-members";
 import { confirm } from "@/lib/confirm";
+import { useReport } from "@/lib/report";
 import { colors, space } from "@/theme";
 import { count } from "@readers-choice/core/plural";
 
@@ -23,6 +24,7 @@ export default function ClubMembers() {
   const query = useClubMembers();
   const refreshControl = useRefreshControl(query);
   const leave = useOperationMutation(removeMember);
+  const report = useReport();
   // Once out, the club won't load, which isn't news on the way out.
   const leaving = leave.isPending || leave.isSuccess;
   const { members = [], admin, club } = query.data ?? {};
@@ -103,6 +105,12 @@ export default function ClubMembers() {
             )}
             {leave.isError && <Alert message={leave.error.message} />}
             <RowGroup>
+              <ActionRow
+                label="Report this club"
+                onPress={() =>
+                  void report({ kind: "club", bookClubId: id }, "this club")
+                }
+              />
               <ActionRow
                 label="Leave club"
                 destructive

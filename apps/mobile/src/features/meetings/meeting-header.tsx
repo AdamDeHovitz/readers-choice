@@ -7,7 +7,7 @@ import {
 } from "@readers-choice/core/meeting-schedule";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { useReport } from "@/lib/report";
+import { ReportLink } from "@/components/report-link";
 import { colors, radius, space } from "@/theme";
 import { MeetingStatusBadge } from "./status-badge";
 
@@ -22,7 +22,6 @@ export function meetingTitle(meeting: Meeting): string {
 /** A meeting's name, when it is, what it's waiting for, and the host's note. */
 export function MeetingHeader({ meeting }: { meeting: Meeting }) {
   const deadline = upNextDeadline(meeting);
-  const report = useReport();
   // An admin is who it's waiting for, and has the button right below.
   const showDeadline =
     deadline &&
@@ -47,25 +46,23 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
           </Fact>
         )}
       </View>
+      {meeting.theme && !meeting.canManage && (
+        <ReportLink
+          label="Report theme"
+          target={{ kind: "theme", themeId: meeting.theme.id }}
+          what="this theme"
+        />
+      )}
       {meeting.details && (
         <View style={styles.host}>
           <Text variant="bodyBold">From the host</Text>
           <Text>{meeting.details}</Text>
           {!meeting.canManage && (
-            <Text
-              accessibilityRole="button"
-              variant="caption"
-              muted
-              style={styles.report}
-              onPress={() =>
-                void report(
-                  { kind: "meeting", meetingId: meeting.id },
-                  "this note"
-                )
-              }
-            >
-              Report this note
-            </Text>
+            <ReportLink
+              label="Report this note"
+              target={{ kind: "meeting", meetingId: meeting.id }}
+              what="this note"
+            />
           )}
         </View>
       )}
@@ -89,7 +86,6 @@ const styles = StyleSheet.create({
   facts: { gap: space[1] },
   fact: { flexDirection: "row", alignItems: "center", gap: space[2] },
   factText: { flexShrink: 1 },
-  report: { textDecorationLine: "underline", paddingVertical: space[2] },
   host: {
     gap: space[1],
     marginTop: space[1],

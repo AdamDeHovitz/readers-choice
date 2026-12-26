@@ -57,6 +57,16 @@ describe("upsertGoogleAccount", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("doesn't bring back a name a super admin removed", async () => {
+    const linked = account("g-1").data;
+    const { db, calls } = fakeDb([
+      { data: { ...linked, profile_removed_at: "2026-12-26T00:00:00Z" } },
+      {},
+    ]);
+    await upsertGoogleAccount(db, profile);
+    expect(calls[1]?.[1]).toBe('update({"google_id":"g-1"})');
+  });
+
   it("refuses an email linked to a different Google account", async () => {
     const { db, calls } = fakeDb([account("g-other")]);
     await expect(upsertGoogleAccount(db, profile)).rejects.toThrow(

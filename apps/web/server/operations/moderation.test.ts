@@ -53,18 +53,20 @@ describe("report", () => {
     expect(JSON.stringify(calls)).not.toContain("insert");
   });
 
-  it("treats a repeat as sent", async () => {
-    const { viewer } = viewerWith([
+  it("updates the report when someone sends it again", async () => {
+    const { viewer, calls } = viewerWith([
       allowed,
       note,
       member,
       { error: { code: "23505" } },
+      {},
     ]);
     const { result } = await executeOperation(report, viewer, {
       ...onNote,
       reason: "spam",
     });
     expect(result.success).toBe(true);
+    expect(calls.at(-1)?.join(".")).toContain("update(");
   });
 
   it("keeps who's asking to join from ordinary members", async () => {
@@ -125,16 +127,37 @@ describe("answering reports", () => {
   });
 
   it("erases the text before closing the report", async () => {
-    const { viewer, calls } = viewerWith([superAdmin, found, {}, {}]);
+    const { viewer, calls } = viewerWith([
+      superAdmin,
+      found,
+      { count: 1 },
+      {},
+      {},
+    ]);
     const { result, invalidated } = await executeOperation(
       resolveReport,
       viewer,
       { reportId: REPORT, resolution: "removed" }
     );
     expect(result.success).toBe(true);
-    expect(calls[2]?.join(".")).toContain("Removed theme");
-    expect(calls[3]?.[0]).toBe('from("reports")');
+    expect(calls[3]?.join(".")).toContain("Removed theme 000001");
+    expect(calls[4]?.join(".")).toContain(`eq("id", "${REPORT}")`);
     expect(invalidated).toContainEqual(["club", CLUB]);
+  });
+
+  it("deletes a theme no meeting uses", async () => {
+    const { viewer, calls } = viewerWith([
+      superAdmin,
+      found,
+      { count: 0 },
+      {},
+      {},
+    ]);
+    await executeOperation(resolveReport, viewer, {
+      reportId: REPORT,
+      resolution: "removed",
+    });
+    expect(calls[3]?.join(".")).toContain("delete()");
   });
 
   it("changes nothing else when dismissing", async () => {

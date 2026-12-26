@@ -14,6 +14,7 @@ import { LinkRow } from "@/components/link-row";
 import { QueryStatus } from "@/components/query-status";
 import { RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
+import { ReportLink } from "@/components/report-link";
 import { Text } from "@/components/text";
 import { BookHeading } from "@/features/books/book-heading";
 import { colors, radius, space } from "@/theme";
@@ -159,6 +160,13 @@ function Finalized({ meeting }: { meeting: Meeting }) {
             <BookHeading book={book} />
             {nomination?.nominationNote && (
               <Text style={styles.note}>{nomination.nominationNote}</Text>
+            )}
+            {nomination?.nominationNote && !nomination.isViewerNomination && (
+              <ReportLink
+                label="Report this note"
+                target={{ kind: "nomination", bookOptionId: nomination.id }}
+                what="this note"
+              />
             )}
             {description !== "" && (
               <ExpandableText>{description}</ExpandableText>

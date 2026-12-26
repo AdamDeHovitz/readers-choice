@@ -15,6 +15,8 @@ export interface Account {
   googleId: string | null;
   appleId: string | null;
   passwordHash: string | null;
+  /** A super admin took away their name and picture. */
+  profileRemoved: boolean;
 }
 
 /** Look up a user by email (normalized), or null if there's no account. */
@@ -24,7 +26,9 @@ export async function findAccountByEmail(
 ): Promise<Account | null> {
   const { data, error } = await db
     .from("users")
-    .select("id, email, name, avatar_url, google_id, apple_id, password_hash")
+    .select(
+      "id, email, name, avatar_url, google_id, apple_id, password_hash, profile_removed_at"
+    )
     .eq("email", normalizeEmail(email))
     .maybeSingle();
   if (error) throw error;
@@ -37,6 +41,7 @@ export async function findAccountByEmail(
         googleId: data.google_id,
         appleId: data.apple_id,
         passwordHash: data.password_hash,
+        profileRemoved: Boolean(data.profile_removed_at),
       }
     : null;
 }
@@ -107,8 +112,10 @@ export async function upsertGoogleAccount(
   const { error } = await db
     .from("users")
     .update({
-      ...(name && { name }),
-      avatar_url: profile.image,
+      ...(!existing.profileRemoved && {
+        ...(name && { name }),
+        avatar_url: profile.image,
+      }),
       google_id: profile.googleId,
     })
     .eq("id", existing.id);

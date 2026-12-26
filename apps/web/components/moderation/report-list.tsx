@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { OpenReport } from "@readers-choice/contract/moderation";
 import { REPORT_REASONS } from "@readers-choice/core/moderation";
 import { resolveReport } from "@/app/actions/moderation";
@@ -21,6 +22,17 @@ const REASONS = new Map<string, string>(
   REPORT_REASONS.map(({ value, label }) => [value, label])
 );
 
+/** What removing does, which for a person is more than the text. */
+function removal({ kind }: OpenReport) {
+  return kind === "person"
+    ? {
+        label: "Reset name and picture",
+        question:
+          'Call them "Reader" in every club, and remove their picture and join requests\' notes?',
+      }
+    : { label: "Remove the text", question: "Remove this text for everyone?" };
+}
+
 /** Reports waiting for a super admin, oldest first. */
 export function ReportList({ reports }: { reports: OpenReport[] }) {
   const resolve = useAction(resolveReport);
@@ -37,6 +49,15 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
               <Badge>{REASONS.get(report.reason)}</Badge>
               <h2 className="font-bold">{KINDS[report.kind]}</h2>
             </div>
+            {report.kind === "person" && report.reportedUser?.avatarUrl && (
+              <Image
+                src={report.reportedUser.avatarUrl}
+                alt="Their picture"
+                width={64}
+                height={64}
+                className="size-16 rounded-full"
+              />
+            )}
             <blockquote className="border-sage-600/40 border-l-2 pl-3 break-words whitespace-pre-wrap">
               {report.content}
             </blockquote>
@@ -57,14 +78,14 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
                 disabled={resolve.pending}
                 className="bg-red-600 text-white hover:bg-red-700"
                 onClick={() => {
-                  if (!confirm("Remove this text for everyone?")) return;
+                  if (!confirm(removal(report).question)) return;
                   void resolve.run({
                     reportId: report.id,
                     resolution: "removed",
                   });
                 }}
               >
-                Remove the text
+                {removal(report).label}
               </Button>
               <Button
                 size="sm"

@@ -145,18 +145,30 @@ export async function fileReport(
   details: string | null
 ): Promise<void> {
   const reported = await loadReported(viewer, target);
-  const { error } = await viewer.db.from("reports").insert({
-    kind: target.kind,
-    target_id: reported.targetId,
+  const latest = {
     content: reported.content,
     reason,
     details,
-    reporter_id: viewer.userId,
     reported_user_id: reported.userId,
     book_club_id: reported.bookClubId,
+  };
+  const { error } = await viewer.db.from("reports").insert({
+    ...latest,
+    kind: target.kind,
+    target_id: reported.targetId,
+    reporter_id: viewer.userId,
   });
-  // They already reported it, and it's waiting for an answer.
   if (error && !isUniqueViolation(error)) throw error;
+  if (!error) return;
+  // They already reported it. Its text may have changed since, so keep this one.
+  const { error: updateError } = await viewer.db
+    .from("reports")
+    .update(latest)
+    .eq("reporter_id", viewer.userId)
+    .eq("kind", target.kind)
+    .eq("target_id", reported.targetId)
+    .is("resolved_at", null);
+  if (updateError) throw updateError;
 }
 
 /** Reports nobody has answered, oldest first. */
@@ -166,7 +178,7 @@ export async function getOpenReports(db: Db): Promise<OpenReport[]> {
     .select(
       `id, created_at, kind, content, reason, details,
        reporter:users!reports_reporter_id_fkey (id, name),
-       reported:users!reports_reported_user_id_fkey (id, name),
+       reported:users!reports_reported_user_id_fkey (id, name, avatar_url),
        book_clubs (id, name)`
     )
     .is("resolved_at", null)
@@ -181,17 +193,22 @@ export async function getOpenReports(db: Db): Promise<OpenReport[]> {
     content: row.content,
     details: row.details,
     reporter: row.reporter,
-    reportedUser: row.reported,
+    reportedUser: row.reported && {
+      id: row.reported.id,
+      name: row.reported.name,
+      avatarUrl: row.reported.avatar_url,
+    },
     club: row.book_clubs,
   }));
 }
 
+/** For the link in Settings. No count beats no page, so a failure is only logged. */
 export async function countOpenReports(db: Db): Promise<number> {
   const { count, error } = await db
     .from("reports")
     .select("id", { count: "exact", head: true })
     .is("resolved_at", null);
-  if (error) throw error;
+  if (error) console.error("Counting reports failed:", error);
   return count ?? 0;
 }
 
@@ -222,13 +239,19 @@ export async function getReport(
 }
 
 /**
- * Erase the text someone reported. Clubs, meetings and used themes keep their
- * place with a plain name, so nobody else loses their votes or history.
+ * Erase the text someone reported, and for a person, their name and picture.
+ * Clubs, meetings and used themes keep their place with a plain name, so nobody
+ * else loses their votes or history. A theme no meeting uses is deleted.
  */
 export async function eraseReported(
   db: Db,
   { kind, targetId }: ReportContext
 ): Promise<void> {
+  if (kind === "theme" && !(await isThemeUsed(db, targetId))) {
+    const { error } = await db.from("themes").delete().eq("id", targetId);
+    if (error) throw error;
+    return;
+  }
   const erase = () => {
     switch (kind) {
       case "club":
@@ -237,10 +260,16 @@ export async function eraseReported(
           .update({ name: "Book club", description: null })
           .eq("id", targetId);
       case "theme":
-        return db
-          .from("themes")
-          .update({ name: "Removed theme", description: null })
-          .eq("id", targetId);
+        return (
+          db
+            .from("themes")
+            // Names are unique within a club.
+            .update({
+              name: `Removed theme ${targetId.slice(-6)}`,
+              description: null,
+            })
+            .eq("id", targetId)
+        );
       case "nomination":
         return db
           .from("book_options")
@@ -249,7 +278,14 @@ export async function eraseReported(
       case "meeting":
         return db.from("meetings").update({ details: null }).eq("id", targetId);
       case "person":
-        return db.from("users").update({ name: "Reader" }).eq("id", targetId);
+        return db
+          .from("users")
+          .update({
+            name: "Reader",
+            avatar_url: null,
+            profile_removed_at: new Date().toISOString(),
+          })
+          .eq("id", targetId);
     }
   };
   const { error } = await erase();
@@ -262,10 +298,19 @@ export async function eraseReported(
   if (messageError) throw messageError;
 }
 
-/** Answer a report, and everyone else's open reports of the same thing. */
-export async function closeReports(
+async function isThemeUsed(db: Db, themeId: string): Promise<boolean> {
+  const { count, error } = await db
+    .from("meetings")
+    .select("id", { count: "exact", head: true })
+    .eq("theme_id", themeId);
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
+
+/** Answer one report. Others about the same thing may say more, so they stay. */
+export async function closeReport(
   db: Db,
-  { kind, targetId }: ReportContext,
+  reportId: string,
   resolution: "dismissed" | "removed",
   resolvedBy: string
 ): Promise<void> {
@@ -276,8 +321,7 @@ export async function closeReports(
       resolved_by: resolvedBy,
       resolution,
     })
-    .eq("kind", kind)
-    .eq("target_id", targetId)
+    .eq("id", reportId)
     .is("resolved_at", null);
   if (error) throw error;
 }

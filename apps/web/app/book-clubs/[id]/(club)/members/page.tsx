@@ -8,6 +8,7 @@ import { MemberList } from "@/components/book-clubs/member-list";
 import { InviteLinkDialog } from "@/components/book-clubs/invite-link-dialog";
 import { JoinPolicySetting } from "@/components/book-clubs/join-policy-setting";
 import { JoinRequestList } from "@/components/book-clubs/join-request-list";
+import { ReportDialog } from "@/components/moderation/report-dialog";
 import { PageHeader, Section } from "@/components/ui/page-header";
 import { count } from "@readers-choice/core/plural";
 
@@ -69,6 +70,11 @@ export default async function MembersPage({
           />
         </Section>
       )}
+      <ReportDialog
+        target={{ kind: "club", bookClubId }}
+        what="this club"
+        label="Report this club"
+      />
     </div>
   );
 }

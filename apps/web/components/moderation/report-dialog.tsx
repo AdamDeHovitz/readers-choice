@@ -79,7 +79,7 @@ export function ReportDialog({
         <DialogHeader>
           <DialogTitle>Report {what}</DialogTitle>
           <DialogDescription>
-            {sent ? REPORT_THANKS : "What's wrong with it?"}
+            {sent ? REPORT_THANKS : "What's wrong?"}
           </DialogDescription>
         </DialogHeader>
 

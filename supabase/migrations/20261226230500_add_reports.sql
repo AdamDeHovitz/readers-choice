@@ -1,7 +1,7 @@
 -- Reports of content or people that break the community rules.
 --
--- Purely additive: a new table that no deployed code reads, so it is safe to
--- apply before the code that uses it deploys.
+-- Purely additive: a new table and column that no deployed code reads, so it is
+-- safe to apply before the code that uses them deploys.
 
 CREATE TABLE public.reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -26,7 +26,7 @@ CREATE TABLE public.reports (
   CHECK ((resolved_at IS NULL) = (resolution IS NULL))
 );
 
--- Reporting the same thing again while it waits adds nothing.
+-- Reporting the same thing again while it waits updates the first report.
 CREATE UNIQUE INDEX reports_open_once_idx
   ON public.reports (reporter_id, kind, target_id)
   WHERE resolved_at IS NULL;
@@ -39,6 +39,10 @@ CREATE INDEX reports_resolved_by_idx ON public.reports (resolved_by);
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.reports FROM anon, authenticated, PUBLIC;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.reports TO service_role;
+
+-- A super admin took away the name and picture. Without this, the next Google
+-- sign-in would bring them back.
+ALTER TABLE public.users ADD COLUMN profile_removed_at timestamptz;
 
 -- Deleting your account erases your name and your notes, so the copies in
 -- reports go too. Themes and clubs outlive their author, and so do reports

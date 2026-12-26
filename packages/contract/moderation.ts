@@ -55,7 +55,7 @@ const openReport = z.object({
   details: z.string().nullable(),
   reporter: person.nullable(),
   /** Who wrote it, if they still have an account. */
-  reportedUser: person.nullable(),
+  reportedUser: person.extend({ avatarUrl: z.string().nullable() }).nullable(),
   club: person.nullable(),
 });
 export type OpenReport = z.output<typeof openReport>;
@@ -73,7 +73,7 @@ export const resolveReport = defineContract({
   name: "moderation.resolve",
   kind: "mutation",
   description:
-    "Answer a report: dismiss it, or remove the text it's about (super admins only).",
+    "Answer a report: dismiss it, or remove what it's about (super admins only).",
   input: z.object({
     reportId: rowId,
     resolution: z.enum(["dismissed", "removed"]),
