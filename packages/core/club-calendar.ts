@@ -1,7 +1,5 @@
 import { buildIcsCalendar, type IcsEvent } from "./ics";
-
-/** Meetings have no end time, so every event gets this length. */
-export const MEETING_DURATION_MINUTES = 120;
+import { MEETING_DURATION_MINUTES } from "./meeting-schedule";
 
 /** Feeds include meetings this far back, plus every upcoming one. */
 export const FEED_HISTORY_DAYS = 180;

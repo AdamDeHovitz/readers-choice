@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LockIcon, UserPlusIcon, UsersIcon } from "lucide-react";
-import {
-  pickFeaturedMeeting,
-  pickUpcomingMeeting,
-} from "@readers-choice/core/meeting-schedule";
+import { clubHomeMeetings } from "@readers-choice/core/meeting-schedule";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getBookClubDetails, type BookClubDetails } from "@/server/clubs";
 import { getViewerJoinRequest } from "@/server/join-requests";
 import { listClubMeetings } from "@/server/operations/meetings";
 import { getThemeDeck } from "@/server/operations/themes";
 import { getViewer, type Viewer } from "@/server/viewer";
-import { BookDisplay } from "@/components/book-clubs/book-display";
+import { AboutBook } from "@/components/book-clubs/about-book";
 import { JoinClubPanel } from "@/components/book-clubs/join-club-panel";
+import { LastRead } from "@/components/book-clubs/last-read";
+import { OtherMeetingLink } from "@/components/book-clubs/other-meeting-link";
 import { UpNextCard } from "@/components/book-clubs/up-next-card";
 import { ThemesWaitingLink } from "@/components/themes/themes-waiting-link";
 import { Badge } from "@/components/ui/badge";
@@ -59,21 +58,22 @@ export default async function BookClubPage({
     loadPageData(listClubMeetings, { bookClubId: id }, { onRefused }),
     loadPageData(getThemeDeck, { bookClubId: id }, { onRefused }),
   ]);
-  const now = new Date();
-  const upcomingMeeting = pickUpcomingMeeting(meetings, now);
-  const featured = pickFeaturedMeeting(
-    meetings.filter((m) => m.selectedBook),
-    now
-  );
+  const { next, others, lastRead } = clubHomeMeetings(meetings);
 
   return (
     <div className="space-y-8">
       <h1 className="sr-only">{bookClub.name}</h1>
-      <UpNextCard bookClubId={id} meeting={upcomingMeeting} />
-      <ThemesWaitingLink bookClubId={id} cards={cards} />
-      {featured && (
-        <BookDisplay meeting={featured.meeting} label={featured.label} />
+      <UpNextCard bookClubId={id} meeting={next} />
+      {others.length > 0 && (
+        <div className="space-y-3">
+          {others.map((meeting) => (
+            <OtherMeetingLink key={meeting.id} meeting={meeting} />
+          ))}
+        </div>
       )}
+      <ThemesWaitingLink bookClubId={id} cards={cards} />
+      {next?.selectedBook && <AboutBook book={next.selectedBook} />}
+      {lastRead && <LastRead meeting={lastRead} />}
     </div>
   );
 }

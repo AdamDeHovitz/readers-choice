@@ -8,24 +8,19 @@ import { Text } from "@/components/text";
 import { BookHeading } from "@/features/books/book-heading";
 import { colors, fontFamily, palette, radius, space } from "@/theme";
 
-/**
- * The club's featured book: the next one to read, or the last one read
- * (pickFeaturedMeeting), as on the website's club home.
- */
-export function FeaturedBook({
+/** The last book the club met about, while the next one isn't picked. */
+export function LastRead({
   meeting,
   book,
-  label,
 }: {
   meeting: ClubMeeting;
   book: Book;
-  label: "Upcoming" | "Previous Book";
 }) {
   const description = descriptionToPlainText(book.description);
 
   return (
     <Section
-      title={label === "Upcoming" ? "Reading now" : "Last read"}
+      title="Last read"
       description={[
         formatDate(meeting.meetingDate, "date"),
         meeting.theme?.name,

@@ -22,7 +22,7 @@ test("visitors open the demo club from the home page", async ({ page }) => {
 
 test("the demo refuses changes", async ({ page }) => {
   await openDemo(page);
-  await page.getByRole("link", { name: "Vote for a book" }).click();
+  await page.getByRole("link", { name: "Vote on the book" }).click();
 
   await page.getByRole("button", { name: "Vote", exact: true }).first().click();
   await expect(
