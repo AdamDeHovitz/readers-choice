@@ -57,6 +57,8 @@ const clubMember = z.object({
   avatarUrl: z.string().nullable(),
   isAdmin: z.boolean(),
   joinedAt: z.string().nullable(),
+  /** The viewer blocked them. */
+  isBlocked: z.boolean(),
 });
 export type ClubMember = z.output<typeof clubMember>;
 

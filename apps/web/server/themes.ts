@@ -9,6 +9,7 @@ import {
   type ThemeVote,
 } from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
+import { getBlockedIds } from "./blocks";
 import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import { isUniqueViolation } from "./errors";
@@ -198,10 +199,11 @@ export type ThemeRecord = Omit<ClubTheme, "canDelete"> & {
  * the same rows as a deck and as a list.
  */
 export const getBookClubThemes = cache(async function getBookClubThemes(
-  { db, userId }: Viewer,
+  viewer: Viewer,
   bookClubId: string
 ): Promise<ThemeRecord[]> {
-  const { data, error } = await db
+  const { db, userId } = viewer;
+  const themesQuery = db
     .from("themes")
     .select(
       `id, name, description, created_at, starter_key, submitted_by,
@@ -216,24 +218,36 @@ export const getBookClubThemes = cache(async function getBookClubThemes(
     )
     .eq("book_club_id", bookClubId)
     .order("created_at", { ascending: false });
+  const [{ data, error }, blocked] = await Promise.all([
+    themesQuery,
+    getBlockedIds(viewer),
+  ]);
   if (error) throw error;
 
-  return data.map((theme) => {
+  // A theme a meeting used is part of the club's history, so its name stays.
+  const byBlocked = (theme: (typeof data)[number]) =>
+    theme.submitted_by !== null && blocked.has(theme.submitted_by);
+  const shown = data.filter(
+    (theme) => theme.meetings.length > 0 || !byBlocked(theme)
+  );
+
+  return shown.map((theme) => {
     const own = theme.theme_votes.find((vote) => vote.user_id === userId);
     const answer: ThemeVote = own?.interested ? "interested" : "not_interested";
     const userVote = own ? answer : null;
     return {
       id: theme.id,
       name: theme.name,
-      pitch: theme.description,
+      pitch: byBlocked(theme) ? null : theme.description,
       createdAt: theme.created_at,
-      submittedBy: theme.users
-        ? {
-            id: theme.users.id,
-            name: theme.users.name,
-            image: theme.users.avatar_url,
-          }
-        : null,
+      submittedBy:
+        theme.users && !byBlocked(theme)
+          ? {
+              id: theme.users.id,
+              name: theme.users.name,
+              image: theme.users.avatar_url,
+            }
+          : null,
       isStarter: isStarter(theme),
       starterKey: theme.starter_key,
       upvoteCount: theme.theme_votes.filter((vote) => vote.interested).length,

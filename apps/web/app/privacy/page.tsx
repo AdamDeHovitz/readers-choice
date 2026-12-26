@@ -62,8 +62,12 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Reports:</strong> if you report something, or someone
-            reports you, what it said, the reason, and who was involved.
+            reports you, what it said, the reason, and who was involved.{" "}
           </li>
+          <li>
+            <strong>Blocks:</strong> who you blocked. They aren&apos;t told.
+          </li>
+
           <li>
             <strong>Abuse protection:</strong> to limit repeated attempts at
             things like signing in, signing up and joining clubs, short-lived

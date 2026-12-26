@@ -19,6 +19,8 @@ export const keys = {
   /** A meeting's books at those libraries: stale whenever `myLibraries` is. */
   meetingAvailability: (meetingId: string) =>
     ["me", "libraries", "meeting", meetingId] as const,
+  /** People the signed-in user blocked. */
+  blockedPeople: () => ["me", "blocked"] as const,
   /** The clubs anyone can find and join or ask to join. */
   clubDirectory: () => ["clubs"] as const,
   /** Reports waiting for a super admin. */

@@ -3,6 +3,7 @@ import { normalizeEmail } from "@readers-choice/core/credentials";
 import { UserError } from "@readers-choice/core/user-error";
 import { presentableName } from "./content-filter";
 import type { Db } from "./db";
+import { throwIfDbError } from "./errors";
 
 /** SQLSTATE when Postgres cancels one of two transactions stuck on each other. */
 const DEADLOCK_DETECTED = "40P01";
@@ -166,4 +167,37 @@ export async function deleteAccount(db: Db, userId: string): Promise<void> {
   // say, an admin approving their join request. Postgres undoes one side.
   if (error?.code === DEADLOCK_DETECTED) ({ error } = await attempt());
   if (error) throw error;
+}
+
+/**
+ * Shut someone out, atomically: they leave their clubs, their notes go, and
+ * the app and connected apps sign out. From then on the database refuses them
+ * a club or an app session. Website sign-in still works, so they can delete
+ * their account.
+ */
+export async function suspendAccount(db: Db, userId: string): Promise<void> {
+  const attempt = () => db.rpc("suspend_account", { p_user_id: userId });
+  let { error } = await attempt();
+  if (error?.code === DEADLOCK_DETECTED) ({ error } = await attempt());
+  throwIfDbError(error);
+}
+
+export async function restoreAccount(db: Db, userId: string): Promise<void> {
+  const { error } = await db
+    .from("users")
+    .update({ suspended_at: null })
+    .eq("id", userId);
+  if (error) throw error;
+}
+
+export async function getSuspendedAccounts(
+  db: Db
+): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await db
+    .from("users")
+    .select("id, name")
+    .not("suspended_at", "is", null)
+    .order("suspended_at", { ascending: false });
+  if (error) throw error;
+  return data;
 }

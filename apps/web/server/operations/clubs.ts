@@ -37,7 +37,9 @@ export const getClubMembers = implement(
       clubs.getBookClubDetails(ctx.viewer, bookClubId)
     );
     const [requests, inviteActive] = await Promise.all([
-      isAdmin ? joinRequests.getPendingJoinRequests(ctx.db, bookClubId) : [],
+      isAdmin
+        ? joinRequests.getPendingJoinRequests(ctx.viewer, bookClubId)
+        : [],
       isAdmin ? hasActiveInvite(ctx.db, bookClubId) : false,
     ]);
     if (!club) throw new UserError("Book club not found");

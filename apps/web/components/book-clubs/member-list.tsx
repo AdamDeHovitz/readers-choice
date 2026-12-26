@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import type { ClubMember } from "@readers-choice/contract/clubs";
+import { BlockButton } from "@/components/moderation/block-button";
 import { ReportDialog } from "@/components/moderation/report-dialog";
 import { RemoveMemberDialog } from "./remove-member-dialog";
 
@@ -90,6 +91,7 @@ export function MemberList({
                     )}
                   </p>
                   {member.isAdmin && <Badge>Admin</Badge>}
+                  {member.isBlocked && <Badge variant="outline">Blocked</Badge>}
                 </div>
                 <p className="text-dark-500 truncate text-xs">{member.email}</p>
 
@@ -118,14 +120,14 @@ export function MemberList({
                       />
                     )}
                     {!isSelf && (
-                      <ReportPerson bookClubId={bookClubId} person={member} />
+                      <PersonControls bookClubId={bookClubId} person={member} />
                     )}
                   </div>
                 )}
 
                 {!currentUserIsAdmin && !isSelf && (
-                  <div className="mt-1 -ml-2">
-                    <ReportPerson bookClubId={bookClubId} person={member} />
+                  <div className="mt-1 -ml-2 flex flex-wrap gap-1">
+                    <PersonControls bookClubId={bookClubId} person={member} />
                   </div>
                 )}
 
@@ -149,7 +151,7 @@ export function MemberList({
   );
 }
 
-function ReportPerson({
+function PersonControls({
   bookClubId,
   person,
 }: {
@@ -157,9 +159,16 @@ function ReportPerson({
   person: ClubMember;
 }) {
   return (
-    <ReportDialog
-      target={{ kind: "person", bookClubId, userId: person.id }}
-      what={person.name}
-    />
+    <>
+      <ReportDialog
+        target={{ kind: "person", bookClubId, userId: person.id }}
+        what={person.name}
+      />
+      <BlockButton
+        bookClubId={bookClubId}
+        person={person}
+        isBlocked={person.isBlocked}
+      />
+    </>
   );
 }

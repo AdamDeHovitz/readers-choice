@@ -15,6 +15,7 @@ import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
 import { useReport } from "@/lib/report";
 import { space } from "@/theme";
+import { useBlock } from "./use-block";
 
 /** Someone asking to join, for an admin to let in or turn down. */
 export function JoinRequestRow({
@@ -30,8 +31,9 @@ export function JoinRequestRow({
   const approve = useOperationMutation(approveJoinRequest);
   const decline = useOperationMutation(declineJoinRequest);
   const report = useReport();
+  const blocking = useBlock();
   const busy = approve.isPending || decline.isPending;
-  const error = approve.error ?? decline.error;
+  const error = approve.error ?? decline.error ?? blocking.error;
   const input = { bookClubId, userId: request.userId };
 
   async function handleDecline() {
@@ -60,6 +62,17 @@ export function JoinRequestRow({
           label={`Report ${request.name}`}
           onPress={() =>
             void report({ kind: "person", ...input }, request.name)
+          }
+        />
+        <IconButton
+          name="ban-outline"
+          label={`Block ${request.name}`}
+          disabled={blocking.pending}
+          onPress={() =>
+            void blocking.block(bookClubId, {
+              id: request.userId,
+              name: request.name,
+            })
           }
         />
       </View>

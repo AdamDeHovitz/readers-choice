@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { executeOperation } from "../operation";
-import { listReports, report, resolveReport } from "./moderation";
+import {
+  blockPerson,
+  listReports,
+  report,
+  resolveReport,
+  restoreAccount,
+  suspendAccount,
+} from "./moderation";
 
 const CLUB = "22222222-0000-4000-8000-000000000001";
 const NOTE = "55555555-0000-4000-8000-000000000001";
@@ -171,5 +178,31 @@ describe("answering reports", () => {
       'from("reports")',
       'from("reports")',
     ]);
+  });
+});
+
+describe("blocking", () => {
+  it("refuses someone the reader can't see", async () => {
+    const { viewer, calls } = viewerWith([{ data: null }, { data: null }]);
+    const { result } = await executeOperation(blockPerson, viewer, {
+      bookClubId: CLUB,
+      userId: PERSON,
+    });
+    expect(result).toMatchObject({ code: "refused" });
+    expect(JSON.stringify(calls)).not.toContain("upsert");
+  });
+});
+
+describe("suspending", () => {
+  it("is for super admins only", async () => {
+    const notSuper = { data: { is_super_admin: false } };
+    const { viewer, calls } = viewerWith([notSuper, notSuper]);
+    const person = { userId: PERSON };
+    const suspend = await executeOperation(suspendAccount, viewer, person);
+    const restore = await executeOperation(restoreAccount, viewer, person);
+    expect(suspend.result).toMatchObject({ code: "refused" });
+    expect(restore.result).toMatchObject({ code: "refused" });
+    // Only the two permission checks.
+    expect(calls).toHaveLength(2);
   });
 });

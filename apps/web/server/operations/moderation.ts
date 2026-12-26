@@ -3,11 +3,13 @@ import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/moderation";
 import { UserError } from "@readers-choice/core/user-error";
 import { isSuperAdmin } from "../authz";
+import * as blocks from "../blocks";
 import { getMyBookClubs } from "../clubs";
 import type { Db } from "../db";
 import * as moderation from "../moderation";
 import { implement } from "../operation";
 import { consumeRateLimit, type RateLimitRule } from "../rate-limit";
+import * as users from "../users";
 
 const REPORT_LIMIT: RateLimitRule = {
   scope: "report:user",
@@ -19,6 +21,12 @@ async function requireSuperAdmin(db: Db, userId: string): Promise<void> {
   if (!(await isSuperAdmin(db, userId))) {
     throw new UserError("Only super admins can do this");
   }
+}
+
+/** Everything about the clubs someone is in. */
+async function clubKeys(db: Db, userId: string) {
+  const clubs = await getMyBookClubs({ db, userId });
+  return clubs.map((club) => keys.club(club.id));
 }
 
 export const report = implement(
@@ -38,7 +46,11 @@ export const listReports = implement(
   "Failed to load reports",
   async (ctx) => {
     await requireSuperAdmin(ctx.db, ctx.userId);
-    return { reports: await moderation.getOpenReports(ctx.db) };
+    const [reports, suspended] = await Promise.all([
+      moderation.getOpenReports(ctx.db),
+      users.getSuspendedAccounts(ctx.db),
+    ]);
+    return { reports, suspended };
   }
 );
 
@@ -66,9 +78,65 @@ export const resolveReport = implement(
     }
     if (resolution === "removed" && found.kind === "person") {
       // Their name showed in every club they're in.
-      const person = { db: ctx.db, userId: found.targetId };
-      const theirClubs = await getMyBookClubs(person);
-      ctx.invalidate(...theirClubs.map((club) => keys.club(club.id)));
+      ctx.invalidate(...(await clubKeys(ctx.db, found.targetId)));
     }
+  }
+);
+
+export const blockPerson = implement(
+  contract.blockPerson,
+  "Failed to block them",
+  async (ctx, person) => {
+    if (person.userId === ctx.userId) {
+      throw new UserError("You can't block yourself");
+    }
+    // Only someone they can see, so ids can't be tried out.
+    await moderation.loadVisiblePerson(ctx.viewer, person);
+    await blocks.blockPerson(ctx.db, ctx.userId, person.userId);
+    ctx.invalidate(
+      keys.blockedPeople(),
+      keys.clubDirectory(),
+      ...(await clubKeys(ctx.db, ctx.userId))
+    );
+  }
+);
+
+export const unblockPerson = implement(
+  contract.unblockPerson,
+  "Failed to unblock them",
+  async (ctx, { userId }) => {
+    await blocks.unblockPerson(ctx.db, ctx.userId, userId);
+    ctx.invalidate(
+      keys.blockedPeople(),
+      keys.clubDirectory(),
+      ...(await clubKeys(ctx.db, ctx.userId))
+    );
+  }
+);
+
+export const listBlockedPeople = implement(
+  contract.listBlockedPeople,
+  "Failed to load who you blocked",
+  async (ctx) => ({ people: await blocks.getBlockedPeople(ctx.viewer) })
+);
+
+export const suspendAccount = implement(
+  contract.suspendAccount,
+  "Failed to suspend the account",
+  async (ctx, { userId }) => {
+    await requireSuperAdmin(ctx.db, ctx.userId);
+    const theirs = await clubKeys(ctx.db, userId);
+    await users.suspendAccount(ctx.db, userId);
+    ctx.invalidate(keys.reports(), keys.clubDirectory(), ...theirs);
+  }
+);
+
+export const restoreAccount = implement(
+  contract.restoreAccount,
+  "Failed to restore the account",
+  async (ctx, { userId }) => {
+    await requireSuperAdmin(ctx.db, ctx.userId);
+    await users.restoreAccount(ctx.db, userId);
+    ctx.invalidate(keys.reports());
   }
 );

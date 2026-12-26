@@ -82,12 +82,13 @@ describe("getMeetingDetails nominator visibility", () => {
     votes: [],
   };
 
-  async function load(isAdmin: boolean) {
-    const { db } = fakeDb([
+  async function load(isAdmin: boolean, blocked: string[] = []) {
+    const results = [
       { data: meetingRow },
       { data: { is_admin: isAdmin } },
       { data: [optionRow] },
-    ]);
+    ];
+    const { db } = fakeDb(results, blocked);
     const viewer = { db, userId: "viewer" } as unknown as Viewer;
     const details = await getMeetingDetails(viewer, "m1");
     return details!.nominations[0];
@@ -99,6 +100,13 @@ describe("getMeetingDetails nominator visibility", () => {
 
   it("keeps nominations anonymous for other members", async () => {
     expect((await load(false)).nominatorName).toBeNull();
+  });
+
+  it("keeps the book but not the note of someone the viewer blocked", async () => {
+    expect((await load(false)).nominationNote).toBe("Read it!");
+    const option = await load(false, ["carol"]);
+    expect(option.nominationNote).toBeNull();
+    expect(option.book.title).toBe("Book");
   });
 });
 

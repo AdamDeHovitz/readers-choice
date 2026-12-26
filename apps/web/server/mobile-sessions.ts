@@ -3,6 +3,7 @@ import { jwtVerify, SignJWT } from "jose";
 import type { Session } from "@readers-choice/contract/auth";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db } from "./db";
+import { throwIfDbError } from "./errors";
 import { derivedKey, hashToken, newOpaqueToken } from "./tokens";
 
 /**
@@ -93,7 +94,11 @@ export async function startSession(
     })
     .select("id")
     .single();
-  if (error) throw error;
+  if (error) {
+    // Refused if the account is suspended.
+    throwIfDbError(error);
+    throw error;
+  }
   return sessionFor(user, data.id, refreshToken, now);
 }
 

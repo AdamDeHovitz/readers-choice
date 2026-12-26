@@ -3,7 +3,7 @@
 import Image from "next/image";
 import type { OpenReport } from "@readers-choice/contract/moderation";
 import { REPORT_REASONS } from "@readers-choice/core/moderation";
-import { resolveReport } from "@/app/actions/moderation";
+import { resolveReport, suspendAccount } from "@/app/actions/moderation";
 import { useAction } from "@/hooks/use-action";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,9 +36,12 @@ function removal({ kind }: OpenReport) {
 /** Reports waiting for a super admin, oldest first. */
 export function ReportList({ reports }: { reports: OpenReport[] }) {
   const resolve = useAction(resolveReport);
+  const suspend = useAction(suspendAccount);
+  const busy = resolve.pending || suspend.pending;
+  const error = resolve.error ?? suspend.error;
   return (
     <div className="space-y-3">
-      {resolve.error && <Alert variant="destructive">{resolve.error}</Alert>}
+      {error && <Alert variant="destructive">{error}</Alert>}
       <ul className="space-y-3">
         {reports.map((report) => (
           <li
@@ -75,7 +78,7 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                disabled={resolve.pending}
+                disabled={busy}
                 className="bg-red-600 text-white hover:bg-red-700"
                 onClick={() => {
                   if (!confirm(removal(report).question)) return;
@@ -90,7 +93,7 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={resolve.pending}
+                disabled={busy}
                 onClick={() =>
                   void resolve.run({
                     reportId: report.id,
@@ -100,10 +103,47 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
               >
                 Dismiss
               </Button>
+              {report.reportedUser && !report.reportedUser.isSuspended && (
+                <SuspendButton
+                  name={report.reportedUser.name}
+                  disabled={busy}
+                  onSuspend={suspend.run}
+                  userId={report.reportedUser.id}
+                />
+              )}
             </div>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function SuspendButton({
+  userId,
+  name,
+  disabled,
+  onSuspend,
+}: {
+  userId: string;
+  name: string;
+  disabled: boolean;
+  onSuspend: (input: { userId: string }) => unknown;
+}) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={disabled}
+      className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800"
+      onClick={() => {
+        const sure = confirm(
+          `Suspend ${name}?\n\nThey leave all their clubs, their notes are erased, and they can't join or create a club. Restoring them later doesn't bring those back.`
+        );
+        if (sure) onSuspend({ userId });
+      }}
+    >
+      Suspend account
+    </Button>
   );
 }

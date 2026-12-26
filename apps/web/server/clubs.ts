@@ -3,6 +3,7 @@ import { cache } from "react";
 import type { ClubMember, MyClub } from "@readers-choice/contract/clubs";
 import { isListed, type JoinPolicy } from "@readers-choice/core/join-policy";
 import { UserError } from "@readers-choice/core/user-error";
+import { getBlockedIds } from "./blocks";
 import { createAdminClient, type Db } from "./db";
 import { throwIfDbError } from "./errors";
 import { toViewerJoinRequest } from "./join-requests";
@@ -29,6 +30,9 @@ export async function getMyBookClubs({
   }));
 }
 
+/** Who a signed-out visitor blocked. */
+const NOBODY: ReadonlySet<string> = new Set();
+
 export interface BookClubDetails {
   id: string;
   name: string;
@@ -52,7 +56,7 @@ export const getBookClubDetails = cache(async function getBookClubDetails(
 ): Promise<BookClubDetails | null> {
   const db = viewer?.db ?? createAdminClient();
 
-  const [clubResult, membersResult] = await Promise.all([
+  const [clubResult, membersResult, blocked] = await Promise.all([
     db
       .from("book_clubs")
       .select("id, name, description, join_policy")
@@ -65,6 +69,7 @@ export const getBookClubDetails = cache(async function getBookClubDetails(
       )
       .eq("book_club_id", bookClubId)
       .order("joined_at", { ascending: true }),
+    viewer ? getBlockedIds(viewer) : NOBODY,
   ]);
   if (clubResult.error) throw clubResult.error;
   if (membersResult.error) throw membersResult.error;
@@ -91,6 +96,7 @@ export const getBookClubDetails = cache(async function getBookClubDetails(
           avatarUrl: user.avatar_url,
           isAdmin: is_admin === true,
           joinedAt: joined_at,
+          isBlocked: blocked.has(user.id),
         }))
       : [],
     currentUserIsAdmin: self?.is_admin === true,
@@ -126,25 +132,31 @@ export async function getBrowsableBookClubs(
   const db = viewer?.db ?? createAdminClient();
   const none = Promise.resolve({ data: [], error: null });
 
-  const [clubsResult, membershipsResult, requestsResult, listUnlisted] =
-    await Promise.all([
-      db
-        .from("book_clubs")
-        .select(
-          "id, name, description, created_at, join_policy, members(count)"
-        )
-        .order("created_at", { ascending: false }),
-      viewer
-        ? db.from("members").select("book_club_id").eq("user_id", viewer.userId)
-        : none,
-      viewer
-        ? db
-            .from("join_requests")
-            .select("book_club_id, status, message, decided_at")
-            .eq("user_id", viewer.userId)
-        : none,
-      includeUnlisted,
-    ]);
+  const [
+    clubsResult,
+    membershipsResult,
+    requestsResult,
+    listUnlisted,
+    blocked,
+  ] = await Promise.all([
+    db
+      .from("book_clubs")
+      .select(
+        "id, name, description, created_at, created_by, join_policy, members(count)"
+      )
+      .order("created_at", { ascending: false }),
+    viewer
+      ? db.from("members").select("book_club_id").eq("user_id", viewer.userId)
+      : none,
+    viewer
+      ? db
+          .from("join_requests")
+          .select("book_club_id, status, message, decided_at")
+          .eq("user_id", viewer.userId)
+      : none,
+    includeUnlisted,
+    viewer ? getBlockedIds(viewer) : NOBODY,
+  ]);
   if (clubsResult.error) throw clubsResult.error;
   if (membershipsResult.error) throw membershipsResult.error;
   if (requestsResult.error) throw requestsResult.error;
@@ -162,7 +174,10 @@ export async function getBrowsableBookClubs(
   return clubsResult.data
     .filter(
       (club) =>
-        listUnlisted || isListed(club.join_policy) || memberOf.has(club.id)
+        listUnlisted ||
+        memberOf.has(club.id) ||
+        (isListed(club.join_policy) &&
+          !(club.created_by && blocked.has(club.created_by)))
     )
     .map((club) => ({ club, request: requests.get(club.id) }))
     .map(({ club, request }) => ({
@@ -190,7 +205,8 @@ export async function createBookClub(
     p_creator_id: creatorId,
     ...(club.description && { p_description: club.description }),
   });
-  if (error) throw error;
+  throwIfDbError(error);
+  if (!data) throw new Error("create_book_club returned no id");
   return data;
 }
 
@@ -203,7 +219,7 @@ export async function addMember(
   const { error } = await db
     .from("members")
     .insert({ book_club_id: bookClubId, user_id: userId, is_admin: isAdmin });
-  if (error) throw error;
+  throwIfDbError(error);
 }
 
 /** Atomic; the database refuses to demote the club's last admin. */

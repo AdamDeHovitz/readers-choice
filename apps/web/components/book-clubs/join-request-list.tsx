@@ -7,6 +7,7 @@ import {
   declineJoinRequest,
 } from "@/app/actions/book-clubs";
 import { useAction } from "@/hooks/use-action";
+import { BlockButton } from "@/components/moderation/block-button";
 import { ReportDialog } from "@/components/moderation/report-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -94,6 +95,11 @@ export function JoinRequestList({
                       userId: request.userId,
                     }}
                     what={request.name}
+                  />
+                  <BlockButton
+                    bookClubId={bookClubId}
+                    person={{ id: request.userId, name: request.name }}
+                    isBlocked={false}
                   />
                 </div>
               </div>
