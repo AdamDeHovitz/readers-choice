@@ -28,7 +28,12 @@ function signingKey(): { keyId: string; key: KeyObject } | null {
   const pem = process.env.APPLE_PRIVATE_KEY?.replaceAll("\\n", "\n").trim();
   if (!keyId || !pem) return null;
   try {
-    return { keyId, key: createPrivateKey(pem) };
+    const key = createPrivateKey(pem);
+    // Another kind of key would fail later, while signing.
+    if (key.asymmetricKeyDetails?.namedCurve !== "prime256v1") {
+      throw new Error("Not a P-256 key");
+    }
+    return { keyId, key };
   } catch {
     // Never log the cause: it could quote the key. Every page loads auth.ts,
     // so a bad key turns Apple sign-in off rather than breaking the site.

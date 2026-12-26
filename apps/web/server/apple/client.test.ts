@@ -52,6 +52,12 @@ describe("appleClientSecret", () => {
     vi.stubEnv("APPLE_PRIVATE_KEY", "not-a-key");
     expect(appleClientSecret(APPLE_APP_ID)).toBeNull();
     expect(JSON.stringify(log.mock.calls)).not.toContain("not-a-key");
+    const wrongKind = generateKeyPairSync("ed25519").privateKey;
+    vi.stubEnv(
+      "APPLE_PRIVATE_KEY",
+      wrongKind.export({ type: "pkcs8", format: "pem" }).toString()
+    );
+    expect(appleClientSecret(APPLE_APP_ID)).toBeNull();
     vi.stubEnv("APPLE_PRIVATE_KEY", "");
     expect(appleClientSecret(APPLE_APP_ID)).toBeNull();
   });

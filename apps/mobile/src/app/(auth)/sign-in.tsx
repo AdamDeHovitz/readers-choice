@@ -3,7 +3,11 @@ import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { sessions } from "@/auth";
-import { appleSignInAvailable, getAppleCredential } from "@/auth/apple";
+import {
+  appleSignInAvailable,
+  forgetAppleName,
+  getAppleCredential,
+} from "@/auth/apple";
 import { deviceName } from "@/auth/device-name";
 import { getGoogleIdToken, googleSignInAvailable } from "@/auth/google";
 import { Alert } from "@/components/alert";
@@ -45,10 +49,12 @@ export default function SignIn() {
     if (method === "apple") {
       const credential = await getAppleCredential();
       if (!credential) return null;
-      return sessions.signInWithApple({
+      const result = await sessions.signInWithApple({
         ...credential,
         deviceName: deviceName(),
       });
+      if (result.success) await forgetAppleName();
+      return result;
     }
     return sessions.signInWithPassword({
       email,

@@ -2,12 +2,11 @@ import NextAuth from "next-auth";
 import Apple from "next-auth/providers/apple";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
-import { findAccountByAppleId, signInWithApple } from "@/server/apple/accounts";
 import {
-  appleClientSecret,
-  appleProfileName,
-  isVerified,
-} from "@/server/apple/client";
+  admitAppleSignIn,
+  appleSessionClaims,
+} from "@/server/apple/web-sign-in";
+import { appleClientSecret, appleProfileName } from "@/server/apple/client";
 import { APPLE_SERVICES_ID } from "@/server/apple/ids";
 import { createAdminClient } from "@/server/db";
 import { checkPasswordSignIn } from "@/server/password-sign-in";
@@ -41,6 +40,8 @@ export const { handlers, signIn, auth } = NextAuth({
   ...(appleSecret && {
     cookies: {
       callbackUrl: {
+        // Its own name: NextAuth keeps an old "lax" cookie as it is.
+        name: "__Secure-authjs.return-url",
         options: {
           httpOnly: true,
           sameSite: "none",
@@ -137,21 +138,7 @@ export const { handlers, signIn, auth } = NextAuth({
       if (account?.type === "credentials") return true;
 
       if (account?.provider === "apple") {
-        try {
-          await signInWithApple(createAdminClient(), {
-            appleId: account.providerAccountId,
-            email: isVerified(profile?.email_verified)
-              ? (user.email ?? null)
-              : null,
-            name: user.name ?? null,
-            clientId: APPLE_SERVICES_ID,
-            refreshToken: account.refresh_token ?? null,
-          });
-          return true;
-        } catch (error) {
-          console.error("Error during Apple sign in:", error);
-          return false;
-        }
+        return admitAppleSignIn(user, account, profile);
       }
 
       const googleId = account?.providerAccountId;
@@ -176,22 +163,13 @@ export const { handlers, signIn, auth } = NextAuth({
     async jwt({ token, user, account }) {
       // On first sign-in, store our user id in the token.
       if (user) {
-        const db = createAdminClient();
         if (account?.provider === "apple") {
-          // Apple sends the name only once and the email not always, so take
-          // both from our account.
-          const found = await findAccountByAppleId(
-            db,
-            account.providerAccountId
-          );
-          if (found) {
-            token.userId = found.id;
-            token.name = found.name;
-            token.email = found.email;
-          }
-          return token;
+          return {
+            ...token,
+            ...(await appleSessionClaims(account.providerAccountId)),
+          };
         }
-        const userId = await signedInUserId(db, user, account);
+        const userId = await signedInUserId(createAdminClient(), user, account);
         if (userId) token.userId = userId;
       }
       return token;
@@ -205,5 +183,6 @@ export const { handlers, signIn, auth } = NextAuth({
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
 });

@@ -114,8 +114,9 @@ export async function upsertGoogleAccount(
 }
 
 /**
- * Take away a password nobody proved was the email owner's, and whatever it
- * could have started. For the first Google or Apple sign-in to an account.
+ * Take away a password nobody proved was the email owner's, and the app
+ * sessions and connected apps it could have started. Website sessions survive
+ * until #102, since nothing checks those against the database. For the first Google or Apple sign-in to an account.
  */
 export async function dropUnverifiedAccess(
   db: Db,

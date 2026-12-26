@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { AppleSignInButton } from "@/components/auth/apple-sign-in-button";
 import { SignInButton } from "@/components/auth/sign-in-button";
 import { CredentialsForm } from "@/components/auth/credentials-form";
@@ -13,9 +14,11 @@ interface LoginFormProps {
   callbackUrl: string;
   /** Offer Sign in with Apple. */
   apple: boolean;
+  /** Why the last sign-in failed, if it did. */
+  error: string | null;
 }
 
-export function LoginForm({ callbackUrl, apple }: LoginFormProps) {
+export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
   const [mode, setMode] = useState<AuthMode>("provider");
 
   return (
@@ -30,6 +33,8 @@ export function LoginForm({ callbackUrl, apple }: LoginFormProps) {
               Sign in to see your book clubs
             </p>
           </div>
+
+          {error && <Alert variant="destructive">{error}</Alert>}
 
           {mode !== "register" && (
             <div

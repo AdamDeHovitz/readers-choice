@@ -5,6 +5,18 @@ import type { Db } from "../db";
 import { dropUnverifiedAccess, findAccountByEmail } from "../users";
 import { revokeAppleToken } from "./client";
 
+const REFUSALS = {
+  apple_email: "Apple didn't share an email address for you.",
+  apple_linked: "This email is already linked to a different Apple account.",
+};
+
+/** The login page has its own words for each reason (login-errors.ts). */
+export class AppleSignInRefused extends UserError {
+  constructor(readonly reason: keyof typeof REFUSALS) {
+    super(REFUSALS[reason]);
+  }
+}
+
 export interface AppleSignIn {
   appleId: string;
   /** Verified, or null when Apple didn't send one. */
@@ -66,7 +78,7 @@ async function linkOrCreate(
   { appleId, email: rawEmail, name }: AppleSignIn
 ): Promise<AppleAccount> {
   if (!rawEmail) {
-    throw new UserError("Apple didn't share an email address for you.");
+    throw new AppleSignInRefused("apple_email");
   }
   const email = normalizeEmail(rawEmail);
   const existing = await findAccountByEmail(db, email);
@@ -82,9 +94,7 @@ async function linkOrCreate(
   }
 
   if (existing.appleId) {
-    throw new UserError(
-      "This email is already linked to a different Apple account."
-    );
+    throw new AppleSignInRefused("apple_linked");
   }
   // Google already proved who owns the address; a password doesn't.
   if (!existing.googleId) await dropUnverifiedAccess(db, existing.id);
