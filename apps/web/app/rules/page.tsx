@@ -43,9 +43,9 @@ export default function RulesPage() {
       <section>
         <h2>What we do about it</h2>
         <p>
-          We turn away slurs and obscene language before they&apos;re posted. We
-          can remove anything that breaks these rules, and close the account of
-          whoever posted it.
+          We turn away many slurs and obscene language before they&apos;re
+          posted. We can remove anything that breaks these rules, and close the
+          account of whoever posted it.
         </p>
         <p>
           Club admins can also remove people from their club, and you can leave

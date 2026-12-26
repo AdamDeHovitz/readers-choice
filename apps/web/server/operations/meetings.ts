@@ -1,8 +1,13 @@
 import "server-only";
 import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/meetings";
+import { descriptionToPlainText } from "@readers-choice/core/sanitize-description";
 import { UserError } from "@readers-choice/core/user-error";
 import { loadForMember, requireAdmin } from "../authz";
+import {
+  refuseObjectionable,
+  refuseObjectionableEdit,
+} from "../content-filter";
 import { saveBook } from "../books";
 import { getBookClubDetails } from "../clubs";
 import { optionalText } from "../input";
@@ -62,6 +67,7 @@ export const createMeeting = implement(
       ctx.userId,
       "Only admins can create meetings"
     );
+    refuseObjectionable("club", fields.details);
     const [themeId, bookId] = await Promise.all([
       findOrCreateTheme(ctx.db, bookClubId, fields.themeName, ctx.userId),
       book ? saveBook(ctx.db, book) : null,
@@ -94,6 +100,7 @@ export const logPastMeeting = implement(
       ctx.userId,
       "Only admins can log past meetings"
     );
+    refuseObjectionable("club", details);
     const [themeId, bookId] = await Promise.all([
       findOrCreateTheme(ctx.db, bookClubId, themeName, ctx.userId),
       saveBook(ctx.db, book),
@@ -127,6 +134,9 @@ export const updateMeeting = implement(
       bookClubId,
       ctx.userId,
       "Only admins can update meetings"
+    );
+    await refuseObjectionableEdit("club", optionalText(details), () =>
+      meetings.getMeetingNote(ctx.db, meetingId)
     );
     const [themeId, bookId] = await Promise.all([
       findOrCreateTheme(ctx.db, bookClubId, themeName, ctx.userId),
@@ -173,6 +183,15 @@ export const updateBookOption = implement(
       meeting.bookClubId,
       ctx.userId,
       "Only admins can edit book details"
+    );
+    // The form may send a book's own description back as plain text.
+    await refuseObjectionableEdit(
+      "club",
+      descriptionToPlainText(description),
+      async () =>
+        descriptionToPlainText(
+          await meetings.getBookOptionDescription(ctx.db, bookOptionId)
+        )
     );
     await meetings.updateBookOptionMetadata(
       ctx.db,

@@ -105,7 +105,7 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 
 The App Store requires a filter, a way to report things, blocking and a contact address for apps where people post.
 
-- **Filter:** `refuseObjectionable` (`apps/web/server/content-filter.ts`) turns away slurs and obscene language in everything people write, and swearing too where strangers read it. It runs in `apps/web/server/`, not in the contracts, so installed apps get a message they can show. A new text field that others can read must call it. Our word list is short on purpose: books have hard titles.
+- **Filter:** `refuseObjectionable` (`apps/web/server/content-filter.ts`) turns away a short list of slurs and obscene words in everything people write, and swearing too where strangers read it. It runs in `apps/web/server/`, not in the contracts, so installed apps get a message they can show. A new text field that others can read must call it; an edit calls `refuseObjectionableEdit`, which allows what was there already. The list matches whole words, and leaves out any that are also names.
 - **Rules and help:** `/rules` and `/support` are public. The sign-in screens say that continuing means agreeing to the rules.
 
 ## Theme deck

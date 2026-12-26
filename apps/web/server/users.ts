@@ -84,7 +84,7 @@ export async function upsertGoogleAccount(
   if (!existing) {
     const { error } = await db.from("users").insert({
       email,
-      name: presentableName(profile.name),
+      name: presentableName(profile.name) ?? "Reader",
       avatar_url: profile.image,
       google_id: profile.googleId,
     });
@@ -103,10 +103,11 @@ export async function upsertGoogleAccount(
     await dropUnverifiedAccess(db, existing.id);
   }
 
+  const name = presentableName(profile.name);
   const { error } = await db
     .from("users")
     .update({
-      name: presentableName(profile.name),
+      ...(name && { name }),
       avatar_url: profile.image,
       google_id: profile.googleId,
     })

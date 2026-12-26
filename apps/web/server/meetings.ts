@@ -8,7 +8,6 @@ import {
 import { UserError } from "@readers-choice/core/user-error";
 import { getMembership, requireMember } from "./authz";
 import { toBook } from "./books";
-import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import type { Viewer } from "./viewer";
 
@@ -55,6 +54,34 @@ export async function getMeetingContext(
   if (error) throw error;
   if (!data) throw new UserError(MEETING_NOT_FOUND);
   return toMeetingContext(data);
+}
+
+/** A meeting's note from the host, as it is now. */
+export async function getMeetingNote(
+  db: Db,
+  meetingId: string
+): Promise<string | null> {
+  const { data, error } = await db
+    .from("meetings")
+    .select("details")
+    .eq("id", meetingId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.details ?? null;
+}
+
+/** A nominated book's description as members see it: an admin's, or its own. */
+export async function getBookOptionDescription(
+  db: Db,
+  bookOptionId: string
+): Promise<string | null> {
+  const { data, error } = await db
+    .from("book_options")
+    .select("description_override, books (description)")
+    .eq("id", bookOptionId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.description_override ?? data?.books?.description ?? null;
 }
 
 /** The books nominated for a meeting, by book option. */
@@ -250,7 +277,6 @@ export interface MeetingInput {
 }
 
 function toMeetingRow(input: MeetingInput) {
-  refuseObjectionable("club", input.details);
   return {
     meeting_date: input.meetingDate,
     nomination_deadline: input.nominationDeadline,
@@ -351,7 +377,6 @@ export async function updateBookOptionMetadata(
   description: string | null,
   pageCount: number | null
 ): Promise<void> {
-  refuseObjectionable("club", description);
   const { error } = await db
     .from("book_options")
     .update({

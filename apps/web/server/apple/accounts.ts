@@ -87,7 +87,11 @@ async function linkOrCreate(
   if (!existing) {
     const { data, error } = await db
       .from("users")
-      .insert({ email, name: presentableName(name), apple_id: appleId })
+      .insert({
+        email,
+        name: presentableName(name) ?? "Reader",
+        apple_id: appleId,
+      })
       .select("id, name, email")
       .single();
     if (error) throw error;
