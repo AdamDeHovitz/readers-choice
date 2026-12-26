@@ -57,6 +57,8 @@ const clubMember = z.object({
   avatarUrl: z.string().nullable(),
   isAdmin: z.boolean(),
   joinedAt: z.string().nullable(),
+  /** The viewer blocked them. */
+  isBlocked: z.boolean(),
 });
 export type ClubMember = z.output<typeof clubMember>;
 
@@ -66,6 +68,8 @@ const pendingJoinRequest = z.object({
   avatarUrl: z.string().nullable(),
   /** The requester's note to the admins. */
   message: z.string().nullable(),
+  /** The viewer blocked them, so their note is left out. */
+  isBlocked: z.boolean(),
   requestedAt: z.string(),
 });
 export type PendingJoinRequest = z.output<typeof pendingJoinRequest>;

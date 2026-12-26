@@ -44,55 +44,55 @@ interface PageBudget {
 
 const PAGES: Record<string, PageBudget | PageBudget[]> = {
   "(main)/browse/page.tsx": {
-    tab: { rounds: 1, queries: 4 },
-    load: { rounds: 1, queries: 4 },
+    tab: { rounds: 1, queries: 5 },
+    load: { rounds: 1, queries: 5 },
   },
   "(main)/dashboard/page.tsx": {
     tab: { rounds: 1, queries: 1 },
     load: { rounds: 1, queries: 1 },
   },
   "(main)/moderation/page.tsx": {
-    tab: { rounds: 2, queries: 2 },
-    load: { rounds: 2, queries: 2 },
+    tab: { rounds: 2, queries: 3 },
+    load: { rounds: 2, queries: 3 },
   },
   "(main)/settings/page.tsx": {
-    tab: { rounds: 1, queries: 4 },
-    load: { rounds: 1, queries: 4 },
+    tab: { rounds: 1, queries: 5 },
+    load: { rounds: 1, queries: 5 },
   },
   "book-clubs/[id]/(club)/global-rankings/page.tsx": {
     tab: { rounds: 1, queries: 3 },
-    load: { rounds: 1, queries: 6 },
+    load: { rounds: 1, queries: 7 },
   },
   "book-clubs/[id]/(club)/members/page.tsx": {
-    tab: { rounds: 2, queries: 5 },
-    load: { rounds: 2, queries: 6 },
+    tab: { rounds: 2, queries: 6 },
+    load: { rounds: 2, queries: 7 },
   },
   "book-clubs/[id]/(club)/page.tsx": [
     {
-      tab: { rounds: 2, queries: 5 },
-      load: { rounds: 2, queries: 6 },
+      tab: { rounds: 2, queries: 6 },
+      load: { rounds: 2, queries: 7 },
     },
     {
       visitor: true,
-      tab: { rounds: 2, queries: 3 },
-      load: { rounds: 2, queries: 4 },
+      tab: { rounds: 2, queries: 4 },
+      load: { rounds: 2, queries: 5 },
     },
   ],
   "book-clubs/[id]/(club)/rankings/page.tsx": {
     tab: { rounds: 1, queries: 3 },
-    load: { rounds: 1, queries: 6 },
+    load: { rounds: 1, queries: 7 },
   },
   "book-clubs/[id]/(club)/schedule/page.tsx": {
-    tab: { rounds: 1, queries: 4 },
-    load: { rounds: 1, queries: 5 },
+    tab: { rounds: 1, queries: 5 },
+    load: { rounds: 1, queries: 6 },
   },
   "book-clubs/[id]/(club)/themes/page.tsx": {
-    tab: { rounds: 1, queries: 2 },
-    load: { rounds: 1, queries: 5 },
+    tab: { rounds: 1, queries: 3 },
+    load: { rounds: 1, queries: 6 },
   },
   "book-clubs/[id]/(club)/year-review/page.tsx": {
     tab: { rounds: 2, queries: 6 },
-    load: { rounds: 2, queries: 9 },
+    load: { rounds: 2, queries: 10 },
   },
   "book-clubs/[id]/(fullscreen)/year-review/present/page.tsx": {
     tab: { rounds: 2, queries: 6 },
@@ -106,23 +106,23 @@ const PAGES: Record<string, PageBudget | PageBudget[]> = {
   "meetings/[id]/page.tsx": [
     {
       phase: "nominating",
-      tab: { rounds: 2, queries: 6 },
-      load: { rounds: 2, queries: 7 },
+      tab: { rounds: 2, queries: 7 },
+      load: { rounds: 2, queries: 8 },
     },
     {
       phase: "voting",
-      tab: { rounds: 2, queries: 6 },
-      load: { rounds: 2, queries: 7 },
+      tab: { rounds: 2, queries: 7 },
+      load: { rounds: 2, queries: 8 },
     },
     {
       phase: "closed",
-      tab: { rounds: 4, queries: 11 },
-      load: { rounds: 4, queries: 12 },
+      tab: { rounds: 4, queries: 12 },
+      load: { rounds: 4, queries: 13 },
     },
     {
       phase: "finalized",
-      tab: { rounds: 2, queries: 6 },
-      load: { rounds: 2, queries: 7 },
+      tab: { rounds: 2, queries: 7 },
+      load: { rounds: 2, queries: 8 },
     },
   ],
 };
@@ -141,9 +141,10 @@ const PAGES_WITHOUT_QUERIES: Record<string, string> = {
 
 const OPERATIONS: Record<string, Budget & { input: object }> = {
   "books.search": { input: { query: "" }, rounds: 0, queries: 0 },
-  "clubs.browse": { input: {}, rounds: 1, queries: 3 },
-  "clubs.members": { input: { bookClubId: CLUB }, rounds: 2, queries: 5 },
-  "moderation.reports": { input: {}, rounds: 2, queries: 2 },
+  "clubs.browse": { input: {}, rounds: 1, queries: 4 },
+  "clubs.members": { input: { bookClubId: CLUB }, rounds: 2, queries: 7 },
+  "moderation.reports": { input: {}, rounds: 2, queries: 3 },
+  "moderation.blocked": { input: {}, rounds: 1, queries: 1 },
   "clubs.mine": { input: {}, rounds: 1, queries: 1 },
   "connectedApps.list": { input: {}, rounds: 1, queries: 1 },
   "invites.get": {
@@ -159,8 +160,8 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
   },
   "libraries.mine": { input: {}, rounds: 1, queries: 1 },
   "libraries.search": { input: { query: "" }, rounds: 0, queries: 0 },
-  "meetings.get": { input: { meetingId: MEETING }, rounds: 2, queries: 5 },
-  "meetings.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 4 },
+  "meetings.get": { input: { meetingId: MEETING }, rounds: 2, queries: 6 },
+  "meetings.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 5 },
   "meetings.results": { input: { meetingId: MEETING }, rounds: 2, queries: 6 },
   "rankings.book": {
     input: { bookClubId: CLUB, bookId: BOOK, year: 2026 },
@@ -169,9 +170,9 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
   },
   "rankings.club": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
   "rankings.mine": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
-  "themes.deck": { input: { bookClubId: CLUB }, rounds: 1, queries: 2 },
-  "themes.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 2 },
-  "themes.suggestions": { input: { bookClubId: CLUB }, rounds: 1, queries: 2 },
+  "themes.deck": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
+  "themes.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
+  "themes.suggestions": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
   "yearReview.get": {
     input: { bookClubId: CLUB, year: 2026 },
     rounds: 2,

@@ -8,6 +8,7 @@ import { Alert } from "@/components/alert";
 import { LinkRow } from "@/components/link-row";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
+import { BlockedPeople } from "@/features/members/blocked-people";
 import { confirm } from "@/lib/confirm";
 import { space } from "@/theme";
 
@@ -74,6 +75,7 @@ export default function Settings() {
           detail="See Libby waits while you vote"
         />
       </Section>
+      <BlockedPeople />
       <Section title="About">
         <RowGroup>
           <ActionRow

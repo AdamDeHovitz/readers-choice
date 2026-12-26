@@ -14,3 +14,7 @@ export const REPORT_DETAILS_MAX = 1000;
 /** What both apps say once a report is in. */
 export const REPORT_THANKS =
   "Thanks for telling us. We'll look at it soon, and we won't say who reported it.";
+
+/** What both apps say before blocking someone. */
+export const BLOCK_EXPLAINED =
+  "You won't see their notes, theme ideas or clubs in Browse. They won't be told, and their votes still count. You can unblock them in Settings.";

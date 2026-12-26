@@ -1026,6 +1026,40 @@ export type Database = {
           },
         ];
       };
+      user_blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey";
+            columns: ["blocked_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey";
+            columns: ["blocker_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       user_libraries: {
         Row: {
           created_at: string;
@@ -1072,6 +1106,7 @@ export type Database = {
           name: string;
           password_hash: string | null;
           profile_removed_at: string | null;
+          suspended_at: string | null;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -1087,6 +1122,7 @@ export type Database = {
           name: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          suspended_at?: string | null;
           updated_at?: string | null;
         };
         Update: {
@@ -1101,6 +1137,7 @@ export type Database = {
           name?: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          suspended_at?: string | null;
           updated_at?: string | null;
         };
         Relationships: [];
@@ -1322,10 +1359,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      suspend_account: { Args: { p_user_id: string }; Returns: undefined };
       toggle_book_vote: {
         Args: { p_book_option_id: string; p_user_id: string };
         Returns: boolean;
       };
+      withdraw_from_clubs: { Args: { p_user_id: string }; Returns: undefined };
     };
     Enums: {
       club_join_policy: "invite_only" | "request" | "open";

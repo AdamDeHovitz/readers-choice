@@ -44,12 +44,14 @@ export default function RulesPage() {
         <h2>What we do about it</h2>
         <p>
           We turn away many slurs and obscene language before they&apos;re
-          posted. We can remove anything that breaks these rules, and close the
-          account of whoever posted it.
+          posted. We can remove anything that breaks these rules, and suspend
+          the account that posted it, which takes it out of its clubs and stops
+          it joining others.
         </p>
         <p>
-          Club admins can also remove people from their club, and you can leave
-          a club at any time from its Members page.
+          You can block someone on a club&apos;s Members page, so you stop
+          seeing their notes and theme ideas. Club admins can remove people from
+          their club, and you can leave a club at any time.
         </p>
       </section>
 

@@ -99,14 +99,14 @@ async function loadReported(
       };
     }
     case "person":
-      return loadReportedPerson({ db, userId }, target);
+      return loadVisiblePerson({ db, userId }, target);
   }
 }
 
 /** Members see who's in their club; its admins also see who's asking to join. */
-async function loadReportedPerson(
+export async function loadVisiblePerson(
   { db, userId }: Pick<Viewer, "db" | "userId">,
-  target: Extract<ReportTarget, { kind: "person" }>
+  target: { bookClubId: string; userId: string }
 ): Promise<Reported> {
   const { bookClubId } = target;
   const { isAdmin } = await requireMember(db, bookClubId, userId);
@@ -178,7 +178,7 @@ export async function getOpenReports(db: Db): Promise<OpenReport[]> {
     .select(
       `id, created_at, kind, content, reason, details,
        reporter:users!reports_reporter_id_fkey (id, name),
-       reported:users!reports_reported_user_id_fkey (id, name, avatar_url),
+       reported:users!reports_reported_user_id_fkey (id, name, avatar_url, suspended_at),
        book_clubs (id, name)`
     )
     .is("resolved_at", null)
@@ -197,6 +197,7 @@ export async function getOpenReports(db: Db): Promise<OpenReport[]> {
       id: row.reported.id,
       name: row.reported.name,
       avatarUrl: row.reported.avatar_url,
+      isSuspended: row.reported.suspended_at !== null,
     },
     club: row.book_clubs,
   }));

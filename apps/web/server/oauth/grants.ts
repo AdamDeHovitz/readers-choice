@@ -45,6 +45,9 @@ export async function createGrant(
     })
     .select("id")
     .single();
+  if (error?.message === "account_suspended") {
+    throw new OAuthTokenError("invalid_grant", "The account is suspended");
+  }
   if (error) throw error;
   return { grant: { ...grant, id: data.id }, refreshToken };
 }

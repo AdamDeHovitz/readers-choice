@@ -373,6 +373,24 @@ describe("listThemes", () => {
     ]);
   });
 
+  it("hides what someone the viewer blocked suggested, unless a meeting used it", async () => {
+    const { db } = fakeDb(
+      [
+        member,
+        { data: [row("a", "bob"), row("b", "bob", used), row("c", "x")] },
+      ],
+      ["bob"]
+    );
+    const { result } = await list({ userId: "me", name: "Me", db });
+    if (!result.success) throw new Error(result.error);
+    expect(
+      result.data.themes.map((t) => [t.id, t.submittedBy?.id ?? null]).sort()
+    ).toEqual([
+      ["b", null],
+      ["c", "x"],
+    ]);
+  });
+
   it("lets admins delete any unused theme", async () => {
     const { viewer } = viewerWith([
       admin,

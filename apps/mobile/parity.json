@@ -5,6 +5,8 @@
     "clubs.delete": "Site moderation, for super admins only",
     "moderation.reports": "Site moderation, for super admins only",
     "moderation.resolve": "Site moderation, for super admins only",
+    "moderation.suspend": "Site moderation, for super admins only",
+    "moderation.restore": "Site moderation, for super admins only",
     "page /moderation": "Site moderation, for super admins only",
     "connectedApps.list": "Managing AI apps' access belongs with their web sign-in",
     "connectedApps.revoke": "Managing AI apps' access belongs with their web sign-in",

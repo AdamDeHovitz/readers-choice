@@ -46,7 +46,9 @@ export function MemberRows({
               .filter(Boolean)
               .join(", ")}
             accessibilityHint={
-              canManage ? "Change their role or remove them" : "Report them"
+              canManage
+                ? "Change their role or remove them"
+                : "Report or block them"
             }
             style={styles.row}
           >

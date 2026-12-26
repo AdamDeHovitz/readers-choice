@@ -21,6 +21,7 @@ export function pathsFor(key: InvalidationKey): string[] {
         case "clubs":
           return ["/dashboard"];
         case "connectedApps":
+        case "blocked":
           return ["/settings"];
         case "libraries":
           // Meetings show each book's wait at them.

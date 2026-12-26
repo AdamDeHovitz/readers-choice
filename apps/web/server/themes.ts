@@ -9,6 +9,7 @@ import {
   type ThemeVote,
 } from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
+import { getBlockedIds } from "./blocks";
 import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import { isUniqueViolation } from "./errors";
@@ -112,6 +113,10 @@ export async function suggestTheme(
       timesUsed: existing.meetings.length,
     });
   if (existing && !hiddenStarter) {
+    const blocked = await getBlockedIds({ db, userId: submittedBy });
+    if (existing.submitted_by && blocked.has(existing.submitted_by)) {
+      throw new UserError("The club already has a theme like that");
+    }
     throw new UserError(
       `Theme "${existing.name}" already exists (similar to "${trimmed}")`
     );
@@ -158,18 +163,27 @@ export async function suggestTheme(
 
 /** Theme names for autocomplete: unused themes first, then by score. */
 export async function getThemeSuggestions(
-  db: Db,
+  viewer: Viewer,
   bookClubId: string
 ): Promise<string[]> {
-  const { data, error } = await db
+  const themesQuery = viewer.db
     .from("themes")
     .select(
       "name, starter_key, submitted_by, theme_votes (interested), meetings (id)"
     )
     .eq("book_club_id", bookClubId);
+  const [{ data, error }, blocked] = await Promise.all([
+    themesQuery,
+    getBlockedIds(viewer),
+  ]);
   if (error) throw error;
 
   return data
+    .filter(
+      (theme) =>
+        theme.meetings.length > 0 ||
+        !(theme.submitted_by && blocked.has(theme.submitted_by))
+    )
     .map((theme) => ({
       name: theme.name,
       isStarter: isStarter(theme),
@@ -189,19 +203,22 @@ export async function getThemeSuggestions(
 /** A theme row for the operations: `canDelete` depends on the member. */
 export type ThemeRecord = Omit<ClubTheme, "canDelete"> & {
   starterKey: string | null;
+  /** Someone the viewer blocked suggested it. Never show it to them. */
+  isHidden: boolean;
 };
 
 /**
  * Every theme row a club has, with votes and usage, newest first. That
- * includes starters nobody wants (see `isClubTheme`). Doesn't check
+ * includes starters nobody wants (see `isClubTheme`) and themes to hide. Doesn't check
  * membership; the operations do. Cached per request: the Themes page shows
  * the same rows as a deck and as a list.
  */
 export const getBookClubThemes = cache(async function getBookClubThemes(
-  { db, userId }: Viewer,
+  viewer: Viewer,
   bookClubId: string
 ): Promise<ThemeRecord[]> {
-  const { data, error } = await db
+  const { db, userId } = viewer;
+  const themesQuery = db
     .from("themes")
     .select(
       `id, name, description, created_at, starter_key, submitted_by,
@@ -216,8 +233,15 @@ export const getBookClubThemes = cache(async function getBookClubThemes(
     )
     .eq("book_club_id", bookClubId)
     .order("created_at", { ascending: false });
+  const [{ data, error }, blocked] = await Promise.all([
+    themesQuery,
+    getBlockedIds(viewer),
+  ]);
   if (error) throw error;
 
+  // A theme a meeting used is part of the club's history, so its name stays.
+  const byBlocked = (theme: (typeof data)[number]) =>
+    theme.submitted_by !== null && blocked.has(theme.submitted_by);
   return data.map((theme) => {
     const own = theme.theme_votes.find((vote) => vote.user_id === userId);
     const answer: ThemeVote = own?.interested ? "interested" : "not_interested";
@@ -225,17 +249,19 @@ export const getBookClubThemes = cache(async function getBookClubThemes(
     return {
       id: theme.id,
       name: theme.name,
-      pitch: theme.description,
+      pitch: byBlocked(theme) ? null : theme.description,
       createdAt: theme.created_at,
-      submittedBy: theme.users
-        ? {
-            id: theme.users.id,
-            name: theme.users.name,
-            image: theme.users.avatar_url,
-          }
-        : null,
+      submittedBy:
+        theme.users && !byBlocked(theme)
+          ? {
+              id: theme.users.id,
+              name: theme.users.name,
+              image: theme.users.avatar_url,
+            }
+          : null,
       isStarter: isStarter(theme),
       starterKey: theme.starter_key,
+      isHidden: theme.meetings.length === 0 && byBlocked(theme),
       upvoteCount: theme.theme_votes.filter((vote) => vote.interested).length,
       voteCount: theme.theme_votes.length,
       userVote,

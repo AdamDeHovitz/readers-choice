@@ -23,6 +23,7 @@ const theme = (id: string, over: object = {}) => ({
   voteCount: 0,
   userVote: null as "interested" | "not_interested" | null,
   timesUsed: 0,
+  isHidden: false,
   isStarter: "starterKey" in over,
   ...over,
 });
@@ -36,6 +37,17 @@ const starter = (key: string, over = {}) => ({
 const keysOf = (cards: readonly ThemeCard[]) => cards.map(cardKey);
 
 describe("themeDeck", () => {
+  it("deals neither a hidden theme nor the starter it stands for", () => {
+    const deck = themeDeck(
+      [
+        theme("a", { starterKey: "one", isStarter: false, isHidden: true }),
+        theme("b", { name: "Starter two", isHidden: true }),
+      ],
+      [starter("one"), starter("two"), starter("three")]
+    );
+    expect(deck.map((card) => card.name)).toEqual(["Starter three"]);
+  });
+
   it("asks about suggestions first, the least answered first, then newest", () => {
     const deck = themeDeck(
       [

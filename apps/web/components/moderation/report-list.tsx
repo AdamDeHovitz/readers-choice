@@ -3,7 +3,7 @@
 import Image from "next/image";
 import type { OpenReport } from "@readers-choice/contract/moderation";
 import { REPORT_REASONS } from "@readers-choice/core/moderation";
-import { resolveReport } from "@/app/actions/moderation";
+import { resolveReport, suspendAccount } from "@/app/actions/moderation";
 import { useAction } from "@/hooks/use-action";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,9 +36,21 @@ function removal({ kind }: OpenReport) {
 /** Reports waiting for a super admin, oldest first. */
 export function ReportList({ reports }: { reports: OpenReport[] }) {
   const resolve = useAction(resolveReport);
+  const suspend = useAction(suspendAccount);
+  const busy = resolve.pending || suspend.pending;
+  const error = resolve.error ?? suspend.error;
+
+  // Suspend first: removing closes the report, and this button with it.
+  async function removeAndSuspend(report: OpenReport) {
+    if (!report.reportedUser) return;
+    const { success } = await suspend.run({ userId: report.reportedUser.id });
+    if (success) {
+      await resolve.run({ reportId: report.id, resolution: "removed" });
+    }
+  }
   return (
     <div className="space-y-3">
-      {resolve.error && <Alert variant="destructive">{resolve.error}</Alert>}
+      {error && <Alert variant="destructive">{error}</Alert>}
       <ul className="space-y-3">
         {reports.map((report) => (
           <li
@@ -75,7 +87,7 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
-                disabled={resolve.pending}
+                disabled={busy}
                 className="bg-red-600 text-white hover:bg-red-700"
                 onClick={() => {
                   if (!confirm(removal(report).question)) return;
@@ -90,7 +102,7 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={resolve.pending}
+                disabled={busy}
                 onClick={() =>
                   void resolve.run({
                     reportId: report.id,
@@ -100,10 +112,44 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
               >
                 Dismiss
               </Button>
+              {report.reportedUser && !report.reportedUser.isSuspended && (
+                <SuspendButton
+                  name={report.reportedUser.name}
+                  disabled={busy}
+                  onSuspend={() => void removeAndSuspend(report)}
+                />
+              )}
             </div>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function SuspendButton({
+  name,
+  disabled,
+  onSuspend,
+}: {
+  name: string;
+  disabled: boolean;
+  onSuspend: () => void;
+}) {
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={disabled}
+      className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800"
+      onClick={() => {
+        const sure = confirm(
+          `Suspend ${name}?\n\nThis also removes what was reported. They leave every club and can't join or create one. Their notes are erased, clubs where they're the only member are deleted, and invite links to their clubs stop working. Restoring them later undoes none of that.`
+        );
+        if (sure) onSuspend();
+      }}
+    >
+      Remove and suspend account
+    </Button>
   );
 }

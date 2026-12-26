@@ -19,6 +19,10 @@ const DB_ERROR_MESSAGES: Record<string, string> = {
   last_admin: "Cannot remove the last admin",
   already_member: "You are already a member of this book club",
   club_invite_only: "This book club is invite-only",
+  account_suspended:
+    "This account is suspended for breaking the community rules. Email readerschoice@dehovitz.com if you think that's wrong.",
+  account_not_found: "That account is gone",
+  cannot_suspend_super_admin: "Super admins can't be suspended",
   join_request_cooldown: "You can't ask to join this book club again yet",
 };
 

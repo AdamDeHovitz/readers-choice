@@ -20,6 +20,8 @@ interface DeckTheme {
   starterKey: string | null;
   /** Whether it's still just a starter, with no member behind it. */
   isStarter: boolean;
+  /** Not to be dealt, but still taken: no starter like it is offered. */
+  isHidden: boolean;
   createdAt: string | null;
   upvoteCount: number;
   voteCount: number;
@@ -59,7 +61,8 @@ export function themeDeck(
   starters: readonly Starter[]
 ): ThemeCard[] {
   const waiting = themes.filter(
-    (theme) => theme.timesUsed === 0 && theme.userVote === null
+    (theme) =>
+      !theme.isHidden && theme.timesUsed === 0 && theme.userVote === null
   );
   const suggestions = waiting
     .filter((theme) => !theme.isStarter)

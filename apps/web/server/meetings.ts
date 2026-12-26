@@ -8,6 +8,7 @@ import {
 import { UserError } from "@readers-choice/core/user-error";
 import { getMembership, requireMember } from "./authz";
 import { toBook } from "./books";
+import { getBlockedIds } from "./blocks";
 import type { Db } from "./db";
 import type { Viewer } from "./viewer";
 
@@ -191,9 +192,10 @@ export type MeetingDetails = Omit<Meeting, "ballot">;
  * Cached per request, so the meeting layout and page share one lookup.
  */
 export const getMeetingDetails = cache(async function getMeetingDetails(
-  { db, userId }: Viewer,
+  viewer: Viewer,
   meetingId: string
 ): Promise<MeetingDetails | null> {
+  const { db, userId } = viewer;
   const { data: meeting, error } = await db
     .from("meetings")
     .select(
@@ -210,7 +212,7 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
   if (error) throw error;
   if (!meeting) return null;
 
-  const [membership, optionsResult] = await Promise.all([
+  const [membership, optionsResult, blocked] = await Promise.all([
     getMembership(db, meeting.book_clubs.id, userId),
     db
       .from("book_options")
@@ -225,6 +227,7 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
       // A steady order, so books don't move around between visits.
       .order("created_at")
       .order("id"),
+    getBlockedIds(viewer),
   ]);
   if (!membership) return null;
   if (optionsResult.error) throw optionsResult.error;
@@ -261,7 +264,10 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
       nominatorName: membership.isAdmin
         ? (option.nominator?.name ?? null)
         : null,
-      nominationNote: option.nomination_note,
+      nominationNote:
+        option.added_by && blocked.has(option.added_by)
+          ? null
+          : option.nomination_note,
     })),
     canManage: membership.isAdmin,
   };

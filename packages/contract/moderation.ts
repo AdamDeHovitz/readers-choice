@@ -55,7 +55,9 @@ const openReport = z.object({
   details: z.string().nullable(),
   reporter: person.nullable(),
   /** Who wrote it, if they still have an account. */
-  reportedUser: person.extend({ avatarUrl: z.string().nullable() }).nullable(),
+  reportedUser: person
+    .extend({ avatarUrl: z.string().nullable(), isSuspended: z.boolean() })
+    .nullable(),
   club: person.nullable(),
 });
 export type OpenReport = z.output<typeof openReport>;
@@ -63,9 +65,14 @@ export type OpenReport = z.output<typeof openReport>;
 export const listReports = defineContract({
   name: "moderation.reports",
   kind: "query",
-  description: "List the reports waiting for an answer (super admins only).",
+  description:
+    "List the reports waiting for an answer, and suspended accounts (super admins only).",
   input: z.object({}),
-  output: z.object({ reports: z.array(openReport) }),
+  output: z.object({
+    reports: z.array(openReport),
+    /** With the email, since the name may have been removed. */
+    suspended: z.array(person.extend({ email: z.string() })),
+  }),
   cacheKey: () => keys.reports(),
 });
 
@@ -78,5 +85,51 @@ export const resolveReport = defineContract({
     reportId: rowId,
     resolution: z.enum(["dismissed", "removed"]),
   }),
+  output: z.void(),
+});
+
+export const blockPerson = defineContract({
+  name: "moderation.block",
+  kind: "mutation",
+  description:
+    "Stop seeing what someone in the club, or asking to join it, writes. They aren't told.",
+  input: z.object({ bookClubId: rowId, userId: rowId }),
+  output: z.void(),
+});
+
+export const unblockPerson = defineContract({
+  name: "moderation.unblock",
+  kind: "mutation",
+  description: "See what someone writes again.",
+  input: z.object({ userId: rowId }),
+  output: z.void(),
+});
+
+export type BlockedPerson = z.output<typeof person>;
+
+export const listBlockedPeople = defineContract({
+  name: "moderation.blocked",
+  kind: "query",
+  description: "List the people the user blocked, most recent first.",
+  input: z.object({}),
+  output: z.object({ people: z.array(person) }),
+  cacheKey: () => keys.blockedPeople(),
+});
+
+export const suspendAccount = defineContract({
+  name: "moderation.suspend",
+  kind: "mutation",
+  description:
+    "Shut someone out: they leave their clubs, are signed out of the app, and can't join or create a club (super admins only).",
+  input: z.object({ userId: rowId }),
+  output: z.void(),
+});
+
+export const restoreAccount = defineContract({
+  name: "moderation.restore",
+  kind: "mutation",
+  description:
+    "End a suspension. It doesn't put them back in their clubs (super admins only).",
+  input: z.object({ userId: rowId }),
   output: z.void(),
 });

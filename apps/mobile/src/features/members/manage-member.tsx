@@ -11,14 +11,14 @@ import { Alert } from "@/components/alert";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
-import { useReport } from "@/lib/report";
 import { colors, space } from "@/theme";
 import { MemberLine } from "./member-line";
+import { ReportOrBlock } from "./report-or-block";
 
 /**
- * Report a member. Admins also change their role, or remove them. An invite link never expires, so
- * removing also turns it off unless the admin says not to: otherwise they
- * could walk back in.
+ * Report or block a member. Admins also change their role, or remove them. An
+ * invite link never expires, so removing also turns it off unless the admin
+ * says not to: otherwise they could walk back in.
  */
 export function ManageMember({
   bookClubId,
@@ -40,7 +40,6 @@ export function ManageMember({
   const [member] = useState(current);
   const [resetInvites, setResetInvites] = useState(true);
   const session = useSession();
-  const report = useReport();
   const setAdmin = useOperationMutation(setMemberAdmin);
   const remove = useOperationMutation(removeMember);
   const busy =
@@ -102,15 +101,12 @@ export function ManageMember({
         </RowGroup>
       )}
       {!isSelf && (
-        <RowGroup>
-          <ActionRow
-            label={`Report ${name}`}
-            disabled={busy}
-            onPress={() =>
-              void report({ kind: "person", bookClubId, userId }, name)
-            }
-          />
-        </RowGroup>
+        <ReportOrBlock
+          bookClubId={bookClubId}
+          member={member}
+          isBlocked={current?.isBlocked ?? false}
+          disabled={busy}
+        />
       )}
       {canManage && !isSelf && (
         <RowGroup>

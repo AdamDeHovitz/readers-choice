@@ -3,9 +3,11 @@ import type { PendingJoinRequest } from "@readers-choice/contract/clubs";
 import type { JoinPolicy } from "@readers-choice/core/join-policy";
 import { canRequestAgainAt } from "@readers-choice/core/join-policy";
 import { UserError } from "@readers-choice/core/user-error";
+import { getBlockedIds } from "./blocks";
 import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import { throwIfDbError } from "./errors";
+import type { Viewer } from "./viewer";
 
 /** Change who can join. Opening the club admits everyone waiting, atomically. */
 export async function setJoinPolicy(
@@ -152,10 +154,10 @@ export function toViewerJoinRequest(
 
 /** A club's pending requests, oldest first. Callers check the viewer is an admin. */
 export async function getPendingJoinRequests(
-  db: Db,
+  viewer: Viewer,
   bookClubId: string
 ): Promise<PendingJoinRequest[]> {
-  const { data, error } = await db
+  const requestsQuery = viewer.db
     .from("join_requests")
     .select(
       "message, created_at, users!join_requests_user_id_fkey (id, name, avatar_url)"
@@ -163,12 +165,17 @@ export async function getPendingJoinRequests(
     .eq("book_club_id", bookClubId)
     .eq("status", "pending")
     .order("created_at", { ascending: true });
+  const [{ data, error }, blocked] = await Promise.all([
+    requestsQuery,
+    getBlockedIds(viewer),
+  ]);
   if (error) throw error;
   return data.map(({ users: user, message, created_at }) => ({
     userId: user.id,
     name: user.name,
     avatarUrl: user.avatar_url,
-    message,
+    message: blocked.has(user.id) ? null : message,
+    isBlocked: blocked.has(user.id),
     requestedAt: created_at,
   }));
 }
