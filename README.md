@@ -140,6 +140,15 @@ AUTH_GOOGLE_SECRET=your_google_oauth_client_secret
 # (optional; without it, Google sign-in from the app is refused)
 GOOGLE_MOBILE_CLIENT_IDS=
 
+# Sign in with Apple, website and app (optional; without both, it's off).
+# A key from developer.apple.com with "Sign in with Apple" enabled: its ID, and
+# the contents of its .p8 file. Our team, app and Services IDs are in
+# apps/web/server/apple/ids.ts. The Services ID must have Sign in with Apple
+# configured with the app as primary App ID, the site's domain, and the return
+# URL https://<domain>/api/auth/callback/apple. Apple refuses localhost.
+APPLE_KEY_ID=
+APPLE_PRIVATE_KEY=
+
 # Google Books API key, for book descriptions Open Library lacks (optional;
 # without it, requests share Google's anonymous quota, which is usually used up).
 # Google Cloud console: enable the Books API, create an API key, and restrict

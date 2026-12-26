@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { DEMO_READ_ONLY_MESSAGE } from "../demo/guard";
 import { DEMO_VISITOR_ID } from "../demo/ids";
 import { executeOperation } from "../operation";
 import { deleteAccount } from "./account";
+
+const { revokeAppleToken } = vi.hoisted(() => ({ revokeAppleToken: vi.fn() }));
+vi.mock("../apple/client", () => ({ revokeAppleToken }));
 
 const CLUB = "22222222-0000-4000-8000-000000000001";
 const myClub = {
@@ -19,7 +22,11 @@ function viewerWith(results: Parameters<typeof fakeDb>[0], userId = "me") {
 
 describe("deleteAccount", () => {
   it("deletes the viewer, whoever the input names", async () => {
-    const { viewer, calls } = viewerWith([{ data: [myClub] }, {}]);
+    const { viewer, calls } = viewerWith([
+      { data: [myClub] },
+      { data: [{ client_id: "app", refresh_token: "r-1" }] },
+      {},
+    ]);
     const { result, invalidated } = await executeOperation(
       deleteAccount,
       viewer,
@@ -29,6 +36,20 @@ describe("deleteAccount", () => {
     expect(JSON.stringify(calls)).toContain("delete_account");
     expect(JSON.stringify(calls)).not.toContain("someone-else");
     expect(invalidated).toContainEqual(["club", CLUB]);
+    expect(revokeAppleToken).toHaveBeenCalledExactlyOnceWith("app", "r-1");
+  });
+
+  it("leaves Apple alone when the account couldn't be deleted", async () => {
+    revokeAppleToken.mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { viewer } = viewerWith([
+      { data: [myClub] },
+      { data: [{ client_id: "app", refresh_token: "r-1" }] },
+      { error: { message: "down" } },
+    ]);
+    const { result } = await executeOperation(deleteAccount, viewer, {});
+    expect(result).toMatchObject({ code: "internal" });
+    expect(revokeAppleToken).not.toHaveBeenCalled();
   });
 
   it("refuses the demo visitor, whom everyone shares", async () => {

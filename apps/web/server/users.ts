@@ -12,6 +12,7 @@ export interface Account {
   name: string;
   avatarUrl: string | null;
   googleId: string | null;
+  appleId: string | null;
   passwordHash: string | null;
 }
 
@@ -22,7 +23,7 @@ export async function findAccountByEmail(
 ): Promise<Account | null> {
   const { data, error } = await db
     .from("users")
-    .select("id, email, name, avatar_url, google_id, password_hash")
+    .select("id, email, name, avatar_url, google_id, apple_id, password_hash")
     .eq("email", normalizeEmail(email))
     .maybeSingle();
   if (error) throw error;
@@ -33,6 +34,7 @@ export async function findAccountByEmail(
         name: data.name,
         avatarUrl: data.avatar_url,
         googleId: data.google_id,
+        appleId: data.apple_id,
         passwordHash: data.password_hash,
       }
     : null;
@@ -94,16 +96,10 @@ export async function upsertGoogleAccount(
       "This email is already linked to a different Google account."
     );
   }
-  if (!existing.googleId) {
-    // Password first, so no sign-in that begins after this can use it. (One
-    // already being checked still could; see #102.)
+  // Apple may already have proved the same thing.
+  if (!existing.googleId && !existing.appleId) {
     // Linking comes last: if a step fails, the next sign-in does them all.
-    const { error } = await db
-      .from("users")
-      .update({ password_hash: null })
-      .eq("id", existing.id);
-    if (error) throw error;
-    await revokeAppAccess(db, existing.id);
+    await dropUnverifiedAccess(db, existing.id);
   }
 
   const { error } = await db
@@ -115,6 +111,25 @@ export async function upsertGoogleAccount(
     })
     .eq("id", existing.id);
   if (error) throw error;
+}
+
+/**
+ * Take away a password nobody proved was the email owner's, and the app
+ * sessions and connected apps it could have started. Website sessions survive
+ * until #102, since nothing checks those against the database. For the first Google or Apple sign-in to an account.
+ */
+export async function dropUnverifiedAccess(
+  db: Db,
+  userId: string
+): Promise<void> {
+  // Password first, so no sign-in that begins after this can use it. (One
+  // already being checked still could; see #102.)
+  const { error } = await db
+    .from("users")
+    .update({ password_hash: null })
+    .eq("id", userId);
+  if (error) throw error;
+  await revokeAppAccess(db, userId);
 }
 
 /** End all of a user's mobile sessions and connected-app grants. */

@@ -2,18 +2,24 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { AppleSignInButton } from "@/components/auth/apple-sign-in-button";
 import { SignInButton } from "@/components/auth/sign-in-button";
 import { CredentialsForm } from "@/components/auth/credentials-form";
 import { RegisterForm } from "@/components/auth/register-form";
 
-type AuthMode = "google" | "credentials" | "register";
+type AuthMode = "provider" | "credentials" | "register";
 
 interface LoginFormProps {
   callbackUrl: string;
+  /** Offer Sign in with Apple. */
+  apple: boolean;
+  /** Why the last sign-in failed, if it did. */
+  error: string | null;
 }
 
-export function LoginForm({ callbackUrl }: LoginFormProps) {
-  const [mode, setMode] = useState<AuthMode>("google");
+export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
+  const [mode, setMode] = useState<AuthMode>("provider");
 
   return (
     <div className="pt-safe pb-safe flex min-h-dvh items-center justify-center p-4">
@@ -28,6 +34,8 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
             </p>
           </div>
 
+          {error && <Alert variant="destructive">{error}</Alert>}
+
           {mode !== "register" && (
             <div
               role="group"
@@ -35,15 +43,15 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
               className="bg-sage-100 flex gap-1 rounded-xl p-1"
             >
               <button
-                aria-pressed={mode === "google"}
-                onClick={() => setMode("google")}
+                aria-pressed={mode === "provider"}
+                onClick={() => setMode("provider")}
                 className={`h-10 flex-1 rounded-lg text-sm font-bold transition-colors ${
-                  mode === "google"
+                  mode === "provider"
                     ? "bg-sage-600 text-dark-900 shadow-sm"
                     : "text-sage-800 hover:bg-sage-200"
                 }`}
               >
-                Google
+                {apple ? "Apple or Google" : "Google"}
               </button>
               <button
                 aria-pressed={mode === "credentials"}
@@ -60,9 +68,12 @@ export function LoginForm({ callbackUrl }: LoginFormProps) {
           )}
 
           <div>
-            {mode === "google" && (
+            {mode === "provider" && (
               <>
-                <SignInButton redirectTo={callbackUrl} />
+                <div className="space-y-3">
+                  {apple && <AppleSignInButton redirectTo={callbackUrl} />}
+                  <SignInButton redirectTo={callbackUrl} />
+                </div>
                 <p className="text-dark-500 mt-6 text-center text-sm">
                   Sign in to create or join book clubs, vote on books, and rank
                   your favorites

@@ -1,5 +1,6 @@
 import {
   authPaths,
+  type AppleSignIn,
   type GoogleSignIn,
   type PasswordSignIn,
   type Register,
@@ -176,8 +177,8 @@ export function createSessionManager({
   const operations = createOperationClient({ baseUrl, fetch: fetchImpl });
 
   async function signIn(
-    path: (typeof authPaths)["password" | "register" | "google"],
-    input: PasswordSignIn | Register | GoogleSignIn
+    path: (typeof authPaths)["password" | "register" | "google" | "apple"],
+    input: PasswordSignIn | Register | GoogleSignIn | AppleSignIn
   ): Promise<ActionResult> {
     const result = await post<Session>(path, input);
     if (!result.success) return result;
@@ -220,6 +221,10 @@ export function createSessionManager({
 
     signInWithGoogle(input: GoogleSignIn) {
       return signIn(authPaths.google, input);
+    },
+
+    signInWithApple(input: AppleSignIn) {
+      return signIn(authPaths.apple, input);
     },
 
     /**

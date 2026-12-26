@@ -34,6 +34,36 @@ export type Database = {
   };
   public: {
     Tables: {
+      apple_tokens: {
+        Row: {
+          client_id: string;
+          refresh_token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          client_id: string;
+          refresh_token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          client_id?: string;
+          refresh_token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "apple_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       book_clubs: {
         Row: {
           created_at: string | null;
@@ -953,6 +983,7 @@ export type Database = {
       };
       users: {
         Row: {
+          apple_id: string | null;
           avatar_url: string | null;
           created_at: string | null;
           email: string;
@@ -966,6 +997,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          apple_id?: string | null;
           avatar_url?: string | null;
           created_at?: string | null;
           email: string;
@@ -978,6 +1010,7 @@ export type Database = {
           updated_at?: string | null;
         };
         Update: {
+          apple_id?: string | null;
           avatar_url?: string | null;
           created_at?: string | null;
           email?: string;

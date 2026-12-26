@@ -3,16 +3,28 @@ import bcrypt from "bcryptjs";
 import { fakeDb } from "@/test/fake-db";
 
 const { state } = vi.hoisted(
-  (): { state: { db: unknown; google: unknown } } => ({
-    state: { db: null, google: null },
+  (): {
+    state: {
+      db: unknown;
+      google: unknown;
+      apple: unknown;
+      appleSecret: string | null;
+    };
+  } => ({
+    state: { db: null, google: null, apple: null, appleSecret: "secret" },
   })
 );
 vi.mock("@/server/db", () => ({ createAdminClient: () => state.db }));
 vi.mock("@/server/google-id-token", () => ({
   verifyGoogleIdToken: async () => state.google,
 }));
+vi.mock("@/server/apple/client", () => ({
+  appleClientSecret: () => state.appleSecret,
+  redeemAppCode: async () => state.apple,
+}));
 
 import {
+  appleSignIn,
   googleSignIn,
   passwordSignIn,
   refresh,
@@ -54,6 +66,7 @@ const bob = () => ({
     name: "Bob",
     avatar_url: null,
     google_id: null,
+    apple_id: null,
     password_hash: hash,
   },
 });
@@ -333,6 +346,51 @@ describe("googleSignIn", () => {
     expect(status).toBe(401);
     expect(body.code).toBe("refused");
     expect(calls).toHaveLength(2); // nothing written
+  });
+});
+
+describe("appleSignIn", () => {
+  it("creates an account with the name from the app and signs in", async () => {
+    state.apple = {
+      appleId: "a-1",
+      email: "x1@privaterelay.appleid.com",
+      refreshToken: "apple-refresh",
+    };
+    const created = {
+      id: "user-2",
+      name: "Ann",
+      email: "x1@privaterelay.appleid.com",
+    };
+    const { calls } = useDb([
+      allowed,
+      { data: null }, // no account with this Apple id
+      { data: null }, // nor this email
+      { data: created },
+      {}, // keep Apple's token
+      { data: { id: "session-3" } },
+    ]);
+    const { status, body } = await send(
+      appleSignIn,
+      post({ authorizationCode: "code", name: "Ann" })
+    );
+    expect(status).toBe(200);
+    expect(body.data.user).toEqual(created);
+    expect(calls[3].join(" ")).toContain('"name":"Ann","apple_id":"a-1"');
+    expect(calls[4].join(" ")).toContain('"refresh_token":"apple-refresh"');
+  });
+
+  it("refuses a code Apple refuses, and everyone when it isn't set up", async () => {
+    state.apple = null;
+    useDb([allowed]);
+    const refused = await send(appleSignIn, post({ authorizationCode: "x" }));
+    expect(refused.status).toBe(401);
+    expect(refused.body.error).toBe("Apple sign-in failed. Please try again.");
+
+    state.appleSecret = null;
+    useDb([allowed]);
+    const off = await send(appleSignIn, post({ authorizationCode: "x" }));
+    expect(off.body.error).toBe("Apple sign-in isn't available yet.");
+    state.appleSecret = "secret";
   });
 });
 

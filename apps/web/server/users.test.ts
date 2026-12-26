@@ -15,6 +15,7 @@ const account = (googleId: string | null) => ({
     name: "Bob",
     avatar_url: null,
     google_id: googleId,
+    apple_id: null,
     password_hash: googleId ? null : "hash",
   },
 });

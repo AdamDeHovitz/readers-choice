@@ -1,6 +1,13 @@
 import NextAuth from "next-auth";
+import Apple from "next-auth/providers/apple";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
+import {
+  admitAppleSignIn,
+  appleSessionClaims,
+} from "@/server/apple/web-sign-in";
+import { appleClientSecret, appleProfileName } from "@/server/apple/client";
+import { APPLE_SERVICES_ID } from "@/server/apple/ids";
 import { createAdminClient } from "@/server/db";
 import { checkPasswordSignIn } from "@/server/password-sign-in";
 import { consumeRateLimit, getClientIp } from "@/server/rate-limit";
@@ -20,13 +27,49 @@ const DEMO_SIGN_IN_IP_LIMIT = {
   windowSeconds: 15 * 60,
 };
 
+// Null until the Apple key is set (server/apple/client.ts): no Apple button.
+const appleSecret = appleClientSecret(APPLE_SERVICES_ID);
+export const appleSignInAvailable = appleSecret !== null;
+
 export const { handlers, signIn, auth } = NextAuth({
   trustHost: true,
+  // Apple returns with a POST from its own site, which leaves out "lax"
+  // cookies. NextAuth handles its security cookies itself, but without this
+  // one people would land on the home page, not the invite they came from.
+  // It only holds a page to return to, and NextAuth checks that it's ours.
+  ...(appleSecret && {
+    cookies: {
+      callbackUrl: {
+        // Its own name: NextAuth keeps an old "lax" cookie as it is.
+        name: "__Secure-authjs.return-url",
+        options: {
+          httpOnly: true,
+          sameSite: "none",
+          path: "/",
+          secure: true,
+        },
+      },
+    },
+  }),
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     }),
+    ...(appleSecret
+      ? [
+          Apple({
+            clientId: APPLE_SERVICES_ID,
+            clientSecret: appleSecret,
+            // The default puts the email in the name when Apple leaves it out.
+            profile: (profile) => ({
+              id: profile.sub,
+              email: profile.email,
+              name: appleProfileName(profile),
+            }),
+          }),
+        ]
+      : []),
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },
@@ -94,6 +137,10 @@ export const { handlers, signIn, auth } = NextAuth({
       // authorize().
       if (account?.type === "credentials") return true;
 
+      if (account?.provider === "apple") {
+        return admitAppleSignIn(user, account, profile);
+      }
+
       const googleId = account?.providerAccountId;
       if (!user.email || !user.name || !googleId) return false;
       // Accounts are matched by email, so only trust one Google has verified
@@ -116,6 +163,12 @@ export const { handlers, signIn, auth } = NextAuth({
     async jwt({ token, user, account }) {
       // On first sign-in, store our user id in the token.
       if (user) {
+        if (account?.provider === "apple") {
+          return {
+            ...token,
+            ...(await appleSessionClaims(account.providerAccountId)),
+          };
+        }
         const userId = await signedInUserId(createAdminClient(), user, account);
         if (userId) token.userId = userId;
       }
@@ -130,5 +183,6 @@ export const { handlers, signIn, auth } = NextAuth({
   },
   pages: {
     signIn: "/login",
+    error: "/login",
   },
 });
