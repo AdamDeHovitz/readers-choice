@@ -177,10 +177,21 @@ export const { handlers, signIn, auth } = NextAuth({
       // On first sign-in, store our user id in the token.
       if (user) {
         const db = createAdminClient();
-        const userId =
-          account?.provider === "apple"
-            ? (await findAccountByAppleId(db, account.providerAccountId))?.id
-            : await signedInUserId(db, user, account);
+        if (account?.provider === "apple") {
+          // Apple sends the name only once and the email not always, so take
+          // both from our account.
+          const found = await findAccountByAppleId(
+            db,
+            account.providerAccountId
+          );
+          if (found) {
+            token.userId = found.id;
+            token.name = found.name;
+            token.email = found.email;
+          }
+          return token;
+        }
+        const userId = await signedInUserId(db, user, account);
         if (userId) token.userId = userId;
       }
       return token;
