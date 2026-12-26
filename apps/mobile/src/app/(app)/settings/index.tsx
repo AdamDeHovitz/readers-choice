@@ -1,7 +1,10 @@
 import * as Linking from "expo-linking";
+import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { API_URL } from "@/api/config";
 import { sessions, useSession } from "@/auth";
+import { deleteAccount } from "@/auth/delete-account";
+import { Alert } from "@/components/alert";
 import { LinkRow } from "@/components/link-row";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
@@ -12,6 +15,8 @@ import { space } from "@/theme";
  * connected AI apps (web only). */
 export default function Settings() {
   const session = useSession();
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   if (session.status !== "signedIn") return null;
 
   async function signOut() {
@@ -21,6 +26,24 @@ export default function Settings() {
       confirmLabel: "Sign out",
     });
     if (confirmed) await sessions.signOut();
+  }
+
+  async function confirmAndDelete() {
+    const confirmed = await confirm({
+      title: "Delete your account?",
+      message:
+        "This can't be undone. Your profile, votes, rankings and nomination notes are deleted. Books and themes you added stay in your clubs, without your name.\n\nIf you're a club's only admin, the member who joined first takes over. A club with no other members is deleted.",
+      confirmLabel: "Delete account",
+    });
+    if (!confirmed) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      const result = await deleteAccount(sessions);
+      if (!result.success) setError(result.error);
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -33,8 +56,15 @@ export default function Settings() {
         description={`${session.user.name} · ${session.user.email}`}
       >
         <RowGroup>
-          <ActionRow label="Sign out" destructive onPress={signOut} />
+          <ActionRow label="Sign out" disabled={deleting} onPress={signOut} />
+          <ActionRow
+            label={deleting ? "Deleting account…" : "Delete account"}
+            destructive
+            disabled={deleting}
+            onPress={confirmAndDelete}
+          />
         </RowGroup>
+        {error && <Alert message={error} />}
       </Section>
       <Section title="Voting">
         <LinkRow

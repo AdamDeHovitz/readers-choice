@@ -2,6 +2,7 @@ import "server-only";
 import { normalizeEmail } from "@readers-choice/core/credentials";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db } from "./db";
+import { throwIfDbError } from "./errors";
 
 export interface Account {
   id: string;
@@ -125,4 +126,14 @@ async function revokeAppAccess(db: Db, userId: string): Promise<void> {
       .is("revoked_at", null);
     if (error) throw error;
   }
+}
+
+/**
+ * Delete a user and their personal data, atomically. See the delete_account
+ * migration for what goes, what stays without their name, and who takes over
+ * their clubs.
+ */
+export async function deleteAccount(db: Db, userId: string): Promise<void> {
+  const { error } = await db.rpc("delete_account", { p_user_id: userId });
+  throwIfDbError(error);
 }

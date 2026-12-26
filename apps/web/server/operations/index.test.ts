@@ -23,11 +23,11 @@ describe("operations", () => {
     }
   });
 
-  it("keeps credentials and connections from AI apps", () => {
+  it("keeps accounts, credentials and connections from AI apps", () => {
     const offered = mcpOperations.map((op) => op.contract.name);
     expect(offered).toContain("libraries.mine");
     expect(
-      offered.filter((name) => /^(calendar|connectedApps)\./.test(name))
+      offered.filter((name) => /^(account|calendar|connectedApps)\./.test(name))
     ).toEqual([]);
   });
 

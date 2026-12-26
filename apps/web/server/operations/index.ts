@@ -1,5 +1,6 @@
 import "server-only";
 import type { Operation } from "../operation";
+import * as account from "./account";
 import * as books from "./books";
 import * as calendar from "./calendar";
 import * as clubs from "./clubs";
@@ -18,6 +19,7 @@ import * as yearReview from "./year-review";
  * through here.
  */
 export const operations = {
+  account,
   books,
   calendar,
   clubs,
@@ -32,6 +34,7 @@ export const operations = {
 
 /**
  * What the MCP server doesn't offer as tools:
+ * - account: deleting it is irreversible, and only the person may decide.
  * - connectedApps: an app connected over OAuth must not see or revoke
  *   connections, its own included.
  * - calendar: a feed's token is a password for the club's schedule, and
@@ -43,6 +46,7 @@ export const operations = {
  *   with their club, not with whichever AI apps its members connect.
  */
 const NOT_FOR_MCP = new Set<keyof typeof operations>([
+  "account",
   "calendar",
   "connectedApps",
 ]);
