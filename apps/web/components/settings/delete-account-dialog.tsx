@@ -31,6 +31,8 @@ export function DeleteAccountDialog() {
     },
   });
   const busy = pending || deleted;
+  let confirmLabel = busy ? "Deleting…" : "Delete my account";
+  if (signOutFailed) confirmLabel = "Sign out";
 
   async function finish() {
     setSignOutFailed(false);
@@ -102,11 +104,7 @@ export function DeleteAccountDialog() {
             disabled={busy && !signOutFailed}
             className="bg-red-600 text-white hover:bg-red-700"
           >
-            {signOutFailed
-              ? "Sign out"
-              : busy
-                ? "Deleting…"
-                : "Delete my account"}
+            {confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
