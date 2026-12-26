@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/use-action";
 import { cn } from "@/lib/utils";
+import { ReportDialog } from "@/components/moderation/report-dialog";
 import { Suggester } from "./suggester";
 
 interface ThemeBallotProps {
@@ -133,6 +134,13 @@ export function ThemeBallot({
                 <p className="text-muted-foreground min-w-0 text-sm tabular-nums">
                   {themeVoteSummary(theme)}
                 </p>
+              )}
+              {!theme.isStarter && (
+                <ReportDialog
+                  target={{ kind: "theme", themeId: theme.id }}
+                  what="this theme"
+                  className="ml-auto"
+                />
               )}
             </div>
           </li>

@@ -73,6 +73,7 @@ export function BookOptionCard({
             <NominationNote
               note={option.nominationNote}
               nominatorName={option.nominatorName}
+              reportId={option.isViewerNomination ? undefined : option.id}
               className="mb-3"
             />
             {book.description && <BookDescription html={book.description} />}

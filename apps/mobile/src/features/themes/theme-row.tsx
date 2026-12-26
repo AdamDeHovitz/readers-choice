@@ -17,6 +17,7 @@ import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icon";
 import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
+import { useReport } from "@/lib/report";
 import { colors, palette, radius, space } from "@/theme";
 
 /**
@@ -49,6 +50,7 @@ export function ThemeRow({
     ) => ({ themes: withVote(data.themes, themeId, vote) }),
   });
   const remove = useOperationMutation(deleteTheme);
+  const report = useReport();
   const busy = answer.isPending || remove.isPending;
 
   function handleVote(pressed: ThemeVote) {
@@ -137,6 +139,22 @@ export function ThemeRow({
             {themeVoteSummary(theme)}
           </Text>
         )}
+        {!theme.isStarter && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Report ${theme.name}`}
+            onPress={() =>
+              void report({ kind: "theme", themeId }, "this theme")
+            }
+            style={styles.report}
+          >
+            <Icon
+              name="flag-outline"
+              size={18}
+              color={colors.mutedForeground}
+            />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -170,6 +188,13 @@ const styles = StyleSheet.create({
     height: 44,
     marginTop: -space[2],
     marginRight: -space[2],
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  report: {
+    width: 44,
+    height: 44,
+    marginLeft: "auto",
     alignItems: "center",
     justifyContent: "center",
   },

@@ -56,9 +56,9 @@ export default function RulesPage() {
       <section>
         <h2>Tell us</h2>
         <p>
-          If you see something that breaks these rules, email <ContactLink />.
-          Say which club it&apos;s in and what you saw. We read every report,
-          and we don&apos;t tell the person who reported them.
+          If you see something that breaks these rules, use the Report button
+          next to it, or email <ContactLink />. We read every report, and we
+          don&apos;t tell the person who reported them.
         </p>
       </section>
     </InfoPage>

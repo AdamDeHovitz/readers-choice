@@ -28,6 +28,9 @@ export function pathsFor(key: InvalidationKey): string[] {
       }
     case "clubs":
       return ["/browse"];
+    case "moderation":
+      // Settings says how many are waiting.
+      return ["/moderation", "/settings"];
     case "meeting":
       return [`/meetings/${key[1]}`];
     case "club":

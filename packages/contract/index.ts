@@ -8,6 +8,7 @@ import * as connectedApps from "./connected-apps";
 import * as invites from "./invites";
 import * as libraries from "./libraries";
 import * as meetings from "./meetings";
+import * as moderation from "./moderation";
 import * as rankings from "./rankings";
 import * as themes from "./themes";
 import * as yearReview from "./year-review";
@@ -22,6 +23,7 @@ export const contracts = {
   invites,
   libraries,
   meetings,
+  moderation,
   rankings,
   themes,
   yearReview,

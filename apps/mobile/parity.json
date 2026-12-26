@@ -3,6 +3,9 @@
   "webOnly": {
     "themes.toggleUpvote": "Replaced by themes.setVote; kept for installed apps that still call it",
     "clubs.delete": "Site moderation, for super admins only",
+    "moderation.reports": "Site moderation, for super admins only",
+    "moderation.resolve": "Site moderation, for super admins only",
+    "page /moderation": "Site moderation, for super admins only",
     "connectedApps.list": "Managing AI apps' access belongs with their web sign-in",
     "connectedApps.revoke": "Managing AI apps' access belongs with their web sign-in",
     "action oauth.decideAuthorization": "Part of the browser sign-in for AI apps",

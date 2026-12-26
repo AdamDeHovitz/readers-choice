@@ -2,6 +2,7 @@ import { CalendarDaysIcon, ClockIcon } from "lucide-react";
 import { DeleteMeetingButton } from "@/components/meetings/delete-meeting-button";
 import { EditMeetingDialog } from "@/components/meetings/edit-meeting-dialog";
 import { MeetingStatusBadge } from "@/components/meetings/meeting-status-badge";
+import { ReportDialog } from "@/components/moderation/report-dialog";
 import { LocalDate } from "@/components/ui/local-date";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Meeting } from "@readers-choice/contract/meetings";
@@ -61,6 +62,13 @@ export function MeetingHeader({
         <blockquote className="bg-card border-border mt-4 rounded-2xl border p-4 text-sm">
           <p className="text-foreground mb-1 font-bold">From the host</p>
           <p className="text-dark-700 whitespace-pre-wrap">{meeting.details}</p>
+          {!meeting.canManage && (
+            <ReportDialog
+              target={{ kind: "meeting", meetingId: meeting.id }}
+              what="this note"
+              className="mt-1 -ml-2"
+            />
+          )}
         </blockquote>
       )}
     </div>

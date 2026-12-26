@@ -7,7 +7,7 @@ import { RowGroup } from "@/components/row-group";
 import { colors, space } from "@/theme";
 import { MemberLine } from "./member-line";
 
-/** Everyone in the club. For admins, each row opens what they can change. */
+/** Everyone in the club. Each row but your own opens what you can do. */
 export function MemberRows({
   bookClubId,
   members,
@@ -24,7 +24,7 @@ export function MemberRows({
     <RowGroup>
       {members.map((member) => {
         const line = <MemberLine member={member} isSelf={member.id === myId} />;
-        if (!canManage) {
+        if (!canManage && member.id === myId) {
           return (
             <View key={member.id} accessible style={styles.row}>
               {line}
@@ -45,7 +45,9 @@ export function MemberRows({
             ]
               .filter(Boolean)
               .join(", ")}
-            accessibilityHint="Change their role or remove them"
+            accessibilityHint={
+              canManage ? "Change their role or remove them" : "Report them"
+            }
             style={styles.row}
           >
             {line}

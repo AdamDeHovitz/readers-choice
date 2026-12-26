@@ -10,8 +10,10 @@ import { JOIN_REQUEST_MESSAGE_MAX } from "@readers-choice/core/join-policy";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
+import { ActionRow, RowGroup } from "@/components/row-group";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
+import { useReport } from "@/lib/report";
 import { space } from "@/theme";
 import { ClubStatus, memberCount } from "./browse-row";
 import { ClubTile } from "./club-tile";
@@ -29,6 +31,7 @@ export function JoinClub({
 }) {
   const join = useOperationMutation(joinClub);
   const cancel = useOperationMutation(cancelJoinRequest);
+  const report = useReport();
   const error = join.error ?? cancel.error;
 
   return (
@@ -51,6 +54,14 @@ export function JoinClub({
       {error && <Alert message={error.message} />}
 
       <NextStep club={club} join={join} cancel={cancel} onOpen={onOpen} />
+      <RowGroup>
+        <ActionRow
+          label="Report this club"
+          onPress={() =>
+            void report({ kind: "club", bookClubId: club.id }, "this club")
+          }
+        />
+      </RowGroup>
     </View>
   );
 }

@@ -7,6 +7,7 @@ import {
   declineJoinRequest,
 } from "@/app/actions/book-clubs";
 import { useAction } from "@/hooks/use-action";
+import { ReportDialog } from "@/components/moderation/report-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LocalDate } from "@/components/ui/local-date";
@@ -70,7 +71,7 @@ export function JoinRequestList({
                     {request.message}
                   </p>
                 )}
-                <div className="flex gap-2 pt-1">
+                <div className="flex flex-wrap gap-2 pt-1">
                   <Button
                     size="sm"
                     disabled={acting}
@@ -86,6 +87,14 @@ export function JoinRequestList({
                   >
                     Decline
                   </Button>
+                  <ReportDialog
+                    target={{
+                      kind: "person",
+                      bookClubId,
+                      userId: request.userId,
+                    }}
+                    what={request.name}
+                  />
                 </div>
               </div>
             </li>

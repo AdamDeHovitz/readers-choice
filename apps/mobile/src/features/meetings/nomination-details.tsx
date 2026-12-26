@@ -15,6 +15,7 @@ import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { BookHeading } from "@/features/books/book-heading";
 import { BookAvailability } from "@/features/libraries/book-availability";
+import { useReport } from "@/lib/report";
 import { colors, space } from "@/theme";
 import { NoteField } from "./note-field";
 
@@ -35,6 +36,7 @@ export function NominationDetails({
   const canEditNote =
     nomination.isViewerNomination && getMeetingPhase(meeting) === "nominating";
   const done = () => setEditing(null);
+  const report = useReport();
 
   return (
     <View style={styles.page}>
@@ -65,6 +67,18 @@ export function NominationDetails({
               title={nominationNote ? "Edit your note" : "Add a note"}
               variant="secondary"
               onPress={() => setEditing("note")}
+            />
+          )}
+          {nominationNote && !nomination.isViewerNomination && (
+            <Button
+              title="Report this note"
+              variant="secondary"
+              onPress={() =>
+                void report(
+                  { kind: "nomination", bookOptionId: nomination.id },
+                  "this note"
+                )
+              }
             />
           )}
           {meeting.canManage && (

@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
 import { isLocalPath } from "@readers-choice/core/local-path";
+import { count } from "@readers-choice/core/plural";
 import { loadPageData } from "@/app/_operations/page-data";
+import { viewerIsSuperAdmin } from "@/server/authz";
+import { countOpenReports } from "@/server/moderation";
 import * as connectedApps from "@/server/operations/connected-apps";
 import { getMyLibraries } from "@/server/operations/libraries";
 import { getViewer } from "@/server/viewer";
@@ -32,15 +35,18 @@ export default async function SettingsPage({
     redirect("/login");
   }
 
-  const [{ libraries }, { apps }, params] = await Promise.all([
-    loadPageData(getMyLibraries, {}, { onRefused: () => notFound() }),
-    loadPageData(
-      connectedApps.listConnectedApps,
-      {},
-      { onRefused: () => notFound() }
-    ),
-    searchParams,
-  ]);
+  const [{ libraries }, { apps }, params, superAdmin, openReports] =
+    await Promise.all([
+      loadPageData(getMyLibraries, {}, { onRefused: () => notFound() }),
+      loadPageData(
+        connectedApps.listConnectedApps,
+        {},
+        { onRefused: () => notFound() }
+      ),
+      searchParams,
+      viewerIsSuperAdmin(viewer),
+      countOpenReports(viewer.db),
+    ]);
   const returnTo = safeReturnTo(params.returnTo);
 
   return (
@@ -102,6 +108,17 @@ export default async function SettingsPage({
             <DeleteAccountDialog />
           </CardContent>
         </Card>
+
+        {superAdmin && (
+          <Link
+            href="/moderation"
+            className="text-primary block text-center text-sm font-bold underline"
+          >
+            {openReports === 0
+              ? "Reports"
+              : `${count(openReports, "report")} waiting`}
+          </Link>
+        )}
 
         <LegalLinks />
       </div>

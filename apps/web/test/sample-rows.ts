@@ -144,6 +144,17 @@ export function sampleTables(size: number, phase: SamplePhase): SampleTables {
       books: book(n),
       users: user(n),
     })),
+    reports: rows((n) => ({
+      id: sampleId(9, n),
+      created_at: PAST,
+      kind: "theme",
+      content: `Theme ${n}`,
+      reason: "spam",
+      details: null,
+      reporter: user(n),
+      reported: user(1),
+      book_clubs: club,
+    })),
     year_reviews: [{ published_at: PAST, award_settings: {} }],
     user_libraries: rows((n) => ({ library_key: `library${n}`, name: "L" })),
     oauth_grants: rows((n) => ({
