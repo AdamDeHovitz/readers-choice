@@ -116,6 +116,13 @@ BEGIN
   END IF;
 
   UPDATE users SET suspended_at = now() WHERE id = p_user_id;
+  -- Invite links don't expire, and nothing stops a new account using one they
+  -- kept. An admin can make a new link.
+  UPDATE invite_links SET is_active = false
+   WHERE is_active
+     AND book_club_id IN (
+       SELECT book_club_id FROM members WHERE user_id = p_user_id
+     );
   PERFORM withdraw_from_clubs(p_user_id);
   DELETE FROM join_requests WHERE user_id = p_user_id;
   UPDATE mobile_sessions SET revoked_at = now()

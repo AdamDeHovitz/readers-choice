@@ -99,7 +99,7 @@ export function JoinRequestList({
                   <BlockButton
                     bookClubId={bookClubId}
                     person={{ id: request.userId, name: request.name }}
-                    isBlocked={false}
+                    isBlocked={request.isBlocked}
                   />
                 </div>
               </div>

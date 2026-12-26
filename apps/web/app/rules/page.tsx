@@ -45,8 +45,8 @@ export default function RulesPage() {
         <p>
           We turn away many slurs and obscene language before they&apos;re
           posted. We can remove anything that breaks these rules, and suspend
-          the account of whoever posted it: they leave their clubs and
-          can&apos;t join another.
+          the account that posted it, which takes it out of its clubs and stops
+          it joining others.
         </p>
         <p>
           You can block someone on a club&apos;s Members page, so you stop

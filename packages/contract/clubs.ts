@@ -68,6 +68,8 @@ const pendingJoinRequest = z.object({
   avatarUrl: z.string().nullable(),
   /** The requester's note to the admins. */
   message: z.string().nullable(),
+  /** The viewer blocked them, so their note is left out. */
+  isBlocked: z.boolean(),
   requestedAt: z.string(),
 });
 export type PendingJoinRequest = z.output<typeof pendingJoinRequest>;

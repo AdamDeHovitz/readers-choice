@@ -112,18 +112,20 @@ export const listThemes = implement(
     );
     const member = { userId: ctx.userId, isAdmin: membership.isAdmin };
     return {
-      themes: list.filter(isClubTheme).map((theme) => ({
-        ...theme,
-        canDelete:
-          themeDeletionBlocker(
-            {
-              submittedBy: theme.submittedBy?.id ?? null,
-              isStarter: theme.isStarter,
-              timesUsed: theme.timesUsed,
-            },
-            member
-          ) === null,
-      })),
+      themes: list
+        .filter((theme) => !theme.isHidden && isClubTheme(theme))
+        .map((theme) => ({
+          ...theme,
+          canDelete:
+            themeDeletionBlocker(
+              {
+                submittedBy: theme.submittedBy?.id ?? null,
+                isStarter: theme.isStarter,
+                timesUsed: theme.timesUsed,
+              },
+              member
+            ) === null,
+        })),
     };
   }
 );
@@ -133,7 +135,7 @@ export const getThemeSuggestions = implement(
   "Failed to load themes",
   async (ctx, { bookClubId }) => {
     const { data } = await loadForMember(ctx, bookClubId, () =>
-      themes.getThemeSuggestions(ctx.db, bookClubId)
+      themes.getThemeSuggestions(ctx.viewer, bookClubId)
     );
     return data;
   }

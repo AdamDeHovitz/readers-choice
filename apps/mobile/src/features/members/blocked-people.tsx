@@ -10,11 +10,12 @@ export function BlockedPeople() {
   const query = useOperationQuery(listBlockedPeople, {});
   const blocking = useBlock();
   const people = query.data?.people ?? [];
+  if (query.error) return <Alert message={query.error.message} />;
   if (people.length === 0) return null;
   return (
     <Section
       title="Blocked people"
-      description="You don't see what they write."
+      description="You don't see their notes or theme ideas."
     >
       <RowGroup>
         {people.map((person) => (

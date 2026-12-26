@@ -10,8 +10,13 @@ import { confirm } from "@/lib/confirm";
 /** Block someone, after asking, or unblock them. */
 export function useBlock() {
   const queryClient = useQueryClient();
-  // Any screen may show something they wrote.
-  const onSuccess = () => void queryClient.invalidateQueries();
+  // Any screen may show something they wrote. Not mutate's own onSuccess, which
+  // is skipped if the sheet or row that asked has gone by then.
+  const refreshAfter = (change: Promise<unknown>) =>
+    void change.then(
+      () => queryClient.invalidateQueries(),
+      () => undefined // Shown through `error`.
+    );
   const block = useOperationMutation(blockPerson);
   const unblock = useOperationMutation(unblockPerson);
   return {
@@ -25,11 +30,11 @@ export function useBlock() {
       });
       if (!sure) return;
       unblock.reset();
-      block.mutate({ bookClubId, userId: person.id }, { onSuccess });
+      refreshAfter(block.mutateAsync({ bookClubId, userId: person.id }));
     },
     unblock(userId: string) {
       block.reset();
-      unblock.mutate({ userId }, { onSuccess });
+      refreshAfter(unblock.mutateAsync({ userId }));
     },
   };
 }

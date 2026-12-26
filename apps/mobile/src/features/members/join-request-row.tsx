@@ -65,15 +65,18 @@ export function JoinRequestRow({
           }
         />
         <IconButton
-          name="ban-outline"
-          label={`Block ${request.name}`}
+          name={request.isBlocked ? "ban" : "ban-outline"}
+          label={`${request.isBlocked ? "Unblock" : "Block"} ${request.name}`}
           disabled={blocking.pending}
-          onPress={() =>
-            void blocking.block(bookClubId, {
-              id: request.userId,
-              name: request.name,
-            })
-          }
+          onPress={() => {
+            if (request.isBlocked) blocking.unblock(request.userId);
+            else {
+              void blocking.block(bookClubId, {
+                id: request.userId,
+                name: request.name,
+              });
+            }
+          }}
         />
       </View>
       {request.message && <Text>{request.message}</Text>}

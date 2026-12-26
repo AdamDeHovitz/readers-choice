@@ -17,6 +17,13 @@ const REPORT_LIMIT: RateLimitRule = {
   windowSeconds: 60 * 60,
 };
 
+// Blocking shows whose anonymous note disappears, so make trying everyone slow.
+const BLOCK_LIMIT: RateLimitRule = {
+  scope: "block:user",
+  limit: 10,
+  windowSeconds: 24 * 60 * 60,
+};
+
 async function requireSuperAdmin(db: Db, userId: string): Promise<void> {
   if (!(await isSuperAdmin(db, userId))) {
     throw new UserError("Only super admins can do this");
@@ -89,6 +96,9 @@ export const blockPerson = implement(
   async (ctx, person) => {
     if (person.userId === ctx.userId) {
       throw new UserError("You can't block yourself");
+    }
+    if (!(await consumeRateLimit(ctx.db, BLOCK_LIMIT, ctx.userId))) {
+      throw new UserError("Too many blocks today. Please try again tomorrow.");
     }
     // Only someone they can see, so ids can't be tried out.
     await moderation.loadVisiblePerson(ctx.viewer, person);

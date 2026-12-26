@@ -170,12 +170,12 @@ export async function getPendingJoinRequests(
     getBlockedIds(viewer),
   ]);
   if (error) throw error;
-  const shown = data.filter(({ users: user }) => !blocked.has(user.id));
-  return shown.map(({ users: user, message, created_at }) => ({
+  return data.map(({ users: user, message, created_at }) => ({
     userId: user.id,
     name: user.name,
     avatarUrl: user.avatar_url,
-    message,
+    message: blocked.has(user.id) ? null : message,
+    isBlocked: blocked.has(user.id),
     requestedAt: created_at,
   }));
 }

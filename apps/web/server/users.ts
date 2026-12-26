@@ -192,10 +192,10 @@ export async function restoreAccount(db: Db, userId: string): Promise<void> {
 
 export async function getSuspendedAccounts(
   db: Db
-): Promise<{ id: string; name: string }[]> {
+): Promise<{ id: string; name: string; email: string }[]> {
   const { data, error } = await db
     .from("users")
-    .select("id, name")
+    .select("id, name, email")
     .not("suspended_at", "is", null)
     .order("suspended_at", { ascending: false });
   if (error) throw error;

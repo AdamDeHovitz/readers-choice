@@ -39,6 +39,15 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
   const suspend = useAction(suspendAccount);
   const busy = resolve.pending || suspend.pending;
   const error = resolve.error ?? suspend.error;
+
+  // Suspend first: removing closes the report, and this button with it.
+  async function removeAndSuspend(report: OpenReport) {
+    if (!report.reportedUser) return;
+    const { success } = await suspend.run({ userId: report.reportedUser.id });
+    if (success) {
+      await resolve.run({ reportId: report.id, resolution: "removed" });
+    }
+  }
   return (
     <div className="space-y-3">
       {error && <Alert variant="destructive">{error}</Alert>}
@@ -107,8 +116,7 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
                 <SuspendButton
                   name={report.reportedUser.name}
                   disabled={busy}
-                  onSuspend={suspend.run}
-                  userId={report.reportedUser.id}
+                  onSuspend={() => void removeAndSuspend(report)}
                 />
               )}
             </div>
@@ -120,15 +128,13 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
 }
 
 function SuspendButton({
-  userId,
   name,
   disabled,
   onSuspend,
 }: {
-  userId: string;
   name: string;
   disabled: boolean;
-  onSuspend: (input: { userId: string }) => unknown;
+  onSuspend: () => void;
 }) {
   return (
     <Button
@@ -138,12 +144,12 @@ function SuspendButton({
       className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800"
       onClick={() => {
         const sure = confirm(
-          `Suspend ${name}?\n\nThey leave all their clubs, their notes are erased, and they can't join or create a club. Restoring them later doesn't bring those back.`
+          `Suspend ${name}?\n\nThis also removes what was reported. They leave every club and can't join or create one. Their notes are erased, clubs where they're the only member are deleted, and invite links to their clubs stop working. Restoring them later undoes none of that.`
         );
-        if (sure) onSuspend({ userId });
+        if (sure) onSuspend();
       }}
     >
-      Suspend account
+      Remove and suspend account
     </Button>
   );
 }

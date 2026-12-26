@@ -47,9 +47,9 @@ export default function SupportPage() {
           <Link className="text-primary underline" href="/rules">
             community rules
           </Link>
-          . You can also block them there, so you stop seeing what they write.
-          Unblock them in Settings. If you&apos;re a club admin, you can remove
-          them from the club.
+          . You can also block them there, so you stop seeing their notes and
+          theme ideas. Unblock them in Settings. If you&apos;re a club admin,
+          you can remove them from the club.
         </p>
       </section>
 

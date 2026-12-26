@@ -110,7 +110,7 @@ export default async function SettingsPage({
                 <h2>Blocked people</h2>
               </CardTitle>
               <p className="text-muted-foreground text-sm">
-                You don&apos;t see what they write.
+                You don&apos;t see their notes or theme ideas.
               </p>
             </CardHeader>
             <CardContent>

@@ -183,7 +183,11 @@ describe("answering reports", () => {
 
 describe("blocking", () => {
   it("refuses someone the reader can't see", async () => {
-    const { viewer, calls } = viewerWith([{ data: null }, { data: null }]);
+    const { viewer, calls } = viewerWith([
+      allowed,
+      { data: null },
+      { data: null },
+    ]);
     const { result } = await executeOperation(blockPerson, viewer, {
       bookClubId: CLUB,
       userId: PERSON,

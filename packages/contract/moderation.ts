@@ -70,7 +70,8 @@ export const listReports = defineContract({
   input: z.object({}),
   output: z.object({
     reports: z.array(openReport),
-    suspended: z.array(person),
+    /** With the email, since the name may have been removed. */
+    suspended: z.array(person.extend({ email: z.string() })),
   }),
   cacheKey: () => keys.reports(),
 });

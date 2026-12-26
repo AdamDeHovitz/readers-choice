@@ -640,6 +640,9 @@
                             "null"
                           ]
                         },
+                        "isBlocked": {
+                          "type": "boolean"
+                        },
                         "requestedAt": {
                           "type": "string"
                         }
@@ -649,6 +652,7 @@
                         "name",
                         "avatarUrl",
                         "message",
+                        "isBlocked",
                         "requestedAt"
                       ],
                       "additionalProperties": false
@@ -3081,11 +3085,15 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "email": {
+                  "type": "string"
                 }
               },
               "required": [
                 "id",
-                "name"
+                "name",
+                "email"
               ],
               "additionalProperties": false
             }

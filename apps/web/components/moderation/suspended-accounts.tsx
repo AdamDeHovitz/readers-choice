@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 export function SuspendedAccounts({
   accounts,
 }: {
-  accounts: { id: string; name: string }[];
+  accounts: { id: string; name: string; email: string }[];
 }) {
   const restore = useAction(restoreAccount);
   return (
@@ -18,7 +18,10 @@ export function SuspendedAccounts({
       <ul className="bg-card border-border divide-border divide-y rounded-2xl border shadow-xs">
         {accounts.map((account) => (
           <li key={account.id} className="flex items-center gap-3 p-4">
-            <p className="min-w-0 flex-1 truncate font-bold">{account.name}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold">{account.name}</p>
+              <p className="text-dark-500 truncate text-xs">{account.email}</p>
+            </div>
             <Button
               variant="outline"
               size="sm"

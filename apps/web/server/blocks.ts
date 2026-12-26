@@ -15,7 +15,7 @@ import type { Viewer } from "./viewer";
 export const getBlockedIds = cache(async function getBlockedIds({
   db,
   userId,
-}: Viewer): Promise<ReadonlySet<string>> {
+}: Pick<Viewer, "db" | "userId">): Promise<ReadonlySet<string>> {
   const { data, error } = await db
     .from("user_blocks")
     .select("blocked_id")

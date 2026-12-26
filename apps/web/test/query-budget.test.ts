@@ -172,7 +172,7 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
   "rankings.mine": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
   "themes.deck": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
   "themes.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
-  "themes.suggestions": { input: { bookClubId: CLUB }, rounds: 1, queries: 2 },
+  "themes.suggestions": { input: { bookClubId: CLUB }, rounds: 1, queries: 3 },
   "yearReview.get": {
     input: { bookClubId: CLUB, year: 2026 },
     rounds: 2,
