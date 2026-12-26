@@ -1144,6 +1144,7 @@ export type Database = {
         Args: { p_creator_id: string; p_description?: string; p_name: string };
         Returns: string;
       };
+      delete_account: { Args: { p_user_id: string }; Returns: undefined };
       delete_book_club: {
         Args: {
           p_actor_id: string;

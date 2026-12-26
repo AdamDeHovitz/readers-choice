@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { listThemes } from "@readers-choice/contract/themes";
+import { deleteAccount } from "./delete-account";
 import {
   createSessionManager,
   type SessionStorage,
@@ -121,6 +122,29 @@ describe("createSessionManager", () => {
       data: undefined,
     });
     expect(calls[0]?.body).toEqual(fields);
+    expect(sessions.getState()).toEqual({ status: "signedIn", user });
+    expect(saved()).toEqual({ refreshToken: "refresh-1", user });
+  });
+
+  it("deletes the account, then forgets the session", async () => {
+    const { sessions, calls, saved } = manager({
+      "/api/v1/auth/password": [ok(session(1))],
+      "/api/v1/account.delete": [{ success: true, invalidate: [] }],
+    });
+    await sessions.signInWithPassword({ email: "x", password: "y" });
+    expect(await deleteAccount(sessions)).toMatchObject({ success: true });
+    expect(calls[1]).toMatchObject({ auth: "Bearer access-1" });
+    expect(sessions.getState()).toEqual({ status: "signedOut" });
+    expect(saved()).toBeNull();
+  });
+
+  it("stays signed in when the account couldn't be deleted", async () => {
+    const { sessions, saved } = manager({
+      "/api/v1/auth/password": [ok(session(1))],
+      "/api/v1/account.delete": [new TypeError("offline")],
+    });
+    await sessions.signInWithPassword({ email: "x", password: "y" });
+    expect(await deleteAccount(sessions)).toMatchObject({ success: false });
     expect(sessions.getState()).toEqual({ status: "signedIn", user });
     expect(saved()).toEqual({ refreshToken: "refresh-1", user });
   });

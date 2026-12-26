@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = "readerschoice@dehovitz.com";
-const UPDATED = "December 21, 2026";
+const UPDATED = "December 25, 2026";
 
 /**
  * Public (no sign-in), linked from the home and login pages. Google's OAuth
@@ -153,15 +153,25 @@ export default function PrivacyPage() {
         <section>
           <h2>Keeping and deleting your data</h2>
           <p>
-            We keep your account and club activity while your account exists. To
-            delete your account and everything tied to it, email{" "}
+            We keep your account and club activity while your account exists.
+            You can delete your account at any time in Settings, on the website
+            or in the app. That deletes your profile, memberships, votes,
+            rankings, nomination notes, libraries and connected apps right away.
+            Books you nominated and themes you suggested stay in your clubs,
+            without your name. If you were a club&apos;s only admin, the member
+            who joined first becomes its admin; a club with no other members is
+            deleted.
+          </p>
+          <p>
+            If you can&apos;t sign in, email{" "}
             <a className="text-primary underline" href={`mailto:${CONTACT}`}>
               {CONTACT}
             </a>{" "}
-            from the address you signed up with, and we&apos;ll delete it within
-            30 days. You can leave a club at any time from its Members page, and
-            we can delete a whole club on request. Abuse-protection counters
-            hold only one-way hashes, never a readable IP or email address.
+            from the address you signed up with, and we&apos;ll delete your
+            account within 30 days. You can leave a club at any time from its
+            Members page, and we can delete a whole club on request.
+            Abuse-protection counters hold only one-way hashes, never a readable
+            IP or email address.
           </p>
         </section>
 

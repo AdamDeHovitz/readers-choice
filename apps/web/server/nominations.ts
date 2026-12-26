@@ -59,14 +59,17 @@ export async function nominateBook(
   if (error) throw error;
 }
 
+/** Only the nominator's own: one whose author is gone keeps no note. */
 export async function updateNominationNote(
   db: Db,
   bookOptionId: string,
+  nominatedBy: string,
   note: string | null
 ): Promise<void> {
   const { error } = await db
     .from("book_options")
     .update({ nomination_note: note })
-    .eq("id", bookOptionId);
+    .eq("id", bookOptionId)
+    .eq("added_by", nominatedBy);
   if (error) throw error;
 }

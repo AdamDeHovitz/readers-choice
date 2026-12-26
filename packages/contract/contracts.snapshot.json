@@ -87,6 +87,19 @@
   },
   "operations": [
     {
+      "name": "account.delete",
+      "kind": "mutation",
+      "description": "Permanently delete the user's own account and personal data. Clubs where they're the only admin pass to the member who joined first; clubs with no other members are deleted.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
       "name": "books.search",
       "kind": "query",
       "description": "Search Open Library for books by title, author or both. Returns up to five, one per book rather than per edition. Pass a result's externalId, externalSource and title to nominate it.",

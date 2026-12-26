@@ -9,6 +9,7 @@ import { getMyLibraries } from "@/server/operations/libraries";
 import { getViewer } from "@/server/viewer";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ConnectedApps } from "@/components/settings/connected-apps";
+import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 import { LibraryPicker } from "@/components/libraries/library-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -95,8 +96,9 @@ export default async function SettingsPage({
               Signed in as {viewer.name}
             </p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-3">
             <SignOutButton />
+            <DeleteAccountDialog />
           </CardContent>
         </Card>
       </div>

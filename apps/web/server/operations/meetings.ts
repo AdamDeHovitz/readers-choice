@@ -306,7 +306,12 @@ export const updateNominationNote = implement(
       throw new UserError("You can only edit notes on your own nominations");
     }
     nominations.assertNominationsOpen(option.meeting);
-    await nominations.updateNominationNote(ctx.db, bookOptionId, note);
+    await nominations.updateNominationNote(
+      ctx.db,
+      bookOptionId,
+      ctx.userId,
+      note
+    );
     ctx.invalidate(keys.meeting(option.meeting.id));
   }
 );
