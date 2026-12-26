@@ -44,8 +44,12 @@ npm run doctor -w @readers-choice/mobile           # dependency versions vs the 
 
 ## Build for the App Store
 
+The app ships from Apple team `83GM83W25W`, App Store Connect app `6852547996`
+and Expo project `@adehovitz/readers-choice`. Earlier TestFlight builds came
+from another team under other bundle IDs; those apps are retired.
+
 To enable Google sign-in, create an OAuth client of type **iOS** in the
-website's Google Cloud project for bundle ID `com.readerschoicellc.readerschoice`.
+website's Google Cloud project for bundle ID `com.dehovitz.readerschoiceapp`.
 Set its client ID as the plaintext `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in the
 Expo production environment. Add the same client ID to the website's
 `GOOGLE_MOBILE_CLIENT_IDS` (comma-separated) and redeploy the website so it
@@ -101,7 +105,7 @@ scheme: `xcrun simctl openurl booted readerschoice://join/<code>`.
 ## Layout
 
 ```
-app.config.ts      app name, bundle id (com.readerschoicellc.readerschoice), plugins
+app.config.ts      app name, bundle id (com.dehovitz.readerschoiceapp), plugins
 assets/            icon and splash, rendered from apps/web/app/icon.svg by
                    scripts/render-mobile-assets.mjs (rerun it when the icon changes)
 src/app/           screens (Expo Router: one file per route)

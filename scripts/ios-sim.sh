@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 
 ROOT="$PWD"
 source scripts/stack-env.sh
-BUNDLE_ID="com.readerschoicellc.readerschoice"
+BUNDLE_ID="com.dehovitz.readerschoiceapp"
 BUILD="$ROOT/apps/mobile/dist/ios-sim" # git-ignored; prebuild wipes ios/
 APP="$BUILD/Build/Products/Release-iphonesimulator/ReadersChoice.app"
 export EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-http://localhost:$PORT}"

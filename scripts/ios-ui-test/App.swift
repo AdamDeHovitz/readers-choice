@@ -2,7 +2,7 @@ import XCTest
 
 /// Helpers for driving the app. Compiled into every scripts/ios-sim.sh test run.
 class AppTestCase: XCTestCase {
-  let app = XCUIApplication(bundleIdentifier: "com.readerschoicellc.readerschoice")
+  let app = XCUIApplication(bundleIdentifier: "com.dehovitz.readerschoiceapp")
 
   override func setUp() { continueAfterFailure = false }
 

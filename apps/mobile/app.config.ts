@@ -12,14 +12,14 @@ const googleIosUrlScheme = googleIosClientId?.split(".").reverse().join(".");
 const config: ExpoConfig = {
   name: "Readers' Choice",
   slug: "readers-choice",
-  owner: "readers-choice-llc",
+  owner: "adehovitz",
   version: "1.0.0",
   scheme: "readerschoice",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
   ios: {
-    bundleIdentifier: "com.readerschoicellc.readerschoice",
+    bundleIdentifier: "com.dehovitz.readerschoiceapp",
     supportsTablet: false,
     // Invite links (/join/<code>) open the app, and passwords saved for the
     // website fill in here (and the reverse). The website agrees in
@@ -31,7 +31,7 @@ const config: ExpoConfig = {
     config: { usesNonExemptEncryption: false },
   },
   android: {
-    package: "com.dehovitz.readerschoice",
+    package: "com.dehovitz.readerschoiceapp",
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: colors.primary,
@@ -59,7 +59,7 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: { typedRoutes: true },
-  extra: { eas: { projectId: "7cfd7bf1-a9f2-46f1-987d-6947e714b8a9" } },
+  extra: { eas: { projectId: "f93d34e6-4fb4-4961-8ad1-4a0d9e986806" } },
 };
 
 export default config;
