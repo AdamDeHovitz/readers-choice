@@ -1,4 +1,5 @@
 import { isLocalPath } from "@readers-choice/core/local-path";
+import { appleSignInAvailable } from "@/auth";
 import { LoginForm } from "@/components/auth/login-form";
 
 interface LoginPageProps {
@@ -18,5 +19,5 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const callbackUrl = getSafeCallbackUrl(params.callbackUrl);
 
-  return <LoginForm callbackUrl={callbackUrl} />;
+  return <LoginForm callbackUrl={callbackUrl} apple={appleSignInAvailable} />;
 }

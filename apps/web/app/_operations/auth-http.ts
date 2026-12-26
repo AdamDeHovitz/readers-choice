@@ -4,6 +4,9 @@ import * as auth from "@readers-choice/contract/auth";
 import type { ActionResult, ErrorCode } from "@readers-choice/contract/result";
 import { UserError } from "@readers-choice/core/user-error";
 import { createAdminClient, type Db } from "@/server/db";
+import { signInWithApple } from "@/server/apple/accounts";
+import { appleClientSecret, redeemAppCode } from "@/server/apple/client";
+import { APPLE_APP_ID } from "@/server/apple/ids";
 import { corsJson } from "./cors";
 import { settle } from "@/server/errors";
 import { verifyGoogleIdToken } from "@/server/google-id-token";
@@ -50,6 +53,7 @@ const BAD_CREDENTIALS = "Incorrect email or password";
 /** Thrown by an endpoint that hit a rate limit after reading its input. */
 class RateLimited extends Error {}
 const GOOGLE_REJECTED = "Google sign-in failed. Please try again.";
+const APPLE_REJECTED = "Apple sign-in failed. Please try again.";
 
 const rule = (scope: string, limit: number): RateLimitRule => ({
   scope,
@@ -162,6 +166,26 @@ export const googleSignIn = endpoint({
       { id: account.id, name: account.name, email: account.email },
       deviceName
     );
+  },
+});
+
+export const appleSignIn = endpoint({
+  schema: auth.appleSignIn,
+  ipLimit: rule("mobile-apple:ip", 30),
+  fallbackError: APPLE_REJECTED,
+  async run(db, { authorizationCode, name, deviceName }) {
+    if (!appleClientSecret(APPLE_APP_ID)) {
+      throw new UserError("Apple sign-in isn't available yet.");
+    }
+    const identity = await redeemAppCode(authorizationCode);
+    if (!identity) throw new UserError(APPLE_REJECTED);
+    // The same account linking as the web's Apple sign-in (auth.ts).
+    const account = await signInWithApple(db, {
+      ...identity,
+      name: name ?? null,
+      clientId: APPLE_APP_ID,
+    });
+    return sessions.startSession(db, account, deviceName);
   },
 });
 

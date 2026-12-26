@@ -21,6 +21,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: "com.dehovitz.readerschoiceapp",
     supportsTablet: false,
+    usesAppleSignIn: true,
     // Invite links (/join/<code>) open the app, and passwords saved for the
     // website fill in here (and the reverse). The website agrees in
     // apps/web/app/.well-known/apple-app-site-association.

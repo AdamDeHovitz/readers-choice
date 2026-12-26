@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 const CONTACT = "readerschoice@dehovitz.com";
-const UPDATED = "December 25, 2026";
+const UPDATED = "December 26, 2026";
 
 /**
  * Public (no sign-in), linked from the home and login pages. Google's OAuth
@@ -32,9 +32,9 @@ export default function PrivacyPage() {
             Readers&apos; Choice is a small app for running book clubs: planning
             meetings, nominating and voting on books, and ranking the
             year&apos;s reads. It&apos;s available on the web at
-            readers-choice.dehovitz.com, and soon as a mobile app. This page
-            explains what it stores about you, who can see it, and how to have
-            it deleted. There are no ads, no analytics or tracking, and your
+            readers-choice.dehovitz.com, and as a mobile app. This page explains
+            what it stores about you, who can see it, and how to have it
+            deleted. There are no ads, no analytics or tracking, and your
             information is never sold.
           </p>
         </section>
@@ -45,8 +45,10 @@ export default function PrivacyPage() {
             <li>
               <strong>Your account:</strong> your name and email address. If you
               sign in with Google, also your Google account ID and profile
-              picture. If you sign in with a password, a one-way hash of it
-              (never the password itself).
+              picture. If you sign in with Apple, also your Apple user ID and a
+              token that lets us end the link when you delete your account. If
+              you sign in with a password, a one-way hash of it (never the
+              password itself).
             </li>
             <li>
               <strong>Your club activity:</strong> the clubs you belong to and
@@ -131,6 +133,12 @@ export default function PrivacyPage() {
               <strong>Google</strong>, if you choose to sign in with Google. We
               receive your name, email address and profile picture from Google,
               and nothing else.
+            </li>
+            <li>
+              <strong>Apple</strong>, if you choose to sign in with Apple. We
+              receive the name you give and your email address, or a private
+              relay address if you hide it. When you delete your account, we
+              tell Apple to end the link.
             </li>
             <li>
               <strong>Open Library</strong> and <strong>Google Books</strong>{" "}

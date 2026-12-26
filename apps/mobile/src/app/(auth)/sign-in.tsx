@@ -1,16 +1,27 @@
+import type { ActionResult } from "@readers-choice/contract/result";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { sessions } from "@/auth";
+import { appleSignInAvailable, getAppleCredential } from "@/auth/apple";
 import { deviceName } from "@/auth/device-name";
 import { getGoogleIdToken, googleSignInAvailable } from "@/auth/google";
 import { Alert } from "@/components/alert";
+import { AppleButton } from "@/components/apple-button";
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { usePendingInvite } from "@/features/invites/use-pending-invite";
 import { colors, space } from "@/theme";
+
+type Method = "password" | "google" | "apple";
+
+const FAILED: Record<Method, string> = {
+  password: "Sign-in failed. Please try again.",
+  google: "Google sign-in failed. Please try again.",
+  apple: "Apple sign-in failed. Please try again.",
+};
 
 /**
  * On success the root layout swaps to the signed-in screens.
@@ -19,12 +30,34 @@ export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState<"password" | "google" | null>(null);
+  const [pending, setPending] = useState<Method | null>(null);
   const signingIn = useRef(false);
   const router = useRouter();
   const invite = usePendingInvite();
 
-  async function submit(method: "password" | "google") {
+  /** Null if the person backed out of Google's or Apple's sheet. */
+  async function signInWith(method: Method): Promise<ActionResult | null> {
+    if (method === "google") {
+      const idToken = await getGoogleIdToken();
+      if (!idToken) return null;
+      return sessions.signInWithGoogle({ idToken, deviceName: deviceName() });
+    }
+    if (method === "apple") {
+      const credential = await getAppleCredential();
+      if (!credential) return null;
+      return sessions.signInWithApple({
+        ...credential,
+        deviceName: deviceName(),
+      });
+    }
+    return sessions.signInWithPassword({
+      email,
+      password,
+      deviceName: deviceName(),
+    });
+  }
+
+  async function submit(method: Method) {
     if (
       signingIn.current ||
       (method === "password" && (!email.trim() || !password))
@@ -35,28 +68,10 @@ export default function SignIn() {
     setPending(method);
     setError(null);
     try {
-      if (method === "google") {
-        const idToken = await getGoogleIdToken();
-        if (!idToken) return;
-        const result = await sessions.signInWithGoogle({
-          idToken,
-          deviceName: deviceName(),
-        });
-        if (!result.success) setError(result.error);
-      } else {
-        const result = await sessions.signInWithPassword({
-          email,
-          password,
-          deviceName: deviceName(),
-        });
-        if (!result.success) setError(result.error);
-      }
+      const result = await signInWith(method);
+      if (result && !result.success) setError(result.error);
     } catch {
-      setError(
-        method === "google"
-          ? "Google sign-in failed. Please try again."
-          : "Sign-in failed. Please try again."
-      );
+      setError(FAILED[method]);
     } finally {
       signingIn.current = false;
       setPending(null);
@@ -106,15 +121,21 @@ export default function SignIn() {
             title="Sign in"
             onPress={() => submit("password")}
             pending={pending === "password"}
-            disabled={pending === "google" || !email.trim() || !password}
+            disabled={pending !== null || !email.trim() || !password}
           />
+          {appleSignInAvailable && (
+            <AppleButton
+              disabled={pending !== null}
+              onPress={() => submit("apple")}
+            />
+          )}
           {googleSignInAvailable && (
             <Button
               title="Sign in with Google"
               variant="secondary"
               onPress={() => submit("google")}
               pending={pending === "google"}
-              disabled={pending === "password"}
+              disabled={pending !== null}
             />
           )}
           <Button

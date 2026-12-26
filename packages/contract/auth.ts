@@ -54,6 +54,16 @@ export const googleSignIn = z.object({
   deviceName,
 });
 
+/**
+ * The one-time code from native Sign in with Apple. Apple gives the app the
+ * person's name only the first time, so the app passes it on.
+ */
+export const appleSignIn = z.object({
+  authorizationCode: z.string().min(1),
+  name: z.string().trim().max(100).optional(),
+  deviceName,
+});
+
 export const refreshSession = z.object({ refreshToken: z.string().min(1) });
 
 export const signOut = z.object({ refreshToken: z.string().min(1) });
@@ -61,6 +71,7 @@ export const signOut = z.object({ refreshToken: z.string().min(1) });
 export type PasswordSignIn = z.input<typeof passwordSignIn>;
 export type Register = z.input<typeof register>;
 export type GoogleSignIn = z.input<typeof googleSignIn>;
+export type AppleSignIn = z.input<typeof appleSignIn>;
 export type RefreshSession = z.input<typeof refreshSession>;
 export type SignOut = z.input<typeof signOut>;
 
@@ -79,6 +90,7 @@ export const authPaths = {
   password: "/api/v1/auth/password",
   register: "/api/v1/auth/register",
   google: "/api/v1/auth/google",
+  apple: "/api/v1/auth/apple",
   refresh: "/api/v1/auth/refresh",
   signOut: "/api/v1/auth/sign-out",
 } as const;
