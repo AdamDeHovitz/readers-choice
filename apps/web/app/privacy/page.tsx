@@ -61,6 +61,10 @@ export default function PrivacyPage() {
             do, and when it was connected and last used.
           </li>
           <li>
+            <strong>Reports:</strong> if you report something, or someone
+            reports you, what it said, the reason, and who was involved.
+          </li>
+          <li>
             <strong>Abuse protection:</strong> to limit repeated attempts at
             things like signing in, signing up and joining clubs, short-lived
             counters keyed by a one-way hash of your IP address, email address
@@ -83,6 +87,12 @@ export default function PrivacyPage() {
           <li>
             <strong>Admins of a club you ask to join</strong> see your name,
             picture and note.
+          </li>
+          <li>
+            <strong>The people who run Readers&apos; Choice</strong> see
+            reports, including who sent them and who wrote what was reported, so
+            they can act on them. The person reported isn&apos;t told who it
+            was.
           </li>
           <li>
             <strong>AI apps you connect</strong> can see what you can see in
@@ -154,6 +164,9 @@ export default function PrivacyPage() {
           nominated and themes you suggested stay in your clubs, without your
           name. If you were a club&apos;s only admin, the member who joined
           first becomes its admin; a club with no other members is deleted.
+          Reports about you or your notes are deleted. Reports you sent, and
+          reports about your themes and clubs, stay without your name. We keep
+          reports after answering them, to spot repeat problems.
         </p>
         <p>
           If you can&apos;t sign in, email <ContactLink /> from the address you

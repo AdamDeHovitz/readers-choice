@@ -855,6 +855,84 @@ export type Database = {
         };
         Relationships: [];
       };
+      reports: {
+        Row: {
+          book_club_id: string | null;
+          content: string;
+          created_at: string;
+          details: string | null;
+          id: string;
+          kind: string;
+          reason: string;
+          reported_user_id: string | null;
+          reporter_id: string | null;
+          resolution: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          target_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          book_club_id?: string | null;
+          content: string;
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          kind: string;
+          reason: string;
+          reported_user_id?: string | null;
+          reporter_id?: string | null;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          target_id: string;
+        };
+        Update: {
+          book_club_id?: string | null;
+          content?: string;
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          kind?: string;
+          reason?: string;
+          reported_user_id?: string | null;
+          reporter_id?: string | null;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          target_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reports_book_club_id_fkey";
+            columns: ["book_club_id"];
+            isOneToOne: false;
+            referencedRelation: "book_clubs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_reported_user_id_fkey";
+            columns: ["reported_user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       theme_votes: {
         Row: {
           created_at: string | null;
@@ -993,6 +1071,7 @@ export type Database = {
           is_super_admin: boolean;
           name: string;
           password_hash: string | null;
+          profile_removed_at: string | null;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -1007,6 +1086,7 @@ export type Database = {
           is_super_admin?: boolean;
           name: string;
           password_hash?: string | null;
+          profile_removed_at?: string | null;
           updated_at?: string | null;
         };
         Update: {
@@ -1020,6 +1100,7 @@ export type Database = {
           is_super_admin?: boolean;
           name?: string;
           password_hash?: string | null;
+          profile_removed_at?: string | null;
           updated_at?: string | null;
         };
         Relationships: [];

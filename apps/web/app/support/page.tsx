@@ -42,7 +42,8 @@ export default function SupportPage() {
       <section>
         <h2>Someone is behaving badly</h2>
         <p>
-          Email us, and see the{" "}
+          Use the Report button next to what they wrote, or next to their name
+          on the club&apos;s Members page. See the{" "}
           <Link className="text-primary underline" href="/rules">
             community rules
           </Link>

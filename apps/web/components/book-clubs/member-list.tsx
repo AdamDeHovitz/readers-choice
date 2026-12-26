@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import type { ClubMember } from "@readers-choice/contract/clubs";
+import { ReportDialog } from "@/components/moderation/report-dialog";
 import { RemoveMemberDialog } from "./remove-member-dialog";
 
 interface MemberListProps {
@@ -93,7 +94,7 @@ export function MemberList({
                 <p className="text-dark-500 truncate text-xs">{member.email}</p>
 
                 {currentUserIsAdmin && (
-                  <div className="mt-1 -ml-2 flex gap-1">
+                  <div className="mt-1 -ml-2 flex flex-wrap gap-1">
                     <button
                       onClick={() => handleToggleAdmin(member)}
                       disabled={isActioning}
@@ -116,6 +117,15 @@ export function MemberList({
                         inviteActive={inviteActive}
                       />
                     )}
+                    {!isSelf && (
+                      <ReportPerson bookClubId={bookClubId} person={member} />
+                    )}
+                  </div>
+                )}
+
+                {!currentUserIsAdmin && !isSelf && (
+                  <div className="mt-1 -ml-2">
+                    <ReportPerson bookClubId={bookClubId} person={member} />
                   </div>
                 )}
 
@@ -136,5 +146,20 @@ export function MemberList({
         })}
       </ul>
     </div>
+  );
+}
+
+function ReportPerson({
+  bookClubId,
+  person,
+}: {
+  bookClubId: string;
+  person: ClubMember;
+}) {
+  return (
+    <ReportDialog
+      target={{ kind: "person", bookClubId, userId: person.id }}
+      what={person.name}
+    />
   );
 }

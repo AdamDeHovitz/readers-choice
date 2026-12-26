@@ -21,6 +21,8 @@ export const keys = {
     ["me", "libraries", "meeting", meetingId] as const,
   /** The clubs anyone can find and join or ask to join. */
   clubDirectory: () => ["clubs"] as const,
+  /** Reports waiting for a super admin. */
+  reports: () => ["moderation", "reports"] as const,
   /** Everything about one club: its details, members, requests, meetings. */
   club: (clubId: string) => ["club", clubId] as const,
   /** Who's in a club, and for admins, who's asking and how people join. */

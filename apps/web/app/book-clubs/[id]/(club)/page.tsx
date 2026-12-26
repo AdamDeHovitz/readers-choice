@@ -14,6 +14,7 @@ import { LastRead } from "@/components/book-clubs/last-read";
 import { OtherMeetingLink } from "@/components/book-clubs/other-meeting-link";
 import { UpNextCard } from "@/components/book-clubs/up-next-card";
 import { ThemesWaitingLink } from "@/components/themes/themes-waiting-link";
+import { ReportDialog } from "@/components/moderation/report-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -48,6 +49,15 @@ export default async function BookClubPage({
           }
         />
         <VisitorPanel viewer={viewer} bookClub={bookClub} />
+        {viewer && (
+          <p className="mt-4 text-center">
+            <ReportDialog
+              target={{ kind: "club", bookClubId: id }}
+              what="this club"
+              label="Report this club"
+            />
+          </p>
+        )}
       </>
     );
   }

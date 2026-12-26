@@ -10,8 +10,10 @@ import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
+import { IconButton } from "@/components/icon-button";
 import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
+import { useReport } from "@/lib/report";
 import { space } from "@/theme";
 
 /** Someone asking to join, for an admin to let in or turn down. */
@@ -27,6 +29,7 @@ export function JoinRequestRow({
 }) {
   const approve = useOperationMutation(approveJoinRequest);
   const decline = useOperationMutation(declineJoinRequest);
+  const report = useReport();
   const busy = approve.isPending || decline.isPending;
   const error = approve.error ?? decline.error;
   const input = { bookClubId, userId: request.userId };
@@ -52,6 +55,13 @@ export function JoinRequestRow({
             Asked {formatDate(request.requestedAt, "date")}
           </Text>
         </View>
+        <IconButton
+          name="flag-outline"
+          label={`Report ${request.name}`}
+          onPress={() =>
+            void report({ kind: "person", ...input }, request.name)
+          }
+        />
       </View>
       {request.message && <Text>{request.message}</Text>}
       {error && <Alert message={error.message} />}

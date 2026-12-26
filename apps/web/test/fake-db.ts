@@ -1,6 +1,6 @@
 import type { Db } from "@/server/db";
 
-type Result = { data?: unknown; error?: unknown };
+type Result = { data?: unknown; error?: unknown; count?: number };
 
 /**
  * A minimal stand-in for the Supabase client in unit tests. Every builder

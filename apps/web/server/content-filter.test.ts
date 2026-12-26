@@ -57,6 +57,8 @@ describe("isObjectionable", () => {
       "a trip to Niger and Nigeria",
       "1984, 2001 and Catch-22!",
       "Bring $5 @ 7pm!!",
+      "Bring 5pics",
+      "Je suis en retard",
     ]) {
       expect(isObjectionable(text, "public"), text).toBe(false);
     }
@@ -70,6 +72,7 @@ describe("isObjectionable", () => {
       "CUNT",
       "c.u.n.t",
       "you c u n t",
+      "you are a c.u.n.t",
       "cuuunt",
       "niggger",
       "cu\u200Bnt",
@@ -84,6 +87,7 @@ describe("isObjectionable", () => {
     expect(isObjectionable(title, "public")).toBe(true);
     expect(isObjectionable("sh1t club", "public")).toBe(true);
     expect(isObjectionable("Oh shit!", "public")).toBe(true);
+    expect(isObjectionable("f.u.c.k u", "public")).toBe(true);
   });
 });
 

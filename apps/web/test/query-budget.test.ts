@@ -51,9 +51,13 @@ const PAGES: Record<string, PageBudget | PageBudget[]> = {
     tab: { rounds: 1, queries: 1 },
     load: { rounds: 1, queries: 1 },
   },
+  "(main)/moderation/page.tsx": {
+    tab: { rounds: 2, queries: 2 },
+    load: { rounds: 2, queries: 2 },
+  },
   "(main)/settings/page.tsx": {
-    tab: { rounds: 1, queries: 2 },
-    load: { rounds: 1, queries: 2 },
+    tab: { rounds: 1, queries: 4 },
+    load: { rounds: 1, queries: 4 },
   },
   "book-clubs/[id]/(club)/global-rankings/page.tsx": {
     tab: { rounds: 1, queries: 3 },
@@ -139,6 +143,7 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
   "books.search": { input: { query: "" }, rounds: 0, queries: 0 },
   "clubs.browse": { input: {}, rounds: 1, queries: 3 },
   "clubs.members": { input: { bookClubId: CLUB }, rounds: 2, queries: 5 },
+  "moderation.reports": { input: {}, rounds: 2, queries: 2 },
   "clubs.mine": { input: {}, rounds: 1, queries: 1 },
   "connectedApps.list": { input: {}, rounds: 1, queries: 1 },
   "invites.get": {

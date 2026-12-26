@@ -11,11 +11,12 @@ import { Alert } from "@/components/alert";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
+import { useReport } from "@/lib/report";
 import { colors, space } from "@/theme";
 import { MemberLine } from "./member-line";
 
 /**
- * Change a member's role, or remove them. An invite link never expires, so
+ * Report a member. Admins also change their role, or remove them. An invite link never expires, so
  * removing also turns it off unless the admin says not to: otherwise they
  * could walk back in.
  */
@@ -23,12 +24,15 @@ export function ManageMember({
   bookClubId,
   member: current,
   inviteActive,
+  canManage,
   onDone,
 }: {
   bookClubId: string;
   /** Undefined once they've left or been removed. */
   member: ClubMember | undefined;
   inviteActive: boolean;
+  /** Whether the viewer is an admin. */
+  canManage: boolean;
   onDone: () => void;
 }) {
   // As they were when the sheet opened: a change refreshes the list before the
@@ -36,6 +40,7 @@ export function ManageMember({
   const [member] = useState(current);
   const [resetInvites, setResetInvites] = useState(true);
   const session = useSession();
+  const report = useReport();
   const setAdmin = useOperationMutation(setMemberAdmin);
   const remove = useOperationMutation(removeMember);
   const busy =
@@ -86,15 +91,28 @@ export function ManageMember({
     <View style={styles.page}>
       <MemberLine member={member} isSelf={isSelf} />
       {error && <Alert message={error.message} />}
-      <RowGroup>
-        <ActionRow
-          label={isAdmin ? "Remove as admin" : "Make admin"}
-          destructive={isAdmin}
-          disabled={busy}
-          onPress={() => void toggleAdmin()}
-        />
-      </RowGroup>
+      {canManage && (
+        <RowGroup>
+          <ActionRow
+            label={isAdmin ? "Remove as admin" : "Make admin"}
+            destructive={isAdmin}
+            disabled={busy}
+            onPress={() => void toggleAdmin()}
+          />
+        </RowGroup>
+      )}
       {!isSelf && (
+        <RowGroup>
+          <ActionRow
+            label={`Report ${name}`}
+            disabled={busy}
+            onPress={() =>
+              void report({ kind: "person", bookClubId, userId }, name)
+            }
+          />
+        </RowGroup>
+      )}
+      {canManage && !isSelf && (
         <RowGroup>
           {offerReset && (
             <View style={styles.toggle}>

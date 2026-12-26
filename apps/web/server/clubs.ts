@@ -12,7 +12,7 @@ import type { Viewer } from "./viewer";
 export async function getMyBookClubs({
   db,
   userId,
-}: Viewer): Promise<MyClub[]> {
+}: Pick<Viewer, "db" | "userId">): Promise<MyClub[]> {
   const { data, error } = await db
     .from("members")
     .select("is_admin, joined_at, book_clubs!inner (id, name, description)")

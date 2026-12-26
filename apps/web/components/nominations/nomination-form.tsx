@@ -130,6 +130,7 @@ export function NominationForm({
                     <NominationNote
                       note={nomination.nominationNote}
                       nominatorName={nomination.nominatorName}
+                      reportId={nomination.id}
                     />
                   )}
                 </BookCard>

@@ -7,6 +7,7 @@ import {
 } from "@readers-choice/core/meeting-schedule";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
+import { ReportLink } from "@/components/report-link";
 import { colors, radius, space } from "@/theme";
 import { MeetingStatusBadge } from "./status-badge";
 
@@ -45,10 +46,24 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
           </Fact>
         )}
       </View>
+      {meeting.theme && !meeting.canManage && (
+        <ReportLink
+          label="Report theme"
+          target={{ kind: "theme", themeId: meeting.theme.id }}
+          what="this theme"
+        />
+      )}
       {meeting.details && (
         <View style={styles.host}>
           <Text variant="bodyBold">From the host</Text>
           <Text>{meeting.details}</Text>
+          {!meeting.canManage && (
+            <ReportLink
+              label="Report this note"
+              target={{ kind: "meeting", meetingId: meeting.id }}
+              what="this note"
+            />
+          )}
         </View>
       )}
     </View>
