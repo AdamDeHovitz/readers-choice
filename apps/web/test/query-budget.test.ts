@@ -129,6 +129,8 @@ const PAGES_WITHOUT_QUERIES: Record<string, string> = {
   "demo/page.tsx": "reads only the session cookie",
   "login/page.tsx": "reads only the session cookie",
   "privacy/page.tsx": "static",
+  "rules/page.tsx": "static",
+  "support/page.tsx": "static",
   "oauth/authorize/page.tsx":
     "opened once per connected app, and fetches the app's own metadata",
 };

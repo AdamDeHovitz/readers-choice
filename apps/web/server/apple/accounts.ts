@@ -1,6 +1,7 @@
 import "server-only";
 import { normalizeEmail } from "@readers-choice/core/credentials";
 import { UserError } from "@readers-choice/core/user-error";
+import { presentableName } from "../content-filter";
 import type { Db } from "../db";
 import { dropUnverifiedAccess, findAccountByEmail } from "../users";
 import { revokeAppleToken } from "./client";
@@ -86,7 +87,7 @@ async function linkOrCreate(
   if (!existing) {
     const { data, error } = await db
       .from("users")
-      .insert({ email, name: name?.trim() || "Reader", apple_id: appleId })
+      .insert({ email, name: presentableName(name), apple_id: appleId })
       .select("id, name, email")
       .single();
     if (error) throw error;

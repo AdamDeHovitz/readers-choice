@@ -9,6 +9,7 @@ import {
   type ThemeVote,
 } from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
+import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import { isUniqueViolation } from "./errors";
 import { findStarterTheme } from "./starter-themes";
@@ -58,6 +59,7 @@ export async function findOrCreateTheme(
 
   const existing = await findThemeId(db, bookClubId, trimmed);
   if (existing) return existing;
+  refuseObjectionable("club", trimmed);
 
   const { data, error } = await db
     .from("themes")
@@ -90,6 +92,7 @@ export async function suggestTheme(
 ): Promise<string> {
   const trimmed = name.trim();
   if (!trimmed) throw new UserError("Theme name is required");
+  refuseObjectionable("club", trimmed, pitch);
 
   const { data: themes, error } = await db
     .from("themes")

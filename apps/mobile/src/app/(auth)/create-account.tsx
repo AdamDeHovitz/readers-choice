@@ -3,6 +3,7 @@ import { register } from "@readers-choice/contract/auth";
 import { MIN_PASSWORD_LENGTH } from "@readers-choice/core/credentials";
 import { sessions } from "@/auth";
 import { deviceName } from "@/auth/device-name";
+import { Agreement } from "@/components/agreement";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { FormScreen } from "@/components/form-screen";
@@ -104,6 +105,7 @@ export default function CreateAccount() {
         pending={pending}
         disabled={!name.trim() || !email.trim() || !password}
       />
+      <Agreement />
     </FormScreen>
   );
 }

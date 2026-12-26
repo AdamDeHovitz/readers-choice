@@ -1,6 +1,7 @@
 import "server-only";
 import { isNominationClosed } from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
+import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import { isUniqueViolation } from "./errors";
 import type { MeetingContext } from "./meetings";
@@ -28,6 +29,7 @@ export async function nominateBook(
   note: string | null
 ): Promise<void> {
   assertNominationsOpen(meeting);
+  refuseObjectionable("club", note);
 
   const [existing, book] = await Promise.all([
     db
@@ -66,6 +68,7 @@ export async function updateNominationNote(
   nominatedBy: string,
   note: string | null
 ): Promise<void> {
+  refuseObjectionable("club", note);
   const { error } = await db
     .from("book_options")
     .update({ nomination_note: note })

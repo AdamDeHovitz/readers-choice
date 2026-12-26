@@ -1,5 +1,6 @@
 import "server-only";
 import { normalizeEmail } from "@readers-choice/core/credentials";
+import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import { isUniqueViolation } from "./errors";
 import { hashPassword } from "./password";
@@ -33,11 +34,15 @@ export type Registration =
   | { kind: "rate_limited" }
   | { kind: "rejected" };
 
-/** Takes fields already checked against `register` in packages/contract/auth.ts. */
+/**
+ * Takes fields already checked against `register` in packages/contract/auth.ts.
+ * Throws a UserError for a name we don't allow.
+ */
 export async function registerAccount(
   db: Db,
   fields: { name: string; email: string; password: string }
 ): Promise<Registration> {
+  refuseObjectionable("public", fields.name);
   const email = normalizeEmail(fields.email);
   if (!(await consumeRateLimit(db, EMAIL_LIMIT, email))) {
     return { kind: "rate_limited" };

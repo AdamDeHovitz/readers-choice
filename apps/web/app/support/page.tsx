@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ContactLink, InfoPage } from "@/components/ui/info-page";
+
+export const metadata: Metadata = {
+  title: "Help",
+  description: "How to get help with Readers' Choice.",
+};
+
+/** Public. The App Store listing's support link points here. */
+export default function SupportPage() {
+  return (
+    <InfoPage title="Help">
+      <section>
+        <p>
+          Email <ContactLink /> with a question, a problem or an idea. It helps
+          to say whether you use the website or the iPhone app.
+        </p>
+      </section>
+
+      <section>
+        <h2>I can&apos;t sign in</h2>
+        <p>
+          Use the same way you signed up: Apple, Google, or email and password.
+          If you hid your email from Apple, signing in with Google makes a
+          separate account.
+        </p>
+        <p>
+          If you forgot your password, sign in with Google or Apple using the
+          same email address, or write to us.
+        </p>
+      </section>
+
+      <section>
+        <h2>How do I join a club?</h2>
+        <p>
+          Open the invite link a member sent you, or find a club under Browse.
+          Some clubs ask an admin to approve you first.
+        </p>
+      </section>
+
+      <section>
+        <h2>Someone is behaving badly</h2>
+        <p>
+          Email us, and see the{" "}
+          <Link className="text-primary underline" href="/rules">
+            community rules
+          </Link>
+          . If you&apos;re a club admin, you can remove someone from the
+          club&apos;s Members page.
+        </p>
+      </section>
+
+      <section>
+        <h2>How do I delete my account?</h2>
+        <p>
+          Open Settings, on the website or in the app, and choose Delete
+          account. The{" "}
+          <Link className="text-primary underline" href="/privacy">
+            privacy policy
+          </Link>{" "}
+          says what happens to your data.
+        </p>
+      </section>
+    </InfoPage>
+  );
+}

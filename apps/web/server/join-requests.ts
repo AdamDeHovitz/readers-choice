@@ -3,6 +3,7 @@ import type { PendingJoinRequest } from "@readers-choice/contract/clubs";
 import type { JoinPolicy } from "@readers-choice/core/join-policy";
 import { canRequestAgainAt } from "@readers-choice/core/join-policy";
 import { UserError } from "@readers-choice/core/user-error";
+import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
 import { throwIfDbError } from "./errors";
 
@@ -29,6 +30,7 @@ export async function joinOrRequest(
   userId: string,
   message: string | null
 ): Promise<"joined" | "requested"> {
+  refuseObjectionable("club", message);
   const { data, error } = await db.rpc("join_or_request_club", {
     p_book_club_id: bookClubId,
     p_user_id: userId,
