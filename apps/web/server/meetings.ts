@@ -56,6 +56,34 @@ export async function getMeetingContext(
   return toMeetingContext(data);
 }
 
+/** A meeting's note from the host, as it is now. */
+export async function getMeetingNote(
+  db: Db,
+  meetingId: string
+): Promise<string | null> {
+  const { data, error } = await db
+    .from("meetings")
+    .select("details")
+    .eq("id", meetingId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.details ?? null;
+}
+
+/** A nominated book's description as members see it: an admin's, or its own. */
+export async function getBookOptionDescription(
+  db: Db,
+  bookOptionId: string
+): Promise<string | null> {
+  const { data, error } = await db
+    .from("book_options")
+    .select("description_override, books (description)")
+    .eq("id", bookOptionId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.description_override ?? data?.books?.description ?? null;
+}
+
 /** The books nominated for a meeting, by book option. */
 export async function getNominatedBooks(
   db: Db,

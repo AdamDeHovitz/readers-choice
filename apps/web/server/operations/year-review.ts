@@ -14,6 +14,7 @@ import {
 import { loadForMember, requireAdmin } from "../authz";
 import { implement } from "../operation";
 import { getBookClubYears } from "../rankings";
+import { refuseObjectionableEdit } from "../content-filter";
 import * as yearReview from "../year-review";
 
 const AWARD_KEYS = new Set(AWARDS.map((a) => a.key));
@@ -95,6 +96,20 @@ export const updateYearReviewAward = implement(
     );
     requireOpen(year);
     if (!AWARD_KEYS.has(awardKey)) throw new UserError("Unknown award");
+    const current = async () =>
+      (
+        await yearReview.getYearReviewRow(ctx.db, bookClubId, year)
+      ).awardSettings.get(awardKey);
+    await refuseObjectionableEdit(
+      "club",
+      title,
+      async () => (await current())?.title ?? null
+    );
+    await refuseObjectionableEdit(
+      "club",
+      note,
+      async () => (await current())?.note ?? null
+    );
     // An empty title or note goes back to the default; a missing one is
     // left as it is.
     await yearReview.setYearReviewAward(ctx.db, bookClubId, year, awardKey, {

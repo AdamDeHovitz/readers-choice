@@ -10,6 +10,7 @@ import {
 } from "@/auth/apple";
 import { deviceName } from "@/auth/device-name";
 import { getGoogleIdToken, googleSignInAvailable } from "@/auth/google";
+import { Agreement } from "@/components/agreement";
 import { Alert } from "@/components/alert";
 import { AppleButton } from "@/components/apple-button";
 import { Button } from "@/components/button";
@@ -150,6 +151,7 @@ export default function SignIn() {
             disabled={pending !== null}
             onPress={() => router.push("/create-account")}
           />
+          <Agreement />
         </View>
       </View>
     </Screen>

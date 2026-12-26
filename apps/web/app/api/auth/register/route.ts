@@ -1,4 +1,5 @@
 import { register } from "@readers-choice/contract/auth";
+import { UserError } from "@readers-choice/core/user-error";
 import { createAdminClient } from "@/server/db";
 import { consumeRateLimit, getClientIp } from "@/server/rate-limit";
 import {
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
     if (result.kind === "rejected") return fail(REGISTRATION_REJECTED, 400);
     return Response.json({ success: true });
   } catch (error) {
+    if (error instanceof UserError) return fail(error.message, 400);
     console.error("Registration failed:", error);
     return fail("Registration failed", 500);
   }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDaysIcon, TrophyIcon, VoteIcon } from "lucide-react";
 import { auth } from "@/auth";
+import { LegalLinks } from "@/components/ui/legal-links";
 import { Button } from "@/components/ui/button";
 
 const FEATURES = [
@@ -65,11 +66,7 @@ export default async function Home() {
         <Button asChild size="lg" variant="ghost" className="w-full">
           <Link href="/browse">Browse book clubs</Link>
         </Button>
-        <p className="text-center text-sm">
-          <Link href="/privacy" className="text-muted-foreground underline">
-            Privacy policy
-          </Link>
-        </p>
+        <LegalLinks />
       </div>
     </main>
   );

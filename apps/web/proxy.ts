@@ -21,6 +21,8 @@ const route = auth((req) => {
     "/browse",
     "/book-clubs",
     "/privacy",
+    "/rules",
+    "/support",
     "/demo",
   ];
   const isPublicRoute =

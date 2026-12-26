@@ -12,6 +12,7 @@ import { ConnectedApps } from "@/components/settings/connected-apps";
 import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 import { LibraryPicker } from "@/components/libraries/library-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LegalLinks } from "@/components/ui/legal-links";
 import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -101,6 +102,8 @@ export default async function SettingsPage({
             <DeleteAccountDialog />
           </CardContent>
         </Card>
+
+        <LegalLinks />
       </div>
     </>
   );

@@ -101,6 +101,13 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 - **Refresh:** a daily Vercel Cron calls `GET /api/demo-club` (needs `CRON_SECRET`), which rebuilds the club in one transaction (`replace_demo_club`). The function refuses to touch any club, account or book not flagged `is_demo`. Locally: `npm run demo:refresh` while `npm run dev:local` runs; the e2e setup project does the same.
 - **Read-only:** everyone shares one account, so its writes are refused (`refuseDemoWrites`, `server/demo/guard.ts`): mutations in `executeOperation`, and OAuth consent. A new write path must call it too. The sample members have no password or Google id and `.invalid` emails, so nobody can sign in as them.
 
+## Moderation
+
+The App Store requires a filter, a way to report things, blocking and a contact address for apps where people post.
+
+- **Filter:** `refuseObjectionable` (`apps/web/server/content-filter.ts`) turns away a short list of slurs and obscene words in everything people write, and swearing too where strangers read it. It runs in `apps/web/server/`, not in the contracts, so installed apps get a message they can show. A new text field that others can read must call it; an edit calls `refuseObjectionableEdit`, which allows what was there already. The list matches whole words, and leaves out any that are also names.
+- **Rules and help:** `/rules` and `/support` are public. The sign-in screens say that continuing means agreeing to the rules.
+
 ## Theme deck
 
 Members answer themes one card at a time, "interested" or "not for me". `theme_votes.interested` holds each answer, and themes rank by yes minus no (`themeScore`, `packages/core/themes.ts`).

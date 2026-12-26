@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { AppleSignInButton } from "@/components/auth/apple-sign-in-button";
 import { SignInButton } from "@/components/auth/sign-in-button";
@@ -94,9 +94,18 @@ export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
             )}
           </div>
         </div>
-        <p className="mt-4 text-center text-sm">
-          <Link href="/privacy" className="text-muted-foreground underline">
-            Privacy policy
+        <p className="text-muted-foreground mt-4 text-center text-sm">
+          By continuing, you agree to the{" "}
+          <Link href="/rules" className="underline">
+            community rules
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline">
+            privacy policy
+          </Link>
+          .{" "}
+          <Link href="/support" className="underline">
+            Help
           </Link>
         </p>
       </div>

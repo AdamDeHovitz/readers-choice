@@ -4,6 +4,7 @@ import { keys } from "@readers-choice/contract/keys";
 import { UserError } from "@readers-choice/core/user-error";
 import { isSuperAdmin, loadForMember, requireAdmin } from "../authz";
 import * as clubs from "../clubs";
+import { refuseObjectionable } from "../content-filter";
 import { deactivateAllInvites, hasActiveInvite } from "../invites";
 import * as joinRequests from "../join-requests";
 import { implement } from "../operation";
@@ -54,6 +55,7 @@ export const createClub = implement(
   contract.createClub,
   "Failed to create book club",
   async (ctx, input) => {
+    refuseObjectionable("public", input.name, input.description);
     const bookClubId = await clubs.createBookClub(ctx.db, input, ctx.userId);
     ctx.invalidate(keys.myClubs(), keys.clubDirectory());
     return { bookClubId };

@@ -77,6 +77,16 @@ export default function Settings() {
       <Section title="About">
         <RowGroup>
           <ActionRow
+            label="Help"
+            external
+            onPress={() => void Linking.openURL(`${API_URL}/support`)}
+          />
+          <ActionRow
+            label="Community rules"
+            external
+            onPress={() => void Linking.openURL(`${API_URL}/rules`)}
+          />
+          <ActionRow
             label="Privacy"
             external
             onPress={() => void Linking.openURL(`${API_URL}/privacy`)}
