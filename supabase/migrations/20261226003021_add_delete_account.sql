@@ -62,11 +62,18 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Before the delete, which clears added_by.
+  -- These run before the delete, which clears who added what.
   UPDATE book_options
      SET nomination_note = NULL
    WHERE added_by = p_user_id
      AND nomination_note IS NOT NULL;
+
+  -- A starter theme they made their own would turn back into a starter, and
+  -- could leave the club's list. Keep it as the club's.
+  UPDATE themes
+     SET starter_key = NULL
+   WHERE submitted_by = p_user_id
+     AND starter_key IS NOT NULL;
 
   DELETE FROM users WHERE id = p_user_id;
 END;

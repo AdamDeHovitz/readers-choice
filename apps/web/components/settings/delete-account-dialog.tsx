@@ -20,16 +20,27 @@ import {
 /** Deletes the signed-in person's account, then signs this browser out. */
 export function DeleteAccountDialog() {
   const [open, setOpen] = useState(false);
-  // Stays true through the redirect, so nobody presses it twice.
+  // Once deleted, all that's left is to sign out, which can fail by itself.
   const [deleted, setDeleted] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const { run, pending, error, reset } = useAction(deleteAccount, {
     refresh: false,
     onSuccess: () => {
       setDeleted(true);
-      void signOut({ redirectTo: "/" });
+      void finish();
     },
   });
   const busy = pending || deleted;
+
+  async function finish() {
+    setSignOutFailed(false);
+    try {
+      await signOut({ redirectTo: "/" });
+    } catch (cause) {
+      console.error(cause);
+      setSignOutFailed(true);
+    }
+  }
 
   return (
     <Dialog
@@ -71,6 +82,12 @@ export function DeleteAccountDialog() {
         </ul>
 
         {error && <Alert variant="destructive">{error}</Alert>}
+        {signOutFailed && (
+          <Alert variant="destructive">
+            Your account is deleted, but we couldn&apos;t sign you out. Check
+            your connection and try again.
+          </Alert>
+        )}
 
         <DialogFooter className="gap-2">
           <Button
@@ -81,11 +98,15 @@ export function DeleteAccountDialog() {
             Cancel
           </Button>
           <Button
-            onClick={() => void run({})}
-            disabled={busy}
+            onClick={() => void (signOutFailed ? finish() : run({}))}
+            disabled={busy && !signOutFailed}
             className="bg-red-600 text-white hover:bg-red-700"
           >
-            {busy ? "Deleting…" : "Delete my account"}
+            {signOutFailed
+              ? "Sign out"
+              : busy
+                ? "Deleting…"
+                : "Delete my account"}
           </Button>
         </DialogFooter>
       </DialogContent>

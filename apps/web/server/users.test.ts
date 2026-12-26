@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeDb } from "@/test/fake-db";
-import { signedInUserId, upsertGoogleAccount } from "./users";
+import { deleteAccount, signedInUserId, upsertGoogleAccount } from "./users";
 
 const profile = {
   email: "bob@example.test",
@@ -17,6 +17,18 @@ const account = (googleId: string | null) => ({
     google_id: googleId,
     password_hash: googleId ? null : "hash",
   },
+});
+
+describe("deleteAccount", () => {
+  it("tries once more after a deadlock", async () => {
+    const deadlock = { error: { code: "40P01" } };
+    const { db, calls } = fakeDb([deadlock, {}]);
+    await deleteAccount(db, "u1");
+    expect(calls).toHaveLength(2);
+    await expect(
+      deleteAccount(fakeDb([deadlock, deadlock]).db, "u1")
+    ).rejects.toEqual(deadlock.error);
+  });
 });
 
 describe("upsertGoogleAccount", () => {

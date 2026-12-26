@@ -2,7 +2,9 @@ import "server-only";
 import { normalizeEmail } from "@readers-choice/core/credentials";
 import { UserError } from "@readers-choice/core/user-error";
 import type { Db } from "./db";
-import { throwIfDbError } from "./errors";
+
+/** SQLSTATE when Postgres cancels one of two transactions stuck on each other. */
+const DEADLOCK_DETECTED = "40P01";
 
 export interface Account {
   id: string;
@@ -134,6 +136,10 @@ async function revokeAppAccess(db: Db, userId: string): Promise<void> {
  * their clubs.
  */
 export async function deleteAccount(db: Db, userId: string): Promise<void> {
-  const { error } = await db.rpc("delete_account", { p_user_id: userId });
-  throwIfDbError(error);
+  const attempt = () => db.rpc("delete_account", { p_user_id: userId });
+  let { error } = await attempt();
+  // It locks the account and every club they're in, so it can collide with,
+  // say, an admin approving their join request. Postgres undoes one side.
+  if (error?.code === DEADLOCK_DETECTED) ({ error } = await attempt());
+  if (error) throw error;
 }
