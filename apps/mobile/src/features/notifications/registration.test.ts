@@ -86,6 +86,41 @@ describe("sync", () => {
     expect(call).toHaveBeenCalledTimes(2);
   });
 
+  it("registers the next account while the last one's is still going", async () => {
+    const { registration, call, become } = setUp();
+    let answer = () => {};
+    call.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ success: true });
+        })
+    );
+    const first = registration.sync();
+    await vi.waitFor(() => expect(call).toHaveBeenCalledOnce());
+    become("signedOut");
+    become("signedIn");
+    const second = registration.sync();
+    answer();
+    await Promise.all([first, second]);
+    expect(call).toHaveBeenCalledTimes(2);
+  });
+
+  it("finishes stopping before it registers again", async () => {
+    const { registration, push, become } = setUp();
+    let stopped = () => {};
+    push.stopPushes.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (stopped = resolve))
+    );
+    become("signedOut");
+    become("signedIn");
+    const sync = registration.sync();
+    await Promise.resolve();
+    expect(push.getPushToken).not.toHaveBeenCalled();
+    stopped();
+    await sync;
+    expect(push.getPushToken).toHaveBeenCalledOnce();
+  });
+
   it("stops on sign-out, and registers for the next session", async () => {
     const { registration, call, push, become } = setUp();
     await registration.sync();

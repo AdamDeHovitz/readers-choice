@@ -127,9 +127,15 @@ export const setJoinPolicy = implement(
       ctx.userId,
       "Only admins can change who can join"
     );
+    // Opening the club lets them in. Only for telling them, so it can fail.
     const waiting =
       policy === "open"
-        ? await joinRequests.getWaitingUserIds(ctx.db, bookClubId)
+        ? await joinRequests
+            .getWaitingUserIds(ctx.db, bookClubId)
+            .catch((error: unknown) => {
+              console.error("Finding who to tell failed:", error);
+              return [];
+            })
         : [];
     await joinRequests.setJoinPolicy(ctx.db, bookClubId, policy);
     if (waiting.length > 0) {

@@ -14,6 +14,8 @@ const BATCH_SIZE = 100;
 /** Waits before trying a batch again. */
 const RETRY_DELAYS_MS = [1_000, 4_000, 15_000];
 const TIMEOUT_MS = 15_000;
+/** The app at Expo: `owner` and `slug` in apps/mobile/app.config.ts. */
+const EXPO_PROJECT = "@adehovitz/readers-choice";
 
 export interface PushMessage {
   to: string;
@@ -31,6 +33,16 @@ const ticketsResponse = z.object({
       details: z.object({ error: z.string().optional() }).optional(),
     })
   ),
+});
+
+/** Expo's refusal of a batch that mixes projects: whose each token is. */
+const mixedProjectsResponse = z.object({
+  errors: z.tuple([
+    z.object({
+      code: z.literal("PUSH_TOO_MANY_EXPERIENCE_IDS"),
+      details: z.record(z.string(), z.array(z.string())),
+    }),
+  ]),
 });
 
 /**
@@ -71,13 +83,23 @@ export async function sendPushMessages(
   return { deadTokens: results.flat() };
 }
 
-/** Send up to BATCH_SIZE messages; returns the dead tokens among them. */
+/**
+ * Send up to BATCH_SIZE messages; returns the tokens among them to forget:
+ * phones without the app, and tokens that were never this app's.
+ */
 async function sendBatch(url: string, batch: PushMessage[]): Promise<string[]> {
   const response = await postWithRetries(
     url,
     JSON.stringify(batch.map((message) => ({ ...message, sound: "default" })))
   );
   if (!response.ok) {
+    const foreign = foreignTokens(await response.json().catch(() => null));
+    const ours = batch.filter((message) => !foreign.has(message.to));
+    // Fewer messages each time, so this ends.
+    if (ours.length < batch.length) {
+      console.error(`Dropped ${foreign.size} tokens of another Expo project`);
+      return [...foreign, ...(await sendBatch(url, ours))];
+    }
     throw new Error(`Expo answered ${response.status}`);
   }
   const { data: tickets } = ticketsResponse.parse(await response.json());
@@ -92,6 +114,18 @@ async function sendBatch(url: string, batch: PushMessage[]): Promise<string[]> {
     }
   }
   return dead;
+}
+
+/**
+ * A made-up token can belong to another project, and one is enough for Expo to
+ * refuse the whole batch. Returns those, if that's why this one was refused.
+ * None if Expo doesn't know our own project: then the name here is wrong.
+ */
+function foreignTokens(refusal: unknown): Set<string> {
+  const parsed = mixedProjectsResponse.safeParse(refusal);
+  if (!parsed.success) return new Set();
+  const { [EXPO_PROJECT]: ours, ...others } = parsed.data.errors[0].details;
+  return new Set(ours ? Object.values(others).flat() : []);
 }
 
 /**

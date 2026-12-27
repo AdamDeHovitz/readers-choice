@@ -75,6 +75,42 @@ describe("sendPushMessages", () => {
     expect(console.error).toHaveBeenCalledOnce();
   });
 
+  describe("when one token is another project's", () => {
+    const refusal = (project: string) => async () =>
+      Response.json(
+        {
+          errors: [
+            {
+              code: "PUSH_TOO_MANY_EXPERIENCE_IDS",
+              message: "All push notification messages must be for one project",
+              details: {
+                [project]: ["ExponentPushToken[0]", "ExponentPushToken[2]"],
+                "@someone/else": ["ExponentPushToken[1]"],
+              },
+            },
+          ],
+        },
+        { status: 400 }
+      );
+
+    it("forgets it and sends the rest", async () => {
+      fetchMock.mockImplementationOnce(refusal("@adehovitz/readers-choice"));
+      expect(await sendPushMessages(messages(3))).toEqual({
+        deadTokens: ["ExponentPushToken[1]"],
+      });
+      expect(sent()[1].map((message) => message.to)).toEqual([
+        "ExponentPushToken[0]",
+        "ExponentPushToken[2]",
+      ]);
+    });
+
+    it("forgets nothing if our own project isn't in the answer", async () => {
+      fetchMock.mockImplementation(refusal("@renamed/readers-choice"));
+      expect(await sendPushMessages(messages(3))).toEqual({ deadTokens: [] });
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
+  });
+
   it("doesn't resend a request that got no answer, but sends the rest", async () => {
     fetchMock.mockRejectedValueOnce(new Error("timed out"));
     await sendPushMessages(messages(150));

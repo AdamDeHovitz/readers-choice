@@ -56,7 +56,7 @@ async function describeMeeting(
     .from("meetings")
     .select(
       `meeting_date, nomination_deadline, voting_deadline, is_finalized,
-       books (title),
+       books:books!meetings_selected_book_id_fkey (title),
        book_clubs!inner (id, name, is_demo, members (user_id))`
     )
     .eq("id", meetingId)

@@ -167,6 +167,23 @@ describe("setJoinPolicy", () => {
     expect(calls).toHaveLength(0);
   });
 
+  it("opens the club even if it can't tell who was waiting", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { viewer, calls } = viewerWith([
+      admin,
+      { error: new Error("down") },
+      {},
+    ]);
+    const { result } = await executeOperation(clubs.setJoinPolicy, viewer, {
+      bookClubId: CLUB,
+      policy: "open",
+    });
+    expect(result).toMatchObject({ success: true });
+    expect(calls[2][0]).toContain('rpc("set_club_join_policy"');
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+
   it("sets the policy and refreshes the club and Browse", async () => {
     const { viewer, calls } = viewerWith([admin, {}]);
     expect(

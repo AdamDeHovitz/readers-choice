@@ -49,9 +49,17 @@ export async function getPushToken(): Promise<string> {
   return data;
 }
 
-/** Stop getting notifications until `getPushToken` is next called. */
+/**
+ * Stop getting notifications until `getPushToken` is next called. That also
+ * turns on Expo's own registration, which is saved and would sign this phone
+ * up again at the next launch, so turn it off here.
+ */
 export async function stopPushes(): Promise<void> {
-  if (pushAvailable) await Notifications.unregisterForNotificationsAsync();
+  if (!pushAvailable) return;
+  await Promise.all([
+    Notifications.setAutoServerRegistrationEnabledAsync(false),
+    Notifications.unregisterForNotificationsAsync(),
+  ]);
 }
 
 /** Call back with the data of each notification that arrives while open. */
