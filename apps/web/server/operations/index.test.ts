@@ -27,7 +27,9 @@ describe("operations", () => {
     const offered = mcpOperations.map((op) => op.contract.name);
     expect(offered).toContain("libraries.mine");
     expect(
-      offered.filter((name) => /^(account|calendar|connectedApps)\./.test(name))
+      offered.filter((name) =>
+        /^(account|calendar|connectedApps|notifications)\./.test(name)
+      )
     ).toEqual([]);
   });
 

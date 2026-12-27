@@ -32,6 +32,7 @@ describe("getRequestViewer", () => {
     ).toMatchObject({
       userId: "user-1",
       name: "Bob",
+      mobileSessionId: "s1",
     });
   });
 

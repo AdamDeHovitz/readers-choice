@@ -12,7 +12,10 @@ export default async function VerifyEmailPage({
 }) {
   const token = String((await searchParams).token ?? "");
   return (
-    <AuthFrame title="Confirm your email">
+    <AuthFrame
+      title="Confirm your email"
+      description="Only if you signed up for Readers' Choice yourself. If you didn't, close this page."
+    >
       <VerifyEmailForm token={token} />
     </AuthFrame>
   );

@@ -18,7 +18,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
   if (done) {
     return (
       <div className="space-y-6 text-center">
-        <p role="status">Your password is changed.</p>
+        <p role="status">
+          Your password is changed, and other devices are being signed out. That
+          can take a few minutes.
+        </p>
         <Button asChild size="lg" className="w-full">
           <Link href="/login">Continue</Link>
         </Button>

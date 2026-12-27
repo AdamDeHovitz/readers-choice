@@ -127,7 +127,20 @@ export const setJoinPolicy = implement(
       ctx.userId,
       "Only admins can change who can join"
     );
+    // Opening the club lets them in. Only for telling them, so it can fail.
+    const waiting =
+      policy === "open"
+        ? await joinRequests
+            .getWaitingUserIds(ctx.db, bookClubId)
+            .catch((error: unknown) => {
+              console.error("Finding who to tell failed:", error);
+              return [];
+            })
+        : [];
     await joinRequests.setJoinPolicy(ctx.db, bookClubId, policy);
+    if (waiting.length > 0) {
+      ctx.notify({ kind: "joinApproved", bookClubId, userIds: waiting });
+    }
     ctx.invalidate(keys.club(bookClubId), keys.clubDirectory());
   }
 );
@@ -154,6 +167,7 @@ export const joinClub = implement(
     );
     ctx.invalidate(keys.club(bookClubId), keys.clubDirectory());
     if (status === "joined") ctx.invalidate(keys.myClubs());
+    else ctx.notify({ kind: "joinRequested", bookClubId });
     return { status };
   }
 );
@@ -178,6 +192,7 @@ export const approveJoinRequest = implement(
       "Only admins can approve requests"
     );
     await joinRequests.approveJoinRequest(ctx.db, bookClubId, userId);
+    ctx.notify({ kind: "joinApproved", bookClubId, userIds: [userId] });
     ctx.invalidate(keys.club(bookClubId), keys.clubDirectory());
   }
 );

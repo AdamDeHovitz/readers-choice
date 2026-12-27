@@ -22,6 +22,20 @@ export async function setJoinPolicy(
   throwIfDbError(error);
 }
 
+/** Everyone whose request is pending. */
+export async function getWaitingUserIds(
+  db: Db,
+  bookClubId: string
+): Promise<string[]> {
+  const { data, error } = await db
+    .from("join_requests")
+    .select("user_id")
+    .eq("book_club_id", bookClubId)
+    .eq("status", "pending");
+  if (error) throw error;
+  return data.map((row) => row.user_id);
+}
+
 /**
  * Join an open club or ask to join one that takes requests. The database
  * re-checks the policy, membership and decline cooldown atomically.

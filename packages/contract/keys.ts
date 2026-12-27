@@ -23,6 +23,8 @@ export const keys = {
   blockedPeople: () => ["me", "blocked"] as const,
   /** The signed-in user's email address, and whether they verified it. */
   emailStatus: () => ["me", "email"] as const,
+  /** Which notifications the signed-in user gets. */
+  notificationPreferences: () => ["me", "notifications"] as const,
   /** The clubs anyone can find and join or ask to join. */
   clubDirectory: () => ["clubs"] as const,
   /** Reports waiting for a super admin. */

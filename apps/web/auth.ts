@@ -12,6 +12,7 @@ import { createAdminClient } from "@/server/db";
 import { checkPasswordSignIn } from "@/server/password-sign-in";
 import { consumeRateLimit, getClientIp } from "@/server/rate-limit";
 import { signedInUserId, upsertGoogleAccount } from "@/server/users";
+import { newSessionClaims, recheckSession } from "@/server/web-sessions";
 import { DEMO_VISITOR_ID } from "@/server/demo/ids";
 import { findDemoVisitor } from "@/server/demo/refresh";
 
@@ -166,13 +167,15 @@ export const { handlers, signIn, auth } = NextAuth({
         if (account?.provider === "apple") {
           return {
             ...token,
+            ...newSessionClaims(),
             ...(await appleSessionClaims(account.providerAccountId)),
           };
         }
         const userId = await signedInUserId(createAdminClient(), user, account);
         if (userId) token.userId = userId;
+        return { ...token, ...newSessionClaims() };
       }
-      return token;
+      return recheckSession(token);
     },
     async session({ session, token }) {
       if (token.userId && session.user) {

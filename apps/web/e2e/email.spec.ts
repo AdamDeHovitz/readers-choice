@@ -81,7 +81,7 @@ test("sign up, confirm the email, then reset the password", async ({
     .getByRole("textbox", { name: "New password" })
     .fill("different456");
   await page.getByRole("button", { name: "Save password" }).click();
-  await expect(page.getByText("Your password is changed.")).toBeVisible();
+  await expect(page.getByText("Your password is changed")).toBeVisible();
   await page.goto(link);
   await expect(
     page.getByRole("heading", { name: "Link expired" })

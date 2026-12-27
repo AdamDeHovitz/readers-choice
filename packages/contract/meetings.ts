@@ -94,11 +94,17 @@ export const logPastMeeting = defineContract({
   output: z.object({ meetingId: rowId }),
 });
 
+/**
+ * Whether picking a book tells members' phones. Apps from before the choice
+ * leave it out, which means yes.
+ */
+const notifyClub = z.boolean().default(true);
+
 export const updateMeeting = defineContract({
   name: "meetings.update",
   kind: "mutation",
   description:
-    "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting. Club admins only.",
+    "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
   // Every field is required, so leaving one out can't silently clear it.
   input: z.object({
     meetingId: rowId,
@@ -108,6 +114,7 @@ export const updateMeeting = defineContract({
     themeName,
     details,
     newBook: pickedBook.nullish(),
+    notifyClub,
   }),
   output: z.void(),
 });
@@ -144,8 +151,8 @@ export const finalizeMeeting = defineContract({
   name: "meetings.finalize",
   kind: "mutation",
   description:
-    "Pick the meeting's book from its nominations, which closes voting. Club admins only.",
-  input: z.object({ meetingId: rowId, selectedBookId: rowId }),
+    "Pick the meeting's book from its nominations, which closes voting, and notifies the club unless notifyClub is false. Club admins only.",
+  input: z.object({ meetingId: rowId, selectedBookId: rowId, notifyClub }),
   output: z.void(),
 });
 

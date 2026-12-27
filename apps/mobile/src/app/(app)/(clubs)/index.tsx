@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { VerifyEmailNotice } from "@/features/account/verify-email-notice";
 import { ClubCard } from "@/features/clubs/club-card";
+import { NotificationOffer } from "@/features/notifications/notification-offer";
 import { space } from "@/theme";
 
 /** The member's clubs (clubs.mine), like the website's dashboard. */
@@ -48,6 +49,12 @@ export default function MyClubs() {
               <VerifyEmailNotice />
             </>
           )
+        }
+        // Last, so it never pushes a club down as it appears.
+        ListFooterComponent={
+          clubs.data && clubs.data.clubs.length > 0 ? (
+            <NotificationOffer message="Hear when a meeting is set or a book is picked." />
+          ) : undefined
         }
         ListEmptyComponent={
           clubs.data && (

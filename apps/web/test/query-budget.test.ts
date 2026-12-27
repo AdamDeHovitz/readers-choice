@@ -167,6 +167,7 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
   "meetings.get": { input: { meetingId: MEETING }, rounds: 2, queries: 6 },
   "meetings.list": { input: { bookClubId: CLUB }, rounds: 1, queries: 5 },
   "meetings.results": { input: { meetingId: MEETING }, rounds: 2, queries: 6 },
+  "notifications.preferences": { input: {}, rounds: 1, queries: 1 },
   "rankings.book": {
     input: { bookClubId: CLUB, bookId: BOOK, year: 2026 },
     rounds: 1,

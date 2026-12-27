@@ -9,6 +9,9 @@
 ALTER TABLE public.users
   ADD COLUMN email_unverified boolean NOT NULL DEFAULT false;
 
+-- Website sessions started before this are over. Null: none were ended.
+ALTER TABLE public.users ADD COLUMN sessions_valid_after timestamptz;
+
 -- The links we email. Only a hash of each token is stored.
 CREATE TABLE public.email_tokens (
   token_hash text PRIMARY KEY,
@@ -43,8 +46,8 @@ BEGIN
 END;
 $$;
 
--- Sets the password, and signs the account out of the app and connected apps
--- in case someone else had the old one. Works once: false if the link is
+-- Sets the password, and signs the account out of the website, the app and
+-- connected apps, in case someone else had the old one. Works once: false if the link is
 -- unknown, used or expired. Opening it also proves the address is theirs.
 CREATE FUNCTION public.reset_password(p_token_hash text, p_password_hash text)
 RETURNS boolean
@@ -65,13 +68,17 @@ BEGIN
   END IF;
 
   UPDATE users
-     SET password_hash = p_password_hash, email_unverified = false
+     SET password_hash = p_password_hash,
+         email_unverified = false,
+         sessions_valid_after = now()
    WHERE id = v_user_id;
   DELETE FROM email_tokens WHERE user_id = v_user_id;
   UPDATE mobile_sessions SET revoked_at = now()
    WHERE user_id = v_user_id AND revoked_at IS NULL;
   UPDATE oauth_grants SET revoked_at = now()
    WHERE user_id = v_user_id AND revoked_at IS NULL;
+  -- An approval still on its way to an app would start a new connection.
+  DELETE FROM oauth_authorization_codes WHERE user_id = v_user_id;
   RETURN true;
 END;
 $$;

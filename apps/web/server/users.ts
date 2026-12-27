@@ -126,8 +126,8 @@ export async function upsertGoogleAccount(
 
 /**
  * Take away a password nobody proved was the email owner's, and the app
- * sessions and connected apps it could have started. Website sessions survive
- * until #102, since nothing checks those against the database. For the first Google or Apple sign-in to an account.
+ * sessions, website sessions and connected apps it could have started. For
+ * the first Google or Apple sign-in to an account.
  */
 export async function dropUnverifiedAccess(
   db: Db,
@@ -137,7 +137,10 @@ export async function dropUnverifiedAccess(
   // already being checked still could; see #102.)
   const { error } = await db
     .from("users")
-    .update({ password_hash: null })
+    .update({
+      password_hash: null,
+      sessions_valid_after: new Date().toISOString(),
+    })
     .eq("id", userId);
   if (error) throw error;
   await revokeAppAccess(db, userId);

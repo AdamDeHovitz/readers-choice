@@ -154,6 +154,10 @@ GOOGLE_MOBILE_CLIENT_IDS=
 APPLE_KEY_ID=
 APPLE_PRIVATE_KEY=
 
+# Where to send push notifications, in place of Expo's push service (optional;
+# without it, only production sends any). npm run dev:local sets it.
+EXPO_PUSH_URL=
+
 # Google Books API key, for book descriptions Open Library lacks (optional;
 # without it, requests share Google's anonymous quota, which is usually used up).
 # Google Cloud console: enable the Books API, create an API key, and restrict

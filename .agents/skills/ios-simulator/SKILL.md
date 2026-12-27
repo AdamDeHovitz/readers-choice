@@ -15,7 +15,7 @@ description: Build and drive the Readers' Choice iPhone app in the iOS Simulator
 | JavaScript, to check as it will ship           | `scripts/ios-sim.sh js`                                                |
 | `app.config.ts`, a native package, or the icon | `scripts/ios-sim.sh build`                                             |
 
-Expo Go hides problems. Google sign-in was missing from TestFlight build 5 because a check for Expo Go was also true in store builds (#125). Neither Expo Go nor the unit tests showed it; a Release build did at once.
+Expo Go hides problems that only a Release build shows, such as a missing Google button (#125).
 
 ## Set up once
 
@@ -33,6 +33,10 @@ scripts/ios-sim.sh shot /tmp/home.png
 
 - The app calls the local site. For production, set `EXPO_PUBLIC_API_URL=https://readers-choice.dehovitz.com`; you're then acting on real data.
 - The Google button needs `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` for **`build`** (it also sets the URL scheme) and for `js`. The value is public: `cd apps/mobile && npx eas-cli env:list --environment production`. Stop at Google's page; only a person can enter their password.
+
+## Notifications
+
+Run `npm run push:fake` beside `npm run dev:local`. The app registers with it instead of Expo, and it shows what the site sends in the Simulator. Changing something as another user, such as with `scripts/api-as.sh`, sends one. To see iOS's question again, uninstall the app: `xcrun simctl uninstall booted com.dehovitz.readerschoiceapp`.
 
 ## Tap through a flow
 
@@ -54,4 +58,4 @@ Get the build's `.ipa` URL from `npx eas-cli build:list` (in `apps/mobile`), the
 - `EXConstants.bundle/app.config`: the config the app sees at runtime.
 - `Info.plist`: bundle ID, build number, URL schemes (`plutil -p`).
 
-Code merged to `main` reaches phones only with a new EAS build and submit (`apps/mobile/README.md`).
+A phone may be running newer JavaScript than its build contains, from an update ("Get a change onto phones" in `apps/mobile/README.md`).

@@ -32,6 +32,7 @@
     "db:reset": "scripts/supabase.sh db reset --local",
     "db:prune": "scripts/supabase.sh prune",
     "demo:refresh": "scripts/demo-refresh.sh",
+    "push:fake": "bash -c 'source scripts/stack-env.sh && exec node scripts/fake-expo-push.mjs'",
     "db:types": "scripts/db-types.sh",
     "db:types:check": "scripts/db-types.sh --check",
     "db:sql": "scripts/db-sql.sh"

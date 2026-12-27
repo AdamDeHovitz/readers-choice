@@ -21,7 +21,10 @@ export function VerifyEmailNotice() {
   return (
     <View style={styles.notice}>
       <Text variant="bodyBold">Confirm your email to join or start a club</Text>
-      <Text>Open the link we sent to {status.data.email}.</Text>
+      <Text>
+        Open the link we sent to {status.data.email}. Wrong address? Delete this
+        account in Settings, then sign up again.
+      </Text>
       {resend.isError && <Alert message={resend.error.message} />}
       <Button
         title={resend.isSuccess ? "Email sent" : "Resend email"}

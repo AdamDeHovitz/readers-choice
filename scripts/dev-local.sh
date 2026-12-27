@@ -33,6 +33,8 @@ export AUTH_URL="http://localhost:$PORT"
 export CRON_SECRET="local-dev-cron-secret"
 # Emails are appended to this file, one JSON object a line, and never sent.
 export EMAIL_OUTBOX="$PWD/test-results/outbox.jsonl"
+# Notifications go to `npm run push:fake`, or nowhere if it isn't running.
+export EXPO_PUSH_URL="http://127.0.0.1:$PUSH_PORT/push/send"
 
 echo "Readers' Choice on http://localhost:$PORT -> local Supabase $LOCAL_API_URL (Studio: ${LOCAL_STUDIO_URL:-not running})"
 

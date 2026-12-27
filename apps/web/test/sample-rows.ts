@@ -145,6 +145,7 @@ export function sampleTables(size: number, phase: SamplePhase): SampleTables {
       books: book(n),
       users: user(n),
     })),
+    notification_opt_outs: rows(() => ({ category: "bookPicked" })),
     user_blocks: rows((n) => ({ blocked_id: sampleId(7, n), users: user(n) })),
     reports: rows((n) => ({
       id: sampleId(9, n),

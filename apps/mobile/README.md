@@ -42,48 +42,66 @@ npm run export:ios -w @readers-choice/mobile       # bundle for iOS (CI's Mobile
 npm run doctor -w @readers-choice/mobile           # dependency versions vs the latest Expo SDK release (weekly in CI: expo-health.yml)
 ```
 
-## Build for the App Store
+## Get a change onto phones
 
-The app ships from Apple team `83GM83W25W`, App Store Connect app `6852547996`
-and Expo project `@adehovitz/readers-choice`. Earlier TestFlight builds came
-from another team under other bundle IDs; those apps are retired.
+Merging to `main` deploys the website, not the app. From an up-to-date `main`,
+this says whether the app change can go out as an update or needs a build:
 
-To enable Google sign-in, create an OAuth client of type **iOS** in the
-website's Google Cloud project for bundle ID `com.dehovitz.readerschoiceapp`.
-Set its client ID as the plaintext `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in the
-Expo production environment. Add the same client ID to the website's
-`GOOGLE_MOBILE_CLIENT_IDS` (comma-separated) and redeploy the website so it
-accepts the app's Google ID tokens. The client ID is public. No Google client
-secret belongs in the app.
+```bash
+npm ci && scripts/mobile-update.sh check
+```
 
-Google sign-in requires a native iOS build. For local development, set
-`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, then run `npx expo prebuild --platform ios`
-and `npx expo run:ios` from `apps/mobile`.
+Screens, wording and logic can go out as an update. Native packages, the Expo
+SDK, the icon and most of `app.config.ts` need a build.
 
-Builds are limited: Expo's Free plan allows 15 iOS and 15 Android builds a
-month, then blocks new ones until the 1st. Nothing in this repo starts a build
-automatically, so keep it that way and:
+### Ship an update without a build
 
-- Test with `scripts/ios-sim.sh` first. It makes a Release build on your Mac and
-  uses no Expo quota.
-- Batch changes into one build when they're ready for TestFlight, not one per PR.
-- Check what's been used: `npx eas-cli build:list --platform ios`.
-- Agents build only when asked. `.claude/settings.json` makes Claude Code ask
-  before running `eas build`.
+```bash
+scripts/mobile-update.sh publish "Fix the date on the meeting screen"
+```
 
-Run EAS commands from this app directory so Expo uses this app's config and
-Expo Router entry point:
+This skips Apple's review and reaches everyone on the builds it lists. Phones
+download it the first time the app opens and show it the second. Test first with
+`scripts/ios-sim.sh js`, and let the website deploy if the app needs it.
+
+Ship urgent fixes before merging native changes: after that, updates from `main`
+only reach people who have a build with those changes.
+
+**To undo a bad update,** pass its group ID. Without one, the command asks which
+update to send, and picking the bad one sends it again.
 
 ```bash
 cd apps/mobile
-eas build --platform ios --profile production
+npx eas-cli update:list --branch production   # the newest is the bad one
+npx eas-cli update:rollback <group ID>
 ```
 
-After the build succeeds, submit it with:
+### Ship a build
 
-```bash
-eas submit --platform ios --profile production --latest
-```
+Expo's Free plan allows 15 iOS builds a month, so batch native changes and test
+with `scripts/ios-sim.sh build`, which is free. `npx eas-cli build:list` shows
+what's been used.
+
+1. If Apple has approved the current `version` in `app.config.ts`, raise it and
+   merge. Build numbers go up by themselves.
+2. Build and upload:
+
+   ```bash
+   cd apps/mobile
+   npx eas-cli build --platform ios --profile production
+   npx eas-cli submit --platform ios --profile production --latest
+   ```
+
+3. Install it from TestFlight. To release it, add the version in App Store
+   Connect under Distribution, choose the build and submit it for review.
+
+### Google sign-in
+
+The app's OAuth client ID (type iOS, bundle ID `com.dehovitz.readerschoiceapp`)
+is public and set in two places: `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in Expo's
+production environment, and `GOOGLE_MOBILE_CLIENT_IDS` on the website, which
+must list it to accept the app's sign-ins. It needs a native build; to test it
+locally, see the `ios-simulator` skill.
 
 ### Links that open the app
 
@@ -101,6 +119,12 @@ The same pairing lets iOS suggest and save passwords for the website in the app
 
 The Simulator can't check the website's side. Test the rest with the app's own
 scheme: `xcrun simctl openurl booted readerschoice://join/<code>`.
+
+## Notifications
+
+`src/features/notifications/` (see "Notifications" in `docs/architecture.md`).
+Store builds need an Apple push key on the Expo project: `eas build` offers to
+make one, or run `npx eas-cli credentials`. Without it Expo refuses every send.
 
 ## Layout
 

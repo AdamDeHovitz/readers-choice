@@ -49,7 +49,12 @@ describe("signInWithApple", () => {
     expect(await signInWithApple(db, signIn)).toEqual(bob);
     expect(calls.slice(2, 6).map(([table, change]) => [table, change])).toEqual(
       [
-        ['from("users")', 'update({"password_hash":null})'],
+        [
+          'from("users")',
+          expect.stringContaining(
+            '"password_hash":null,"sessions_valid_after"'
+          ),
+        ],
         ['from("mobile_sessions")', expect.stringContaining("revoked_at")],
         ['from("oauth_grants")', expect.stringContaining("revoked_at")],
         [

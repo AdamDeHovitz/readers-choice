@@ -50,6 +50,12 @@ export default function PrivacyPage() {
             to a club&apos;s calendar.
           </li>
           <li>
+            <strong>Notifications:</strong> if you allow them in the mobile app,
+            an address for sending them to your phone, your phone&apos;s time
+            zone and when you last opened the app, until you sign out. Also
+            which kinds you turned off.
+          </li>
+          <li>
             <strong>Sign-in sessions:</strong> on the web, a session cookie. In
             the mobile app, a sign-in token stored on your device, plus a record
             of the session (the device name, when it started and when it was
@@ -130,6 +136,13 @@ export default function PrivacyPage() {
             hosts its database. Your data is stored with them.
           </li>
           <li>
+            <strong>Expo</strong> delivers updates to the iPhone app. When the
+            app opens, it asks Expo for a newer version, sending the version it
+            has, a random ID for that copy of the app and, if the app crashed,
+            the error message. We don&apos;t send Expo your name, email address
+            or club activity.
+          </li>
+          <li>
             <strong>Google</strong>, if you choose to sign in with Google. We
             receive your name, email address and profile picture from Google,
             and nothing else.
@@ -145,6 +158,13 @@ export default function PrivacyPage() {
             address when you sign up with a password, and a link to choose a new
             password if you ask for one. It receives your email address and the
             message.
+          </li>
+          <li>
+            <strong>Expo</strong> and <strong>Apple</strong> deliver
+            notifications, if you allow them. They receive your phone&apos;s
+            address for notifications and what each one says, such as the
+            club&apos;s name, the book, the meeting&apos;s date, or the name of
+            someone asking to join.
           </li>
           <li>
             <strong>Open Library</strong> and <strong>Google Books</strong>{" "}
@@ -170,13 +190,14 @@ export default function PrivacyPage() {
           We keep your account and club activity while your account exists. You
           can delete your account at any time in Settings, on the website or in
           the app. That deletes your profile, memberships, votes, rankings,
-          nomination notes, libraries and connected apps right away. Books you
-          nominated and themes you suggested stay in your clubs, without your
-          name. If you were a club&apos;s only admin, the member who joined
-          first becomes its admin; a club with no other members is deleted.
-          Reports about you or your notes are deleted. Reports you sent, and
-          reports about your themes and clubs, stay without your name. We keep
-          reports after answering them, to spot repeat problems.
+          nomination notes, libraries, notification settings and connected apps
+          right away. Books you nominated and themes you suggested stay in your
+          clubs, without your name. If you were a club&apos;s only admin, the
+          member who joined first becomes its admin; a club with no other
+          members is deleted. Reports about you or your notes are deleted.
+          Reports you sent, and reports about your themes and clubs, stay
+          without your name. We keep reports after answering them, to spot
+          repeat problems.
         </p>
         <p>
           If you can&apos;t sign in, email <ContactLink /> from the address you

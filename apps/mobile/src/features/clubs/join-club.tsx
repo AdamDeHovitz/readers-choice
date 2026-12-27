@@ -13,6 +13,7 @@ import { Button } from "@/components/button";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
+import { NotificationOffer } from "@/features/notifications/notification-offer";
 import { useReport } from "@/lib/report";
 import { space } from "@/theme";
 import { ClubStatus, memberCount } from "./browse-row";
@@ -88,6 +89,7 @@ function NextStep({
           Request sent. An admin will review it, and the club shows up in My
           clubs once you&apos;re in.
         </Text>
+        <NotificationOffer message="Hear when an admin lets you in." />
         <Button
           title="Cancel request"
           variant="secondary"

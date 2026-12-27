@@ -659,6 +659,33 @@ export type Database = {
           },
         ];
       };
+      notification_opt_outs: {
+        Row: {
+          category: string;
+          created_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          created_at?: string;
+          user_id: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_opt_outs_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       oauth_authorization_codes: {
         Row: {
           client_id: string;
@@ -865,6 +892,36 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      push_devices: {
+        Row: {
+          last_active_at: string;
+          session_id: string;
+          time_zone: string | null;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_active_at?: string;
+          session_id: string;
+          time_zone?: string | null;
+          token: string;
+        };
+        Update: {
+          last_active_at?: string;
+          session_id?: string;
+          time_zone?: string | null;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "push_devices_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: true;
+            referencedRelation: "mobile_sessions";
             referencedColumns: ["id"];
           },
         ];
@@ -1140,6 +1197,7 @@ export type Database = {
           name: string;
           password_hash: string | null;
           profile_removed_at: string | null;
+          sessions_valid_after: string | null;
           suspended_at: string | null;
           updated_at: string | null;
         };
@@ -1157,6 +1215,7 @@ export type Database = {
           name: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          sessions_valid_after?: string | null;
           suspended_at?: string | null;
           updated_at?: string | null;
         };
@@ -1173,6 +1232,7 @@ export type Database = {
           name?: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          sessions_valid_after?: string | null;
           suspended_at?: string | null;
           updated_at?: string | null;
         };
@@ -1343,6 +1403,27 @@ export type Database = {
       join_or_request_club: {
         Args: { p_book_club_id: string; p_message?: string; p_user_id: string };
         Returns: string;
+      };
+      push_recipients: {
+        Args: {
+          p_active_since: string;
+          p_actor_id?: string;
+          p_category: string;
+          p_user_ids: string[];
+        };
+        Returns: {
+          time_zone: string;
+          token: string;
+        }[];
+      };
+      register_push_device: {
+        Args: {
+          p_session_id: string;
+          p_time_zone?: string;
+          p_token: string;
+          p_user_id: string;
+        };
+        Returns: undefined;
       };
       remove_club_member: {
         Args: { p_book_club_id: string; p_user_id: string };

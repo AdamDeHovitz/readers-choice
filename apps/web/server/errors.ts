@@ -23,6 +23,7 @@ const DB_ERROR_MESSAGES: Record<string, string> = {
     "This account is suspended for breaking the community rules. Email readerschoice@dehovitz.com if you think that's wrong.",
   email_unverified:
     "Confirm your email address first: open the link we emailed you. To get a new one, sign in at readers-choice.dehovitz.com.",
+  session_ended: "Your session has ended. Please sign in again.",
   account_not_found: "That account is gone",
   cannot_suspend_super_admin: "Super admins can't be suspended",
   join_request_cooldown: "You can't ask to join this book club again yet",

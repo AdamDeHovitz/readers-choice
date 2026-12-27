@@ -26,6 +26,9 @@ export function pathsFor(key: InvalidationKey): string[] {
         case "connectedApps":
         case "blocked":
           return ["/settings"];
+        case "notifications":
+          // Only the app has notifications, and their settings.
+          return [];
         case "libraries":
           // Meetings show each book's wait at them.
           return ["/settings", "/meetings"];
