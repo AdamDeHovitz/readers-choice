@@ -1,6 +1,6 @@
 # Verification files
 
-Every PR carries `verifications/<pr-number>.md`: a record of how its author (usually an agent) checked that the change works, and of what they didn't check. The **Verification** check fails on a PR marked ready for review whose file is missing or has an empty section. It checks shape only: a file of "None." passes. Whether the evidence is real and enough is the reviewer's call, and with no AI reviewer yet, the reviewer is the only check on quality.
+Every PR, except those Dependabot opens, carries `verifications/<pr-number>.md`: a record of how its author (usually an agent) checked that the change works, and of what they didn't check. The **Verification** check fails on a PR marked ready for review whose file is missing or has an empty section. It checks shape only: a file of "None." passes. Whether the evidence is real and enough is the reviewer's call, and with no AI reviewer yet, the reviewer is the only check on quality.
 
 This follows Will Larson's [verification pattern](https://lethain.com/adopting-verification-pattern/). Tests and CI already exist; the point is that the author writes down the steps they actually took, or admits they didn't take them, so the reviewer can see what was proven and what is still a risk.
 

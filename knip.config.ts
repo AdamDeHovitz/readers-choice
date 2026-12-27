@@ -35,8 +35,8 @@ const config: KnipConfig = {
     "apps/mobile": {
       // Metro picks these over the plain file by platform.
       entry: ["src/**/*.{web,ios,android}.{ts,tsx}"],
-      // Expo config plugins' optional packages, not installed.
-      ignoreDependencies: ["expo-updates", "expo-system-ui"],
+      // An Expo config plugin's optional package, not installed.
+      ignoreDependencies: ["expo-system-ui"],
     },
   },
 };

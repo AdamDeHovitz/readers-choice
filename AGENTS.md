@@ -25,7 +25,7 @@ What you print stays in your context, so read narrowly.
 
 ## Verifying work
 
-- Every PR carries `verifications/<pr-number>.md`: what you checked, how, what you saw, and what you didn't check. Read `verifications/README.md` before verifying. The Verification check fails on a ready PR without a complete file.
+- Every PR, except those Dependabot opens, carries `verifications/<pr-number>.md`: what you checked, how, what you saw, and what you didn't check. Read `verifications/README.md` before verifying. The Verification check fails on a ready PR without a complete file.
 - Write down only what you observed. A gap you admit is useful; a check you claim but didn't run is not.
 - A PR is ready for review only when it's marked ready and CI is green. Don't tell the user it's ready before then.
 
@@ -44,7 +44,8 @@ Every website feature is also in the mobile app, or listed in `apps/mobile/parit
 - Every exported `"use server"` function is a public endpoint, and the service-role key bypasses RLS. Authorize every action with `requireMember`/`requireAdmin` (`apps/web/server/authz.ts`).
 - The Supabase MCP tools point at **production**. Use `npm run db:sql` for local data, and apply migrations only when asked.
 - Migrations go live before the code that uses them, so they must work with the deployed code.
-- Never start an EAS build (`eas build`) unless the user asks for that build. The Free plan allows 15 iOS builds a month. Test in the Simulator instead (`ios-simulator` skill). See "Build for the App Store" in `apps/mobile/README.md`.
+- Never start an EAS build (`eas build`) unless the user asks for that build. The Free plan allows 15 iOS builds a month. Test in the Simulator instead (`ios-simulator` skill). See "Ship a build" in `apps/mobile/README.md`.
+- Never publish an app update (`scripts/mobile-update.sh publish`, `eas update`) unless the user asks for that update. It changes the app on everyone's phone, with no review. `scripts/mobile-update.sh check` is safe.
 - Merging to `main` deploys to production. CI and staging previews: `docs/ci-and-previews.md`.
 - Render book descriptions as HTML only via `sanitizeDescription`. OverDrive/Libby lookups (`packages/core/libraries/overdrive.ts`) use undocumented endpoints: fail soft and never send patron data.
 

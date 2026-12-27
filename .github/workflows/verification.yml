@@ -2,7 +2,8 @@ name: Verification
 
 # Fails a ready-for-review PR without a complete verifications/<pr-number>.md
 # (verifications/README.md). Drafts get a warning instead, so the file can be
-# written after the PR has a number.
+# written after the PR has a number. Dependabot's PRs are exempt: it can't write
+# the file, and a skipped job counts as passing.
 on:
   pull_request:
     branches: [main]
@@ -18,6 +19,8 @@ concurrency:
 jobs:
   verification-file:
     name: Verification file
+    # The PR's author, not github.actor, which is whoever triggered this run.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     env:
       PR: ${{ github.event.pull_request.number }}

@@ -2,6 +2,7 @@ import type { ExpoConfig } from "expo/config";
 import { colors } from "@readers-choice/tokens";
 
 const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
+const easProjectId = "f93d34e6-4fb4-4961-8ad1-4a0d9e986806";
 const googleIosUrlScheme = googleIosClientId?.split(".").reverse().join(".");
 
 /**
@@ -13,7 +14,7 @@ const config: ExpoConfig = {
   name: "Readers' Choice",
   slug: "readers-choice",
   owner: "adehovitz",
-  version: "1.0.0",
+  version: "1.0.1",
   scheme: "readerschoice",
   orientation: "portrait",
   icon: "./assets/icon.png",
@@ -61,7 +62,12 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: { typedRoutes: true },
-  extra: { eas: { projectId: "f93d34e6-4fb4-4961-8ad1-4a0d9e986806" } },
+  extra: { eas: { projectId: easProjectId } },
+  // Over-the-air updates (README, "Ship an update without a build"). The
+  // runtime version is a hash of everything native, so an update can't reach
+  // a build that lacks a native module it needs.
+  updates: { url: `https://u.expo.dev/${easProjectId}` },
+  runtimeVersion: { policy: "fingerprint" },
 };
 
 export default config;

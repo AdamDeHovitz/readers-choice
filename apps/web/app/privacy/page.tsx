@@ -136,6 +136,13 @@ export default function PrivacyPage() {
             hosts its database. Your data is stored with them.
           </li>
           <li>
+            <strong>Expo</strong> delivers updates to the iPhone app. When the
+            app opens, it asks Expo for a newer version, sending the version it
+            has, a random ID for that copy of the app and, if the app crashed,
+            the error message. We don&apos;t send Expo your name, email address
+            or club activity.
+          </li>
+          <li>
             <strong>Google</strong>, if you choose to sign in with Google. We
             receive your name, email address and profile picture from Google,
             and nothing else.

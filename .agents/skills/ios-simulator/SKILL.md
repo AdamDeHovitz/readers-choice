@@ -58,4 +58,4 @@ Get the build's `.ipa` URL from `npx eas-cli build:list` (in `apps/mobile`), the
 - `EXConstants.bundle/app.config`: the config the app sees at runtime.
 - `Info.plist`: bundle ID, build number, URL schemes (`plutil -p`).
 
-Code merged to `main` reaches phones only with a new EAS build and submit (`apps/mobile/README.md`).
+Code merged to `main` doesn't reach phones by itself: it takes an update or a new build ("Get a change onto phones" in `apps/mobile/README.md`). So a phone may be running newer JavaScript than its build contains.

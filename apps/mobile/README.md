@@ -42,7 +42,100 @@ npm run export:ios -w @readers-choice/mobile       # bundle for iOS (CI's Mobile
 npm run doctor -w @readers-choice/mobile           # dependency versions vs the latest Expo SDK release (weekly in CI: expo-health.yml)
 ```
 
-## Build for the App Store
+## Get a change onto phones
+
+Merging to `main` deploys the website, but not the app. The app's changes reach
+phones in one of two ways:
+
+| You changed                                                                              | Ship                                         | Apple's review | Reaches                                            |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------- | -------------- | -------------------------------------------------- |
+| Screens, wording, logic, styles, images they show                                        | [An update](#ship-an-update-without-a-build) | No             | Phones that have the app, after they open it twice |
+| A native package, the Expo SDK, the icon, splash screen, permissions, or `app.config.ts` | [A build](#ship-a-build)                     | Yes            | People who install the new version                 |
+
+Not sure? `scripts/mobile-update.sh check` tells you, on any branch. It changes
+nothing.
+
+Builds 1.0.0 (1) and (2) predate updates and can't receive them. The first
+version that can is 1.0.1.
+
+### Ship an update without a build
+
+1. Merge the change, and wait for the website to deploy if the app needs
+   something new from it.
+2. From an up-to-date `main`, with no local changes:
+
+   ```bash
+   npm ci   # so check sees main's packages; publish runs it again
+   scripts/mobile-update.sh check
+   scripts/mobile-update.sh publish "Fix the date on the meeting screen"
+   ```
+
+3. See it on your phone: close the app fully (swipe it away in the app
+   switcher), open it, wait a few seconds, then close and open it again. The
+   first opening downloads the update; the second shows it.
+
+An update goes to everyone at once, so test with `scripts/ios-sim.sh js` first.
+Apple allows updates that fix or improve the app, not ones that change what it's
+for. Save anything a reviewer would want to see for a build.
+
+**Ship urgent fixes before merging native changes.** Once a native change is on
+`main`, updates from `main` reach only people on a build that has it. If that
+build is still in review, people using the App Store version get nothing.
+`check` and `publish` list the builds an update reaches.
+
+**If an update is bad,** undo it. List the updates, and copy the group ID of the
+newest one, which is the bad one:
+
+```bash
+cd apps/mobile
+npx eas-cli update:list --branch production
+npx eas-cli update:rollback <group ID>
+```
+
+That sends out the update before it again, or, if there wasn't one, the version
+inside the build. Include the ID: without it, the command asks which update to
+send out, and choosing the bad one sends it again.
+
+Phones get the rollback the way they get an update: after opening the app twice.
+
+**If `check` says it needs a build** and you didn't expect that, run the
+`fingerprint:compare` command it prints. The app only accepts updates made for
+the exact native code it was built with, identified by a fingerprint. That's
+what stops an update from calling a native module the phone doesn't have.
+A few files count as native though they don't look it: `packages/tokens`
+(the splash screen's color comes from there), and `scripts` in
+`apps/mobile/package.json`.
+
+### Ship a build
+
+1. Test it with `scripts/ios-sim.sh build`. That makes a Release build on your
+   Mac and uses no Expo quota.
+2. If Apple has already approved the current `version` in `app.config.ts`, raise
+   it (1.0.1 to 1.0.2) and merge. Build numbers go up by themselves.
+3. Build and send it to App Store Connect, from this directory:
+
+   ```bash
+   cd apps/mobile
+   npx eas-cli build --platform ios --profile production
+   npx eas-cli submit --platform ios --profile production --latest
+   ```
+
+4. In App Store Connect, it appears under TestFlight after a few minutes.
+   Internal testers can install it right away. To release it, add the version
+   under Distribution, choose the build and submit it for review.
+
+Uploading a build doesn't disturb one that's in review.
+
+Expo's Free plan allows 15 iOS and 15 Android builds a month, then blocks new
+ones until the 1st. Updates don't count. So:
+
+- Batch native changes into one build, not one per PR.
+- Check what's been used: `npx eas-cli build:list --platform ios`.
+- Nothing in this repo starts a build or publishes an update automatically.
+  Keep it that way: agents do either only when asked, and
+  `.claude/settings.json` makes Claude Code ask first.
+
+### Accounts and Google sign-in
 
 The app ships from Apple team `83GM83W25W`, App Store Connect app `6852547996`
 and Expo project `@adehovitz/readers-choice`. Earlier TestFlight builds came
@@ -59,31 +152,6 @@ secret belongs in the app.
 Google sign-in requires a native iOS build. For local development, set
 `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, then run `npx expo prebuild --platform ios`
 and `npx expo run:ios` from `apps/mobile`.
-
-Builds are limited: Expo's Free plan allows 15 iOS and 15 Android builds a
-month, then blocks new ones until the 1st. Nothing in this repo starts a build
-automatically, so keep it that way and:
-
-- Test with `scripts/ios-sim.sh` first. It makes a Release build on your Mac and
-  uses no Expo quota.
-- Batch changes into one build when they're ready for TestFlight, not one per PR.
-- Check what's been used: `npx eas-cli build:list --platform ios`.
-- Agents build only when asked. `.claude/settings.json` makes Claude Code ask
-  before running `eas build`.
-
-Run EAS commands from this app directory so Expo uses this app's config and
-Expo Router entry point:
-
-```bash
-cd apps/mobile
-eas build --platform ios --profile production
-```
-
-After the build succeeds, submit it with:
-
-```bash
-eas submit --platform ios --profile production --latest
-```
 
 ### Links that open the app
 
