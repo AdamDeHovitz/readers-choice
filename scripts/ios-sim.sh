@@ -21,6 +21,10 @@ BUNDLE_ID="com.dehovitz.readerschoiceapp"
 BUILD="$ROOT/apps/mobile/dist/ios-sim" # git-ignored; prebuild wipes ios/
 APP="$BUILD/Build/Products/Release-iphonesimulator/ReadersChoice.app"
 export EXPO_PUBLIC_API_URL="${EXPO_PUBLIC_API_URL:-http://localhost:$PORT}"
+# With the local site, notifications come from `npm run push:fake`, not Expo.
+if [[ "$EXPO_PUBLIC_API_URL" == "http://localhost:$PORT" ]]; then
+  export EXPO_PUBLIC_EXPO_PUSH_API="http://localhost:$PUSH_PORT/"
+fi
 export CI=1 LANG=en_US.UTF-8 # Expo doesn't prompt; CocoaPods needs UTF-8
 
 fail() {

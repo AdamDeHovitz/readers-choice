@@ -97,6 +97,15 @@ export function upNextDeadline(
 /** Meetings have no end time, so every one is taken to last this long. */
 export const MEETING_DURATION_MINUTES = 120;
 
+/** Whether a meeting has ended. One under way hasn't. */
+export function isMeetingOver(
+  { meetingDate }: { meetingDate: string },
+  now: Date = new Date()
+): boolean {
+  const start = new Date(meetingDate).getTime();
+  return start + MEETING_DURATION_MINUTES * 60_000 <= now.getTime();
+}
+
 /**
  * A club's schedule: meetings that aren't over yet, soonest first, then past
  * meetings, most recent first. A meeting under way still counts as upcoming,
@@ -107,8 +116,7 @@ export function splitMeetingTimeline<T extends { meetingDate: string }>(
   now: Date = new Date()
 ): { upcoming: T[]; past: T[] } {
   const time = (m: T) => new Date(m.meetingDate).getTime();
-  const isOver = (m: T) =>
-    time(m) + MEETING_DURATION_MINUTES * 60_000 <= now.getTime();
+  const isOver = (m: T) => isMeetingOver(m, now);
   return {
     upcoming: meetings
       .filter((m) => !isOver(m))

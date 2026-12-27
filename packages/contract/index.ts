@@ -9,6 +9,7 @@ import * as invites from "./invites";
 import * as libraries from "./libraries";
 import * as meetings from "./meetings";
 import * as moderation from "./moderation";
+import * as notifications from "./notifications";
 import * as rankings from "./rankings";
 import * as themes from "./themes";
 import * as yearReview from "./year-review";
@@ -24,6 +25,7 @@ export const contracts = {
   libraries,
   meetings,
   moderation,
+  notifications,
   rankings,
   themes,
   yearReview,

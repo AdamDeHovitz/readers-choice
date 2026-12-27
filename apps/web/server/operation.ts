@@ -9,6 +9,7 @@ import type {
 import type { ActionResult } from "@readers-choice/contract/result";
 import { refuseDemoWrites } from "./demo/guard";
 import { settle, UNAUTHORIZED } from "./errors";
+import { notifyAfterResponse, type NotificationEvent } from "./notifications";
 import type { Viewer } from "./viewer";
 
 /** What an operation's implementation gets besides its input. */
@@ -21,6 +22,11 @@ export interface OperationContext extends Viewer {
   viewer: Viewer;
   /** Mark cached data stale once the operation succeeds. */
   invalidate(...keys: InvalidationKey[]): void;
+  /**
+   * Tell people's phones once the operation succeeds. It's sent after the
+   * response, and says nothing to the viewer, who did it.
+   */
+  notify(event: NotificationEvent): void;
 }
 
 /** A contract plus its server-side implementation. */
@@ -85,16 +91,19 @@ export async function executeOperation<C extends OperationContract>(
   }
 
   const invalidated: InvalidationKey[] = [];
+  const events: NotificationEvent[] = [];
   const context: OperationContext = {
     ...viewer,
     viewer,
     invalidate: (...keys) => invalidated.push(...keys),
+    notify: (event) => events.push(event),
   };
   const result = await settle(fallbackError, async () => {
     if (contract.kind === "mutation") refuseDemoWrites(viewer.userId);
     return operation.run(context, parsed.data as ParsedInputOf<C>);
   });
   if (!result.success) return { result, invalidated: [] };
+  if (events.length > 0) notifyAfterResponse(viewer, events);
 
   const output = contract.output.safeParse(result.data);
   if (!output.success) {

@@ -9,10 +9,11 @@ import { LinkRow } from "@/components/link-row";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { BlockedPeople } from "@/features/members/blocked-people";
+import { NotificationSettings } from "@/features/notifications/notification-settings";
 import { confirm } from "@/lib/confirm";
 import { space } from "@/theme";
 
-/** The member's account and libraries. The website's Settings also has
+/** The member's account, notifications and libraries. The website's Settings also has
  * connected AI apps (web only). */
 export default function Settings() {
   const session = useSession();
@@ -67,6 +68,7 @@ export default function Settings() {
         </RowGroup>
         {error && <Alert message={error} />}
       </Section>
+      <NotificationSettings />
       <Section title="Voting">
         <LinkRow
           href="/settings/libraries"

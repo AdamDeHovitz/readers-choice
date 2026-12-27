@@ -5,9 +5,11 @@ import {
   fromDateTimeInput,
   toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
+import { isMeetingOver } from "@readers-choice/core/meeting-schedule";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
+import { RowGroup, SwitchRow } from "@/components/row-group";
 import { space } from "@/theme";
 import { MeetingBookField, NO_BOOK_CHOICE } from "./meeting-book-field";
 import { MeetingFields, type MeetingValues } from "./meeting-fields";
@@ -36,6 +38,7 @@ export function EditMeetingForm({
     details: meeting.details ?? "",
   }));
   const [choice, setChoice] = useState(NO_BOOK_CHOICE);
+  const [notifyClub, setNotifyClub] = useState(true);
   const update = useOperationMutation(updateMeeting);
   const pending = update.isPending;
 
@@ -51,6 +54,7 @@ export function EditMeetingForm({
         themeName: values.themeName,
         details: values.details,
         newBook: choice.book,
+        notifyClub,
       },
       { onSuccess: onDone }
     );
@@ -64,6 +68,21 @@ export function EditMeetingForm({
         onChange={setChoice}
         disabled={pending}
       />
+      {/* Changing a book that was already picked tells nobody. */}
+      {choice.book &&
+        !meeting.isFinalized &&
+        !isMeetingOver({
+          meetingDate:
+            fromDateTimeInput(values.meetingDate) ?? meeting.meetingDate,
+        }) && (
+          <RowGroup>
+            <SwitchRow
+              label="Notify the club"
+              value={notifyClub}
+              onChange={setNotifyClub}
+            />
+          </RowGroup>
+        )}
       <MeetingFields
         bookClubId={meeting.club.id}
         values={values}

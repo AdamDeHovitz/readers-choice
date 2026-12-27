@@ -1,14 +1,16 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import {
   finalizeMeeting,
   type Nomination,
 } from "@readers-choice/contract/meetings";
+import { isMeetingOver } from "@readers-choice/core/meeting-schedule";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { FormScreen } from "@/components/form-screen";
 import { QueryStatus } from "@/components/query-status";
-import { RowGroup } from "@/components/row-group";
+import { RowGroup, SwitchRow } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { BookLine } from "@/features/books/book-line";
 import { useMeeting } from "@/features/meetings/use-meeting";
@@ -21,6 +23,7 @@ export default function PickBook() {
   const query = useMeeting();
   const finalize = useOperationMutation(finalizeMeeting);
   const meeting = query.data;
+  const [notifyClub, setNotifyClub] = useState(true);
 
   async function pick({ book }: Nomination) {
     if (!meeting) return;
@@ -32,7 +35,7 @@ export default function PickBook() {
     });
     if (!sure) return;
     finalize.mutate(
-      { meetingId: meeting.id, selectedBookId: book.id },
+      { meetingId: meeting.id, selectedBookId: book.id, notifyClub },
       { onSuccess: () => router.back() }
     );
   }
@@ -46,6 +49,15 @@ export default function PickBook() {
           title="Pick the book"
           description="Usually the vote's winner, but it's up to you."
         >
+          {!isMeetingOver(meeting) && (
+            <RowGroup>
+              <SwitchRow
+                label="Notify the club"
+                value={notifyClub}
+                onChange={setNotifyClub}
+              />
+            </RowGroup>
+          )}
           <RowGroup>
             {meeting.nominations.map((nomination) => (
               <Pressable

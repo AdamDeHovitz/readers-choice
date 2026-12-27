@@ -1,10 +1,13 @@
 import { keys } from "@readers-choice/contract/keys";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { withoutAdminPowers } from "../authz";
 import { executeOperation } from "../operation";
 import type { Viewer } from "../viewer";
 import * as clubs from "./clubs";
+
+// Who hears about what is in notify.test.ts.
+vi.mock("../notifications", () => ({ notifyAfterResponse: vi.fn() }));
 
 describe("listMyClubs", () => {
   it("returns the viewer's memberships, newest first, as the contract shapes them", async () => {
@@ -162,6 +165,23 @@ describe("setJoinPolicy", () => {
     });
     expect(result).toMatchObject({ success: false, code: "invalid_input" });
     expect(calls).toHaveLength(0);
+  });
+
+  it("opens the club even if it can't tell who was waiting", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { viewer, calls } = viewerWith([
+      admin,
+      { error: new Error("down") },
+      {},
+    ]);
+    const { result } = await executeOperation(clubs.setJoinPolicy, viewer, {
+      bookClubId: CLUB,
+      policy: "open",
+    });
+    expect(result).toMatchObject({ success: true });
+    expect(calls[2][0]).toContain('rpc("set_club_join_policy"');
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it("sets the policy and refreshes the club and Browse", async () => {

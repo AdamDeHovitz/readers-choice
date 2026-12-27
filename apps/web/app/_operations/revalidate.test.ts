@@ -24,7 +24,10 @@ describe("pathsFor", () => {
   });
 
   it("covers every key builder", () => {
-    for (const build of Object.values(keys)) {
+    // What only the app shows.
+    const { notificationPreferences, ...shown } = keys;
+    expect(pathsFor(notificationPreferences())).toEqual([]);
+    for (const build of Object.values(shown)) {
       const key = (
         build as (...args: string[]) => Parameters<typeof pathsFor>[0]
       )("id");

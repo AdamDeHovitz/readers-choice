@@ -170,6 +170,12 @@ The same pairing lets iOS suggest and save passwords for the website in the app
 The Simulator can't check the website's side. Test the rest with the app's own
 scheme: `xcrun simctl openurl booted readerschoice://join/<code>`.
 
+## Notifications
+
+`src/features/notifications/` (see "Notifications" in `docs/architecture.md`).
+Store builds need an Apple push key on the Expo project: `eas build` offers to
+make one, or run `npx eas-cli credentials`. Without it Expo refuses every send.
+
 ## Layout
 
 ```

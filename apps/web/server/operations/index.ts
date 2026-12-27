@@ -9,6 +9,7 @@ import * as invites from "./invites";
 import * as libraries from "./libraries";
 import * as meetings from "./meetings";
 import * as moderation from "./moderation";
+import * as notifications from "./notifications";
 import * as rankings from "./rankings";
 import * as themes from "./themes";
 import * as yearReview from "./year-review";
@@ -29,6 +30,7 @@ export const operations = {
   libraries,
   meetings,
   moderation,
+  notifications,
   rankings,
   themes,
   yearReview,
@@ -42,6 +44,7 @@ export const operations = {
  * - calendar: a feed's token is a password for the club's schedule, and
  *   resetting it breaks the calendars that use it.
  * - moderation: a person decides what to report, and what to remove.
+ * - notifications: they're for the phone the mobile app is on.
  * - clubs.delete, meetings.delete and meetings.finalize: irreversible, and
  *   the AI driving them reads text any club member wrote (theme names,
  *   descriptions), which could tell it to.
@@ -53,6 +56,7 @@ const NOT_FOR_MCP = new Set<keyof typeof operations>([
   "calendar",
   "connectedApps",
   "moderation",
+  "notifications",
 ]);
 const OPERATIONS_NOT_FOR_MCP = new Set([
   "clubs.delete",

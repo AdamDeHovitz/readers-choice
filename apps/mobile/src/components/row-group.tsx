@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Switch, View } from "react-native";
 import { colors, radius, space } from "@/theme";
 import { Icon } from "./icon";
 import { Text } from "./text";
@@ -54,6 +54,29 @@ export function ActionRow({
   );
 }
 
+/** A row that turns something on or off. */
+export function SwitchRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <View style={[styles.row, styles.switch]}>
+      <Text style={styles.label}>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: colors.primary }}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   group: {
     overflow: "hidden",
@@ -72,6 +95,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: space[4],
   },
+  switch: { gap: space[3], paddingVertical: space[2] },
   pressed: { backgroundColor: colors.muted },
   disabled: { opacity: 0.5 },
   label: { flex: 1 },
