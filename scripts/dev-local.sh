@@ -31,6 +31,8 @@ export AUTH_SECRET="local-dev-auth-secret-not-for-production"
 export AUTH_URL="http://localhost:$PORT"
 # Lets `npm run demo:refresh` and the e2e setup rebuild the demo club.
 export CRON_SECRET="local-dev-cron-secret"
+# Emails are appended to this file, one JSON object a line, and never sent.
+export EMAIL_OUTBOX="$PWD/test-results/outbox.jsonl"
 # Lets `npm run reminders:send` stand in for the production cron job.
 export REMINDERS_SECRET="local-dev-reminders-secret"
 # Notifications go to `npm run push:fake`, or nowhere if it isn't running.

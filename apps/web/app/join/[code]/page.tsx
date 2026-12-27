@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { isMember } from "@/server/authz";
 import { createAdminClient } from "@/server/db";
 import { allowInviteLookup, getInviteDetails } from "@/server/invites";
+import { getEmailStatus } from "@/server/email/verification";
 import { getViewer } from "@/server/viewer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { JoinBookClubButton } from "@/components/book-clubs/join-book-club-button";
 import Link from "next/link";
 
@@ -54,7 +56,11 @@ export default async function JoinPage({
     redirect(`/login?callbackUrl=/join/${encodeURIComponent(code)}`);
   }
 
-  if (await isMember(viewer.db, inviteDetails.bookClubId, viewer.userId)) {
+  const [alreadyIn, emailStatus] = await Promise.all([
+    isMember(viewer.db, inviteDetails.bookClubId, viewer.userId),
+    getEmailStatus(viewer.db, viewer.userId),
+  ]);
+  if (alreadyIn) {
     // User is already a member, redirect to the book club
     redirect(`/book-clubs/${inviteDetails.bookClubId}`);
   }
@@ -81,6 +87,9 @@ export default async function JoinPage({
           and rank your favorites.
         </p>
 
+        {emailStatus && !emailStatus.isVerified && (
+          <VerifyEmailBanner email={emailStatus.email} />
+        )}
         <JoinBookClubButton
           code={code}
           bookClubName={inviteDetails.bookClubName}

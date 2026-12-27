@@ -20,6 +20,9 @@ export function pathsFor(key: InvalidationKey): string[] {
       switch (key[1]) {
         case "clubs":
           return ["/dashboard"];
+        case "email":
+          // The pages that ask someone to verify it.
+          return ["/dashboard", "/browse", "/settings", "/join"];
         case "connectedApps":
         case "blocked":
           return ["/settings"];

@@ -24,6 +24,9 @@ const route = auth((req) => {
     "/rules",
     "/support",
     "/demo",
+    "/verify-email",
+    "/forgot-password",
+    "/reset-password",
   ];
   const isPublicRoute =
     publicRoutes.some(

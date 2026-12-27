@@ -37,7 +37,10 @@ describe("upsertGoogleAccount", () => {
     const { db, calls } = fakeDb([account(null), {}, {}, {}, {}]);
     await upsertGoogleAccount(db, profile);
     expect(calls.slice(1).map(([table, change]) => [table, change])).toEqual([
-      ['from("users")', 'update({"password_hash":null})'],
+      [
+        'from("users")',
+        expect.stringContaining('"password_hash":null,"sessions_valid_after"'),
+      ],
       ['from("mobile_sessions")', expect.stringContaining("revoked_at")],
       ['from("oauth_grants")', expect.stringContaining("revoked_at")],
       ['from("users")', expect.stringContaining('"google_id":"g-1"')],
@@ -64,7 +67,9 @@ describe("upsertGoogleAccount", () => {
       {},
     ]);
     await upsertGoogleAccount(db, profile);
-    expect(calls[1]?.[1]).toBe('update({"google_id":"g-1"})');
+    expect(calls[1]?.[1]).toBe(
+      'update({"google_id":"g-1","email_unverified":false})'
+    );
   });
 
   it("refuses an email linked to a different Google account", async () => {

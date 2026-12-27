@@ -4,6 +4,7 @@ import { getInvite } from "@readers-choice/contract/invites";
 import { useOperationQuery } from "@/api/queries";
 import { FormScreen } from "@/components/form-screen";
 import { QueryStatus } from "@/components/query-status";
+import { VerifyEmailNotice } from "@/features/account/verify-email-notice";
 import { AcceptInvite } from "@/features/invites/accept-invite";
 import { pendingInvite } from "@/features/invites/pending-invite";
 import { usePendingInvite } from "@/features/invites/use-pending-invite";
@@ -22,6 +23,7 @@ export default function JoinByInvite() {
   return (
     <FormScreen>
       <QueryStatus query={query} loading="Opening the invite…" />
+      <VerifyEmailNotice />
       {query.data && (
         <AcceptInvite
           key={code}

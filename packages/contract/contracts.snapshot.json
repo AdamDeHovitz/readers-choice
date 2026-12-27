@@ -28,6 +28,10 @@
       "me",
       "blocked"
     ],
+    "emailStatus": [
+      "me",
+      "email"
+    ],
     "notificationPreferences": [
       "me",
       "notifications"
@@ -102,6 +106,50 @@
       "name": "account.delete",
       "kind": "mutation",
       "description": "Permanently delete the user's own account and personal data. Clubs where they're the only admin pass to the member who joined first; clubs with no other members are deleted.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "account.emailStatus",
+      "kind": "query",
+      "description": "The user's email address, and whether they've proved it's theirs. Until they do, they can't join or start a club.",
+      "cacheKey": [
+        "me",
+        "email"
+      ],
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "isVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "isVerified"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "account.resendVerification",
+      "kind": "mutation",
+      "description": "Email the user a new link to verify their address. Does nothing if it's already verified.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

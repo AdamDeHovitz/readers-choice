@@ -257,6 +257,39 @@ export type Database = {
           },
         ];
       };
+      email_tokens: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          purpose: string;
+          token_hash: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          purpose: string;
+          token_hash: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          purpose?: string;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       invite_links: {
         Row: {
           book_club_id: string;
@@ -1224,6 +1257,7 @@ export type Database = {
           avatar_url: string | null;
           created_at: string | null;
           email: string;
+          email_unverified: boolean;
           google_id: string | null;
           id: string;
           is_demo: boolean;
@@ -1231,6 +1265,7 @@ export type Database = {
           name: string;
           password_hash: string | null;
           profile_removed_at: string | null;
+          sessions_valid_after: string | null;
           suspended_at: string | null;
           updated_at: string | null;
         };
@@ -1240,6 +1275,7 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string | null;
           email: string;
+          email_unverified?: boolean;
           google_id?: string | null;
           id?: string;
           is_demo?: boolean;
@@ -1247,6 +1283,7 @@ export type Database = {
           name: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          sessions_valid_after?: string | null;
           suspended_at?: string | null;
           updated_at?: string | null;
         };
@@ -1255,6 +1292,7 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string | null;
           email?: string;
+          email_unverified?: boolean;
           google_id?: string | null;
           id?: string;
           is_demo?: boolean;
@@ -1262,6 +1300,7 @@ export type Database = {
           name?: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          sessions_valid_after?: string | null;
           suspended_at?: string | null;
           updated_at?: string | null;
         };
@@ -1466,6 +1505,10 @@ export type Database = {
         Returns: boolean;
       };
       replace_demo_club: { Args: { p_data: Json }; Returns: undefined };
+      reset_password: {
+        Args: { p_password_hash: string; p_token_hash: string };
+        Returns: boolean;
+      };
       save_meeting_ranked_votes: {
         Args: { p_meeting_id: string; p_rankings: Json; p_user_id: string };
         Returns: undefined;
@@ -1517,6 +1560,7 @@ export type Database = {
         Args: { p_book_option_id: string; p_user_id: string };
         Returns: boolean;
       };
+      verify_email: { Args: { p_token_hash: string }; Returns: boolean };
       withdraw_from_clubs: { Args: { p_user_id: string }; Returns: undefined };
     };
     Enums: {
