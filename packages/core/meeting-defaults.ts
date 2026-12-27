@@ -31,7 +31,8 @@ export const DEFAULT_MEETING_TIME = "19:00";
 const MIN_CADENCE_DAYS = 7;
 const MAX_CADENCE_DAYS = 92;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /** Whole calendar days from `a` to `b` in local time (DST-safe). */
 function calendarDaysBetween(a: Date, b: Date): number {
@@ -52,8 +53,13 @@ function shiftDays(date: Date, days: number, time: Date = date): Date {
 
 /**
  * When nominations close if only a voting deadline is known: about halfway
- * there, a whole number of days before it when there's room, so it keeps the
- * same time of day. Voting that's already over leaves no time to nominate.
+ * there, a whole number of days before it when there's room. That's the same
+ * time of day where this runs; the server runs in UTC, so there it's an hour
+ * off when the club's clocks change in between. Voting that's already over
+ * leaves no time to nominate.
+ *
+ * To the minute, like the forms: saving a meeting again must not move its
+ * deadline, since reminders go out once per exact time.
  */
 export function nominationDeadlineFor(
   votingDeadline: string,
@@ -61,28 +67,33 @@ export function nominationDeadlineFor(
 ): string {
   const closes = new Date(votingDeadline);
   const half = (closes.getTime() - now.getTime()) / 2;
-  if (half <= 0) return closes.toISOString();
   const days = Math.floor(half / DAY_MS);
-  return (
-    days > 0 ? shiftDays(closes, -days) : new Date(now.getTime() + half)
-  ).toISOString();
+  if (days > 0) return shiftDays(closes, -days).toISOString();
+  const at = half > 0 ? now.getTime() + half : closes.getTime();
+  return new Date(Math.floor(at / MINUTE_MS) * MINUTE_MS).toISOString();
 }
 
 /**
  * Deadlines that let voting open. It opens when nominations close, so a
  * voting deadline alone would leave a meeting taking nominations forever.
+ *
+ * @param stored the meeting's nomination deadline so far. Kept if it still
+ * leaves time to vote, so saving again doesn't move it or reopen nominations.
  */
 export function withNominationDeadline<
   T extends {
     nominationDeadline: string | null;
     votingDeadline: string | null;
   },
->(deadlines: T, now: Date = new Date()): T {
+>(deadlines: T, stored: string | null, now: Date = new Date()): T {
   const { nominationDeadline, votingDeadline } = deadlines;
   if (nominationDeadline || !votingDeadline) return deadlines;
+  const keep = stored && Date.parse(stored) < Date.parse(votingDeadline);
   return {
     ...deadlines,
-    nominationDeadline: nominationDeadlineFor(votingDeadline, now),
+    nominationDeadline: keep
+      ? stored
+      : nominationDeadlineFor(votingDeadline, now),
   };
 }
 

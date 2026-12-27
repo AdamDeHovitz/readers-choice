@@ -104,7 +104,7 @@ export const updateMeeting = defineContract({
   name: "meetings.update",
   kind: "mutation",
   description:
-    "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, clearing only the nomination deadline sets it about halfway to the voting deadline. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
+    "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, a voting deadline needs a nomination deadline: with null, the meeting keeps the one it has if that's before the voting deadline, or else gets one about halfway to it. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
   // Every field is required, so leaving one out can't silently clear it.
   input: z.object({
     meetingId: rowId,

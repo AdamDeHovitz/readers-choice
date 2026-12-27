@@ -284,12 +284,15 @@ export interface MeetingInput {
 }
 
 /**
- * `decided` is whether the meeting has its book. Until then, one with only a
- * voting deadline gets a nomination deadline too: the forms require it, but
- * older apps and MCP clients can still leave it out.
+ * A meeting's columns. Until it has its book, one with only a voting deadline
+ * keeps its `stored` nomination deadline or gets a new one: the forms require
+ * it, but older apps and MCP clients can still leave it out.
  */
-function toMeetingRow(fields: MeetingInput, decided: boolean) {
-  const input = decided ? fields : withNominationDeadline(fields);
+function toMeetingRow(
+  fields: MeetingInput,
+  { decided, stored }: { decided: boolean; stored: string | null }
+) {
+  const input = decided ? fields : withNominationDeadline(fields, stored);
   return {
     meeting_date: input.meetingDate,
     nomination_deadline: input.nominationDeadline,
@@ -326,7 +329,7 @@ export async function insertMeeting(
     .from("meetings")
     .insert({
       book_club_id: bookClubId,
-      ...toMeetingRow(input, pick !== null),
+      ...toMeetingRow(input, { decided: pick !== null, stored: null }),
       ...(pick && toPickRow(pick)),
     })
     .select("id")
@@ -346,7 +349,10 @@ export async function updateMeeting(
   input: MeetingInput,
   pick: MeetingPick | null
 ): Promise<void> {
-  const row = toMeetingRow(input, pick !== null || !!meeting.isFinalized);
+  const row = toMeetingRow(input, {
+    decided: pick !== null || !!meeting.isFinalized,
+    stored: meeting.nominationDeadline,
+  });
   if (pick && !meeting.isFinalized) {
     await finalize(db, meeting.id, { ...row, ...toPickRow(pick) });
     return;

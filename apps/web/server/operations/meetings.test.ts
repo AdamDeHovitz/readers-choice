@@ -388,6 +388,31 @@ describe("a voting deadline without a nomination deadline", () => {
     expect(calls.at(-1)!.join(" ")).toContain(deadlines(halfway, soon));
   });
 
+  it("doesn't move or reopen nominations when saved again", async () => {
+    for (const stored of [halfway, "2026-12-04T02:00:00+00:00"]) {
+      for (const now of ["2026-12-05T12:00Z", "2026-12-08T09:30Z"]) {
+        vi.setSystemTime(new Date(now));
+        const { viewer, calls } = viewerWith([
+          { data: { ...meetingContext, nomination_deadline: stored } },
+          admin,
+          saved,
+        ]);
+        await update(viewer, soon);
+        expect(calls.at(-1)!.join(" ")).toContain(deadlines(stored, soon));
+      }
+    }
+  });
+
+  it("gets a new one when voting now closes before the old one", async () => {
+    const { viewer, calls } = viewerWith([
+      { data: { ...meetingContext, nomination_deadline: "2026-12-20T02:00Z" } },
+      admin,
+      saved,
+    ]);
+    await update(viewer, soon);
+    expect(calls.at(-1)!.join(" ")).toContain(deadlines(halfway, soon));
+  });
+
   it("is kept as sent when the meeting has its book", async () => {
     const created = viewerWith([admin, { data: { id: BOOK } }, saved]);
     await create(created.viewer, { votingDeadline: soon, book: picked });

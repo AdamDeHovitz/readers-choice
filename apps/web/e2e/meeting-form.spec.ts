@@ -8,16 +8,21 @@ test("a voting deadline needs a nomination deadline", async ({ page }) => {
   await page.getByRole("button", { name: "Schedule meeting" }).click();
 
   const form = page.getByRole("dialog");
-  const pickToday = async (label: string | RegExp) => {
+  const pickToday = async (label: string) => {
     await form.getByLabel(label).click();
     await form.getByRole("button", { name: /^Today/ }).click();
+  };
+  const pickNextMonth = async (label: string) => {
+    await form.getByLabel(label).click();
+    await form.getByRole("button", { name: /next month/i }).click();
+    await form.getByRole("button", { name: / 15th,/ }).click();
   };
   const create = form.getByRole("button", { name: "Create Meeting" });
   const message = form.getByText("Add a nomination deadline.");
 
-  await pickToday("Meeting Date & Time");
+  await pickNextMonth("Meeting Date & Time");
   await expect(create).toBeEnabled();
-  await pickToday("Voting Deadline (Optional)");
+  await pickNextMonth("Voting Deadline (Optional)");
   await expect(message).toBeVisible();
   await expect(create).toBeDisabled();
   await pickToday("Nomination Deadline");

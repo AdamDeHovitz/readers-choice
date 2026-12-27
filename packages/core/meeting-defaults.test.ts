@@ -6,6 +6,7 @@ import {
   withNominationDeadline,
   type PastMeetingSchedule,
 } from "./meeting-defaults";
+import { fromDateTimeInput, toDateTimeInput } from "./datetime-input";
 import { getMeetingPhase } from "./meeting-schedule";
 
 /** Local time → ISO, the way the database returns timestamps. */
@@ -148,6 +149,20 @@ describe("nominationDeadlineFor", () => {
   ])("voting closes %s", (_, voting, expected) => {
     expect(nominationDeadlineFor(voting, now)).toBe(expected);
   });
+
+  // Reminders go out once per exact time, and the forms drop the seconds.
+  it.each([
+    ["weeks away", "2026-11-29T21:00:45.678Z"],
+    ["hours away", new Date(now.getTime() + 6 * 3_600_000 + 45_678)],
+    ["under a minute away", new Date(now.getTime() + 40_000)],
+    ["already past", "2026-11-01T21:00:45.678Z"],
+  ])("is unchanged by a form when voting is %s", (_, voting) => {
+    const closes = new Date(voting).toISOString();
+    const later = new Date(now.getTime() + 12_345);
+    const deadline = nominationDeadlineFor(closes, later);
+    expect(fromDateTimeInput(toDateTimeInput(deadline))).toBe(deadline);
+    expect(Date.parse(deadline)).toBeLessThanOrEqual(Date.parse(closes));
+  });
 });
 
 describe("withNominationDeadline", () => {
@@ -158,6 +173,7 @@ describe("withNominationDeadline", () => {
         isFinalized: false,
         ...withNominationDeadline(
           { nominationDeadline: null, votingDeadline: voting },
+          null,
           now
         ),
       },
@@ -183,6 +199,22 @@ describe("withNominationDeadline", () => {
     [at(2026, 11, 20), at(2026, 11, 29)],
   ])("leaves %s and %s alone", (nominationDeadline, votingDeadline) => {
     const deadlines = { nominationDeadline, votingDeadline };
-    expect(withNominationDeadline(deadlines, now)).toEqual(deadlines);
+    const stored = at(2026, 11, 15);
+    expect(withNominationDeadline(deadlines, stored, now)).toEqual(deadlines);
+  });
+
+  it.each([
+    ["keeps one before voting closes", at(2026, 11, 28), at(2026, 11, 28)],
+    ["keeps one that has passed", at(2026, 11, 5), at(2026, 11, 5)],
+    ["replaces one at voting's", at(2026, 11, 29), at(2026, 11, 20)],
+    ["replaces a later one", at(2026, 11, 30), at(2026, 11, 20)],
+  ])("%s", (_, stored, expected) => {
+    const deadlines = {
+      nominationDeadline: null,
+      votingDeadline: at(2026, 11, 29),
+    };
+    expect(
+      withNominationDeadline(deadlines, stored, now).nominationDeadline
+    ).toBe(expected);
   });
 });
