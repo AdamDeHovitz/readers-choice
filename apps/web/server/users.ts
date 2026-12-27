@@ -118,6 +118,7 @@ export async function upsertGoogleAccount(
         avatar_url: profile.image,
       }),
       google_id: profile.googleId,
+      email_unverified: false,
     })
     .eq("id", existing.id);
   if (error) throw error;

@@ -31,6 +31,8 @@ export AUTH_SECRET="local-dev-auth-secret-not-for-production"
 export AUTH_URL="http://localhost:$PORT"
 # Lets `npm run demo:refresh` and the e2e setup rebuild the demo club.
 export CRON_SECRET="local-dev-cron-secret"
+# Emails are appended to this file, one JSON object a line, and never sent.
+export EMAIL_OUTBOX="$PWD/test-results/outbox.jsonl"
 
 echo "Readers' Choice on http://localhost:$PORT -> local Supabase $LOCAL_API_URL (Studio: ${LOCAL_STUDIO_URL:-not running})"
 

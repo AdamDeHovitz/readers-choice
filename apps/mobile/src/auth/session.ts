@@ -16,6 +16,7 @@ import type {
   ActionResult,
   OperationResponse,
 } from "@readers-choice/contract/result";
+import { createPost } from "./post";
 
 /**
  * The app's sign-in session (see "Mobile sign-in" in docs/architecture.md).
@@ -67,7 +68,6 @@ const SIGNED_OUT: OperationResponse<never> = {
   code: "unauthenticated",
   invalidate: [],
 };
-const UNREACHABLE = "Couldn't reach Readers' Choice. Check your connection.";
 
 export function createSessionManager({
   baseUrl,
@@ -83,26 +83,11 @@ export function createSessionManager({
   let signOuts = 0;
   let lastWrite: Promise<void> = Promise.resolve();
   const listeners = new Set<() => void>();
+  const post = createPost({ baseUrl, fetch: fetchImpl });
 
   function setState(next: SessionState) {
     state = next;
     for (const listener of listeners) listener();
-  }
-
-  async function post<T>(
-    path: string,
-    body: unknown
-  ): Promise<ActionResult<T>> {
-    try {
-      const response = await fetchImpl(`${baseUrl}${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      return (await response.json()) as ActionResult<T>;
-    } catch {
-      return { success: false, error: UNREACHABLE, code: "unavailable" };
-    }
   }
 
   /** Writes to storage in order, so a slow save can't undo a later clear. */

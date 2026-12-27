@@ -8,6 +8,7 @@ import { signInWithApple } from "@/server/apple/accounts";
 import { appleClientSecret, redeemAppCode } from "@/server/apple/client";
 import { APPLE_APP_ID } from "@/server/apple/ids";
 import { corsJson } from "./cors";
+import { requestPasswordReset } from "@/server/email/password-reset";
 import { settle } from "@/server/errors";
 import { verifyGoogleIdToken } from "@/server/google-id-token";
 import * as sessions from "@/server/mobile-sessions";
@@ -147,6 +148,16 @@ export const register = endpoint({
         "Your account was created, but signing in failed. Go back and sign in."
       );
     }
+  },
+});
+
+/** Succeeds whether or not there's an account. */
+export const forgotPassword = endpoint({
+  schema: auth.forgotPassword,
+  ipLimit: rule("mobile-forgot:ip", 20),
+  fallbackError: "Couldn't send the email. Please try again.",
+  async run(db, { email }) {
+    if (!(await requestPasswordReset(db, email))) throw new RateLimited();
   },
 });
 

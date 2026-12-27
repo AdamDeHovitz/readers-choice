@@ -52,7 +52,10 @@ describe("signInWithApple", () => {
         ['from("users")', 'update({"password_hash":null})'],
         ['from("mobile_sessions")', expect.stringContaining("revoked_at")],
         ['from("oauth_grants")', expect.stringContaining("revoked_at")],
-        ['from("users")', 'update({"apple_id":"a-1"})'],
+        [
+          'from("users")',
+          'update({"apple_id":"a-1","email_unverified":false})',
+        ],
       ]
     );
   });
@@ -60,7 +63,9 @@ describe("signInWithApple", () => {
   it("links a Google account without signing it out", async () => {
     const { db, calls } = fakeDb([none, row({ google_id: "g-1" }), {}, {}]);
     await signInWithApple(db, signIn);
-    expect(calls[2]).toContain('update({"apple_id":"a-1"})');
+    expect(calls[2]).toContain(
+      'update({"apple_id":"a-1","email_unverified":false})'
+    );
     expect(calls).toHaveLength(4);
   });
 

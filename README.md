@@ -136,6 +136,11 @@ AUTH_SECRET=your_random_secret_string  # Generate with: openssl rand -base64 32
 AUTH_GOOGLE_ID=your_google_oauth_client_id
 AUTH_GOOGLE_SECRET=your_google_oauth_client_secret
 
+# Email with Resend (optional; without it, nobody is asked to verify their
+# address, and password reset sends nothing)
+RESEND_API_KEY=
+RESEND_EMAIL_DOMAIN=
+
 # Mobile app Google sign-in: the app's OAuth client IDs, comma-separated
 # (optional; without it, Google sign-in from the app is refused)
 GOOGLE_MOBILE_CLIENT_IDS=

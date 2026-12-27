@@ -4,6 +4,7 @@ import { browseClubs } from "@readers-choice/contract/clubs";
 import { useOperationQuery } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { QueryStatus } from "@/components/query-status";
+import { VerifyEmailNotice } from "@/features/account/verify-email-notice";
 import { JoinClub } from "@/features/clubs/join-club";
 import { space } from "@/theme";
 
@@ -24,6 +25,7 @@ export default function ClubPreview() {
       {query.data && !club && (
         <Alert message="This club isn't listed any more." />
       )}
+      <VerifyEmailNotice />
       {club && (
         <JoinClub
           club={club}

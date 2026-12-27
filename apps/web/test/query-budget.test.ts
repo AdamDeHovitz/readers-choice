@@ -45,19 +45,19 @@ interface PageBudget {
 const PAGES: Record<string, PageBudget | PageBudget[]> = {
   "(main)/browse/page.tsx": {
     tab: { rounds: 1, queries: 5 },
-    load: { rounds: 1, queries: 5 },
+    load: { rounds: 1, queries: 6 },
   },
   "(main)/dashboard/page.tsx": {
     tab: { rounds: 1, queries: 1 },
-    load: { rounds: 1, queries: 1 },
+    load: { rounds: 1, queries: 2 },
   },
   "(main)/moderation/page.tsx": {
     tab: { rounds: 2, queries: 3 },
-    load: { rounds: 2, queries: 3 },
+    load: { rounds: 2, queries: 4 },
   },
   "(main)/settings/page.tsx": {
     tab: { rounds: 1, queries: 5 },
-    load: { rounds: 1, queries: 5 },
+    load: { rounds: 1, queries: 6 },
   },
   "book-clubs/[id]/(club)/global-rankings/page.tsx": {
     tab: { rounds: 1, queries: 3 },
@@ -100,8 +100,8 @@ const PAGES: Record<string, PageBudget | PageBudget[]> = {
   },
   "join/[code]/page.tsx": {
     visitor: true,
-    tab: { rounds: 3, queries: 3 },
-    load: { rounds: 3, queries: 3 },
+    tab: { rounds: 3, queries: 4 },
+    load: { rounds: 3, queries: 4 },
   },
   "meetings/[id]/page.tsx": [
     {
@@ -130,6 +130,9 @@ const PAGES: Record<string, PageBudget | PageBudget[]> = {
 /** Pages with nothing to measure, and why. */
 const PAGES_WITHOUT_QUERIES: Record<string, string> = {
   "page.tsx": "reads only the session cookie",
+  "forgot-password/page.tsx": "static",
+  "reset-password/page.tsx": "one lookup of the link's token",
+  "verify-email/page.tsx": "static",
   "demo/page.tsx": "reads only the session cookie",
   "login/page.tsx": "reads only the session cookie",
   "privacy/page.tsx": "static",
@@ -140,6 +143,7 @@ const PAGES_WITHOUT_QUERIES: Record<string, string> = {
 };
 
 const OPERATIONS: Record<string, Budget & { input: object }> = {
+  "account.emailStatus": { input: {}, rounds: 1, queries: 1 },
   "books.search": { input: { query: "" }, rounds: 0, queries: 0 },
   "clubs.browse": { input: {}, rounds: 1, queries: 4 },
   "clubs.members": { input: { bookClubId: CLUB }, rounds: 2, queries: 7 },

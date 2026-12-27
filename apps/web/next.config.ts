@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@readers-choice/core", "@readers-choice/contract"],
   async headers() {
     return [
+      // Links we email carry a token, which mustn't reach another site.
+      ...["/verify-email", "/reset-password"].map((source) => ({
+        source,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      })),
       {
         // The OAuth consent screen must never be framed, or another site
         // could overlay it and trick a click on Allow (clickjacking).

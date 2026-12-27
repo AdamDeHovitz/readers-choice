@@ -64,7 +64,9 @@ describe("upsertGoogleAccount", () => {
       {},
     ]);
     await upsertGoogleAccount(db, profile);
-    expect(calls[1]?.[1]).toBe('update({"google_id":"g-1"})');
+    expect(calls[1]?.[1]).toBe(
+      'update({"google_id":"g-1","email_unverified":false})'
+    );
   });
 
   it("refuses an email linked to a different Google account", async () => {

@@ -130,6 +130,14 @@ export default function SignIn() {
             pending={pending === "password"}
             disabled={pending !== null || !email.trim() || !password}
           />
+          <Button
+            title="Forgot password?"
+            variant="secondary"
+            disabled={pending !== null}
+            onPress={() =>
+              router.push({ pathname: "/forgot-password", params: { email } })
+            }
+          />
           {appleSignInAvailable && (
             <AppleButton
               disabled={pending !== null}
