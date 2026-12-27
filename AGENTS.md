@@ -25,7 +25,7 @@ What you print stays in your context, so read narrowly.
 
 ## Verifying work
 
-- Every PR carries `verifications/<pr-number>.md`: what you checked, how, what you saw, and what you didn't check. Read `verifications/README.md` before verifying. The Verification check fails on a ready PR without a complete file.
+- Every PR, except those Dependabot opens, carries `verifications/<pr-number>.md`: what you checked, how, what you saw, and what you didn't check. Read `verifications/README.md` before verifying. The Verification check fails on a ready PR without a complete file.
 - Write down only what you observed. A gap you admit is useful; a check you claim but didn't run is not.
 - A PR is ready for review only when it's marked ready and CI is green. Don't tell the user it's ready before then.
 
