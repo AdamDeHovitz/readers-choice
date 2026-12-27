@@ -44,75 +44,47 @@ npm run doctor -w @readers-choice/mobile           # dependency versions vs the 
 
 ## Get a change onto phones
 
-Merging to `main` deploys the website, but not the app. The app's changes reach
-phones in one of two ways:
+Merging to `main` deploys the website, not the app. From an up-to-date `main`,
+this says whether the app change can go out as an update or needs a build:
 
-| You changed                                                                              | Ship                                         | Apple's review | Reaches                                            |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------- | -------------- | -------------------------------------------------- |
-| Screens, wording, logic, styles, images they show                                        | [An update](#ship-an-update-without-a-build) | No             | Phones that have the app, after they open it twice |
-| A native package, the Expo SDK, the icon, splash screen, permissions, or `app.config.ts` | [A build](#ship-a-build)                     | Yes            | People who install the new version                 |
+```bash
+npm ci && scripts/mobile-update.sh check
+```
 
-Not sure? `scripts/mobile-update.sh check` tells you, on any branch. It changes
-nothing.
-
-Builds 1.0.0 (1) and (2) predate updates and can't receive them. The first
-version that can is 1.0.1.
+Screens, wording and logic can go out as an update. Native packages, the Expo
+SDK, the icon and most of `app.config.ts` need a build.
 
 ### Ship an update without a build
 
-1. Merge the change, and wait for the website to deploy if the app needs
-   something new from it.
-2. From an up-to-date `main`, with no local changes:
+```bash
+scripts/mobile-update.sh publish "Fix the date on the meeting screen"
+```
 
-   ```bash
-   npm ci   # so check sees main's packages; publish runs it again
-   scripts/mobile-update.sh check
-   scripts/mobile-update.sh publish "Fix the date on the meeting screen"
-   ```
+This skips Apple's review and reaches everyone on the builds it lists. Phones
+download it the first time the app opens and show it the second. Test first with
+`scripts/ios-sim.sh js`, and let the website deploy if the app needs it.
 
-3. See it on your phone: close the app fully (swipe it away in the app
-   switcher), open it, wait a few seconds, then close and open it again. The
-   first opening downloads the update; the second shows it.
+Ship urgent fixes before merging native changes: after that, updates from `main`
+only reach people who have a build with those changes.
 
-An update goes to everyone at once, so test with `scripts/ios-sim.sh js` first.
-Apple allows updates that fix or improve the app, not ones that change what it's
-for. Save anything a reviewer would want to see for a build.
-
-**Ship urgent fixes before merging native changes.** Once a native change is on
-`main`, updates from `main` reach only people on a build that has it. If that
-build is still in review, people using the App Store version get nothing.
-`check` and `publish` list the builds an update reaches.
-
-**If an update is bad,** undo it. List the updates, and copy the group ID of the
-newest one, which is the bad one:
+**To undo a bad update,** pass its group ID. Without one, the command asks which
+update to send, and picking the bad one sends it again.
 
 ```bash
 cd apps/mobile
-npx eas-cli update:list --branch production
+npx eas-cli update:list --branch production   # the newest is the bad one
 npx eas-cli update:rollback <group ID>
 ```
 
-That sends out the update before it again, or, if there wasn't one, the version
-inside the build. Include the ID: without it, the command asks which update to
-send out, and choosing the bad one sends it again.
-
-Phones get the rollback the way they get an update: after opening the app twice.
-
-**If `check` says it needs a build** and you didn't expect that, run the
-`fingerprint:compare` command it prints. The app only accepts updates made for
-the exact native code it was built with, identified by a fingerprint. That's
-what stops an update from calling a native module the phone doesn't have.
-A few files count as native though they don't look it: `packages/tokens`
-(the splash screen's color comes from there), and `scripts` in
-`apps/mobile/package.json`.
-
 ### Ship a build
 
-1. Test it with `scripts/ios-sim.sh build`. That makes a Release build on your
-   Mac and uses no Expo quota.
-2. If Apple has already approved the current `version` in `app.config.ts`, raise
-   it (1.0.1 to 1.0.2) and merge. Build numbers go up by themselves.
-3. Build and send it to App Store Connect, from this directory:
+Expo's Free plan allows 15 iOS builds a month, so batch native changes and test
+with `scripts/ios-sim.sh build`, which is free. `npx eas-cli build:list` shows
+what's been used.
+
+1. If Apple has approved the current `version` in `app.config.ts`, raise it and
+   merge. Build numbers go up by themselves.
+2. Build and upload:
 
    ```bash
    cd apps/mobile
@@ -120,38 +92,16 @@ A few files count as native though they don't look it: `packages/tokens`
    npx eas-cli submit --platform ios --profile production --latest
    ```
 
-4. In App Store Connect, it appears under TestFlight after a few minutes.
-   Internal testers can install it right away. To release it, add the version
-   under Distribution, choose the build and submit it for review.
+3. Install it from TestFlight. To release it, add the version in App Store
+   Connect under Distribution, choose the build and submit it for review.
 
-Uploading a build doesn't disturb one that's in review.
+### Google sign-in
 
-Expo's Free plan allows 15 iOS and 15 Android builds a month, then blocks new
-ones until the 1st. Updates don't count. So:
-
-- Batch native changes into one build, not one per PR.
-- Check what's been used: `npx eas-cli build:list --platform ios`.
-- Nothing in this repo starts a build or publishes an update automatically.
-  Keep it that way: agents do either only when asked, and
-  `.claude/settings.json` makes Claude Code ask first.
-
-### Accounts and Google sign-in
-
-The app ships from Apple team `83GM83W25W`, App Store Connect app `6852547996`
-and Expo project `@adehovitz/readers-choice`. Earlier TestFlight builds came
-from another team under other bundle IDs; those apps are retired.
-
-To enable Google sign-in, create an OAuth client of type **iOS** in the
-website's Google Cloud project for bundle ID `com.dehovitz.readerschoiceapp`.
-Set its client ID as the plaintext `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in the
-Expo production environment. Add the same client ID to the website's
-`GOOGLE_MOBILE_CLIENT_IDS` (comma-separated) and redeploy the website so it
-accepts the app's Google ID tokens. The client ID is public. No Google client
-secret belongs in the app.
-
-Google sign-in requires a native iOS build. For local development, set
-`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, then run `npx expo prebuild --platform ios`
-and `npx expo run:ios` from `apps/mobile`.
+The app's OAuth client ID (type iOS, bundle ID `com.dehovitz.readerschoiceapp`)
+is public and set in two places: `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in Expo's
+production environment, and `GOOGLE_MOBILE_CLIENT_IDS` on the website, which
+must list it to accept the app's sign-ins. It needs a native build; to test it
+locally, see the `ios-simulator` skill.
 
 ### Links that open the app
 

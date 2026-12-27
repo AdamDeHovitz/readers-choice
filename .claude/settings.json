@@ -9,17 +9,7 @@
       "Bash(npx *eas-cli build:dev*)",
       "Bash(npx *eas-cli@* build)",
       "Bash(npx *eas-cli@* build *)",
-      "Bash(npx *eas-cli@* build:dev*)",
-      "Bash(eas update)",
-      "Bash(eas update *)",
-      "Bash(eas update:*)",
-      "Bash(npx *eas-cli update)",
-      "Bash(npx *eas-cli update *)",
-      "Bash(npx *eas-cli update:*)",
-      "Bash(npx *eas-cli@* update)",
-      "Bash(npx *eas-cli@* update *)",
-      "Bash(npx *eas-cli@* update:*)",
-      "Bash(*mobile-update.sh publish*)"
+      "Bash(npx *eas-cli@* build:dev*)"
     ]
   }
 }

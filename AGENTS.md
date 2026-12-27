@@ -44,8 +44,7 @@ Every website feature is also in the mobile app, or listed in `apps/mobile/parit
 - Every exported `"use server"` function is a public endpoint, and the service-role key bypasses RLS. Authorize every action with `requireMember`/`requireAdmin` (`apps/web/server/authz.ts`).
 - The Supabase MCP tools point at **production**. Use `npm run db:sql` for local data, and apply migrations only when asked.
 - Migrations go live before the code that uses them, so they must work with the deployed code.
-- Never start an EAS build (`eas build`) unless the user asks for that build. The Free plan allows 15 iOS builds a month. Test in the Simulator instead (`ios-simulator` skill). See "Ship a build" in `apps/mobile/README.md`.
-- Never publish an app update (`scripts/mobile-update.sh publish`, `eas update`) unless the user asks for that update. It changes the app on everyone's phone, with no review. `scripts/mobile-update.sh check` is safe.
+- Ask before starting an EAS build (`eas build`): the Free plan allows 15 iOS builds a month. Test in the Simulator instead (`ios-simulator` skill). App updates don't count against it and don't need asking: publish them with `scripts/mobile-update.sh`, not `eas update`. See "Get a change onto phones" in `apps/mobile/README.md`.
 - Merging to `main` deploys to production. CI and staging previews: `docs/ci-and-previews.md`.
 - Render book descriptions as HTML only via `sanitizeDescription`. OverDrive/Libby lookups (`packages/core/libraries/overdrive.ts`) use undocumented endpoints: fail soft and never send patron data.
 
