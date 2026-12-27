@@ -55,7 +55,8 @@ export interface DueReminder {
   kind: ReminderKind;
   /**
    * The date it's about. Moving a deadline or a meeting makes it a different
-   * reminder, so people hear about the new date too.
+   * reminder, so people hear about the new date too. Moving it back to a date they
+   * already heard about doesn't.
    */
   target: string;
 }

@@ -6,6 +6,7 @@ import {
 import type { Db } from "../db";
 import { throwIfDbError } from "../errors";
 import { IDLE_DAYS } from "../mobile-sessions";
+import { deleteBatches } from "./batches";
 
 /** Which phones to notify (`push_devices`), and what people turned off. */
 
@@ -32,9 +33,12 @@ export async function registerDevice(
 
 /** Forget phones that no longer have the app. */
 export async function forgetDevices(db: Db, tokens: string[]): Promise<void> {
-  if (tokens.length === 0) return;
-  const { error } = await db.from("push_devices").delete().in("token", tokens);
-  if (error) throw error;
+  const results = await Promise.all(
+    deleteBatches(tokens).map((batch) =>
+      db.from("push_devices").delete().in("token", batch)
+    )
+  );
+  for (const { error } of results) if (error) throw error;
 }
 
 /**

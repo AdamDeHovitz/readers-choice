@@ -5,14 +5,18 @@
 -- is safe. First:
 --
 --   1. Deploy a site with /api/reminders and REMINDERS_SECRET set.
---   2. Store the same value in Vault. Never commit it:
---        select vault.create_secret('<the secret>', 'reminders_secret');
+--   2. Store the same value in Vault as `reminders_secret`: in the dashboard,
+--      Integrations > Vault. Not in the SQL editor, which saves queries.
 --
 -- Is it working?
 --   select status, return_message, start_time from cron.job_run_details
 --     order by start_time desc limit 5;             -- the database's side
 --   select status_code, content, timed_out, created from net._http_response
 --     order by created desc limit 5;                -- the site's answers
+--
+-- Change the secret: give Vercel a new REMINDERS_SECRET and redeploy, then edit
+-- `reminders_secret` in Vault. In between, runs get a 401, and the next good one
+-- catches up. In SQL, it's vault.update_secret(id, '<new>').
 --
 -- Undo:
 --   select cron.unschedule('send-reminders');

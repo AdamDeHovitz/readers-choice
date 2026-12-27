@@ -1,5 +1,6 @@
 import "server-only";
 import type { Db } from "../db";
+import { deleteBatches } from "./batches";
 import { forgetDevices } from "./devices";
 import {
   fetchReceipts,
@@ -10,8 +11,6 @@ import {
 /** Expo says to wait this long before asking, and forgets after a day. */
 const READY_AFTER_MS = 15 * 60_000;
 const GONE_AFTER_MS = 24 * 60 * 60_000;
-/** Ids go in the URL of a delete, which has a length limit. */
-const DELETE_BATCH = 100;
 
 /** Remember messages to ask Expo about later. */
 export async function saveTickets(
@@ -26,6 +25,13 @@ export async function saveTickets(
 /** Ask what became of earlier messages, and forget phones without the app. */
 export async function checkReceipts(db: Db, now = new Date()): Promise<void> {
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
+  // First, or they'd pile up for as long as Expo refuses the rest.
+  const expired = await db
+    .from("push_receipts")
+    .delete()
+    .lt("sent_at", ago(GONE_AFTER_MS));
+  if (expired.error) throw expired.error;
+
   const { data: tickets, error } = await db
     .from("push_receipts")
     .select("id, token")
@@ -38,12 +44,10 @@ export async function checkReceipts(db: Db, now = new Date()): Promise<void> {
   const { answered, deadTokens } = await fetchReceipts(tickets);
   await forgetDevices(db, deadTokens);
 
-  const receipts = () => db.from("push_receipts").delete();
-  const deletes = [receipts().lt("sent_at", ago(GONE_AFTER_MS))];
-  for (let i = 0; i < answered.length; i += DELETE_BATCH) {
-    deletes.push(receipts().in("id", answered.slice(i, i + DELETE_BATCH)));
-  }
-  for (const result of await Promise.all(deletes)) {
-    if (result.error) throw result.error;
-  }
+  const results = await Promise.all(
+    deleteBatches(answered).map((batch) =>
+      db.from("push_receipts").delete().in("id", batch)
+    )
+  );
+  for (const result of results) if (result.error) throw result.error;
 }
