@@ -12,7 +12,7 @@ Each job on a PR is one command you can run yourself:
 | Test   | `npm run test:run` (plain `npm run check` runs this and all of Lint) |
 | Build  | `npm run build:check`                                                |
 | Mobile | `npm run export:ios -w @readers-choice/mobile`                       |
-| E2E    | `npm run test:e2e`                                                   |
+| E2E    | `npm run test:db` and `npm run test:e2e`                             |
 
 To add a check, make it an npm script, then add its name to `scripts/check.sh` and the Lint job.
 

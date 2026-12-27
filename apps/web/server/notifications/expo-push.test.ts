@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendPushMessages, type PushMessage } from "./expo-push";
+import { fetchReceipts, sendPushMessages, type PushMessage } from "./expo-push";
 
 vi.mock("timers/promises", () => ({ setTimeout: vi.fn(async () => {}) }));
 
@@ -54,6 +54,7 @@ describe("sendPushMessages", () => {
     );
     expect(await sendPushMessages(messages(3))).toEqual({
       deadTokens: ["ExponentPushToken[1]"],
+      tickets: [{ id: "0", token: "ExponentPushToken[0]" }],
     });
     expect(console.error).toHaveBeenCalledOnce();
   });
@@ -70,7 +71,10 @@ describe("sendPushMessages", () => {
     ["Expo refuses the request", 400, 1],
   ])("gives up when %s, without throwing", async (_, status, attempts) => {
     fetchMock.mockImplementation(async () => new Response(null, { status }));
-    expect(await sendPushMessages(messages(1))).toEqual({ deadTokens: [] });
+    expect(await sendPushMessages(messages(1))).toEqual({
+      deadTokens: [],
+      tickets: [],
+    });
     expect(fetchMock).toHaveBeenCalledTimes(attempts);
     expect(console.error).toHaveBeenCalledOnce();
   });
@@ -95,8 +99,12 @@ describe("sendPushMessages", () => {
 
     it("forgets it and sends the rest", async () => {
       fetchMock.mockImplementationOnce(refusal("@adehovitz/readers-choice"));
-      expect(await sendPushMessages(messages(3))).toEqual({
+      expect(await sendPushMessages(messages(3))).toMatchObject({
         deadTokens: ["ExponentPushToken[1]"],
+        tickets: [
+          { token: "ExponentPushToken[0]" },
+          { token: "ExponentPushToken[2]" },
+        ],
       });
       expect(sent()[1].map((message) => message.to)).toEqual([
         "ExponentPushToken[0]",
@@ -106,7 +114,10 @@ describe("sendPushMessages", () => {
 
     it("forgets nothing if our own project isn't in the answer", async () => {
       fetchMock.mockImplementation(refusal("@renamed/readers-choice"));
-      expect(await sendPushMessages(messages(3))).toEqual({ deadTokens: [] });
+      expect(await sendPushMessages(messages(3))).toEqual({
+        deadTokens: [],
+        tickets: [],
+      });
       expect(fetchMock).toHaveBeenCalledOnce();
     });
   });
@@ -128,5 +139,35 @@ describe("sendPushMessages", () => {
     expect(fetchMock.mock.calls[0][0]).toBe(
       "https://exp.host/--/api/v2/push/send"
     );
+  });
+});
+
+describe("fetchReceipts", () => {
+  const tickets = ["a", "b", "c", "d"].map((id) => ({ id, token: `t-${id}` }));
+
+  it("says which phones are gone, and which ids Expo had an answer for", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        data: {
+          a: { status: "ok" },
+          b: { status: "error", details: { error: "DeviceNotRegistered" } },
+          c: { status: "error", details: { error: "MessageRateExceeded" } },
+        },
+      })
+    );
+    expect(await fetchReceipts(tickets)).toEqual({
+      answered: ["a", "b", "c"],
+      deadTokens: ["t-b"],
+    });
+    expect(fetchMock.mock.calls[0]).toEqual([
+      "http://expo.test/push/getReceipts",
+      expect.objectContaining({ body: '{"ids":["a","b","c","d"]}' }),
+    ]);
+    expect(console.error).toHaveBeenCalledOnce();
+  });
+
+  it("throws if Expo refuses, so they're asked about again", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 400 }));
+    await expect(fetchReceipts(tickets)).rejects.toThrow("400");
   });
 });

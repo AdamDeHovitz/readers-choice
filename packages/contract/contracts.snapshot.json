@@ -523,7 +523,7 @@
     {
       "name": "clubs.members",
       "kind": "query",
-      "description": "List a club's members, longest-standing first, with each one's user id, name, email and whether they're an admin. Members only. Admins also get the pending requests to join, who can join, and whether the club has an invite link that works.",
+      "description": "List a club's members, longest-standing first, with each one's user id, name, email and whether they're an admin. Members only. Admins also get the pending requests to join, who can join, whether the club has an invite link that works, and which notifications it sends.",
       "cacheKey": [
         "club",
         "<bookClubId>",
@@ -664,12 +664,33 @@
                   },
                   "inviteActive": {
                     "type": "boolean"
+                  },
+                  "notifications": {
+                    "type": "object",
+                    "properties": {
+                      "nominations": {
+                        "type": "boolean"
+                      },
+                      "voting": {
+                        "type": "boolean"
+                      },
+                      "meetings": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "nominations",
+                      "voting",
+                      "meetings"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
                   "joinPolicy",
                   "requests",
-                  "inviteActive"
+                  "inviteActive",
+                  "notifications"
                 ],
                 "additionalProperties": false
               },
@@ -836,6 +857,41 @@
           "bookClubId",
           "userId",
           "isAdmin"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "clubs.setNotifications",
+      "kind": "mutation",
+      "description": "Turn one group of a club's notifications on or off for all its members: nominations, voting, or meeting reminders. Club admins only.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "bookClubId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "nominations",
+              "voting",
+              "meetings"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "bookClubId",
+          "group",
+          "enabled"
         ]
       },
       "output": {
@@ -3237,7 +3293,16 @@
               "newMeetings": {
                 "type": "boolean"
               },
+              "nominations": {
+                "type": "boolean"
+              },
+              "voting": {
+                "type": "boolean"
+              },
               "bookPicked": {
+                "type": "boolean"
+              },
+              "meetingReminders": {
                 "type": "boolean"
               },
               "joinApproved": {
@@ -3249,7 +3314,10 @@
             },
             "required": [
               "newMeetings",
+              "nominations",
+              "voting",
               "bookPicked",
+              "meetingReminders",
               "joinApproved",
               "clubAdmin"
             ],
@@ -3302,7 +3370,10 @@
             "type": "string",
             "enum": [
               "newMeetings",
+              "nominations",
+              "voting",
               "bookPicked",
+              "meetingReminders",
               "joinApproved",
               "clubAdmin"
             ]

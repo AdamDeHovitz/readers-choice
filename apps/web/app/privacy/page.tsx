@@ -53,7 +53,7 @@ export default function PrivacyPage() {
             <strong>Notifications:</strong> if you allow them in the mobile app,
             an address for sending them to your phone, your phone&apos;s time
             zone and when you last opened the app, until you sign out. Also
-            which kinds you turned off.
+            which kinds you turned off, and which reminders we sent you.
           </li>
           <li>
             <strong>Sign-in sessions:</strong> on the web, a session cookie. In

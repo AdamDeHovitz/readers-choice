@@ -32,6 +32,7 @@ export async function registerDevice(
 
 /** Forget phones that no longer have the app. */
 export async function forgetDevices(db: Db, tokens: string[]): Promise<void> {
+  if (tokens.length === 0) return;
   const { error } = await db.from("push_devices").delete().in("token", tokens);
   if (error) throw error;
 }
@@ -61,6 +62,22 @@ export async function findDevices(
   });
   if (error) throw error;
   return data.map((row) => ({ token: row.token, timeZone: row.time_zone }));
+}
+
+/**
+ * Where the people with a phone to notify are now: the time zone of the one
+ * they used last, or null if it isn't known. People without one are left out.
+ */
+export async function getLatestTimeZones(
+  db: Db,
+  userIds: string[]
+): Promise<Map<string, string | null>> {
+  if (userIds.length === 0) return new Map();
+  const { data, error } = await db.rpc("latest_time_zones", {
+    p_user_ids: userIds,
+  });
+  if (error) throw error;
+  return new Map(data.map((row) => [row.user_id, row.time_zone]));
 }
 
 export async function getPreferences(

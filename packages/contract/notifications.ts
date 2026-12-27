@@ -38,7 +38,10 @@ export const getNotificationPreferences = defineContract({
   output: z.object({
     enabled: z.object({
       newMeetings: z.boolean(),
+      nominations: z.boolean(),
+      voting: z.boolean(),
       bookPicked: z.boolean(),
+      meetingReminders: z.boolean(),
       joinApproved: z.boolean(),
       clubAdmin: z.boolean(),
     } satisfies Record<NotificationCategory, z.ZodBoolean>),

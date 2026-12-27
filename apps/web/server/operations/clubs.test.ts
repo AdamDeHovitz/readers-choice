@@ -441,6 +441,9 @@ describe("getClubMembers", () => {
     name: "Seed Club",
     description: null,
     join_policy: "request",
+    notify_nominations: true,
+    notify_voting: false,
+    notify_meetings: true,
   };
   const row = (id: string, name: string, is_admin: boolean) => ({
     user_id: id,
@@ -477,6 +480,7 @@ describe("getClubMembers", () => {
           joinPolicy: "request",
           requests: [{ userId: "r1", message: "Hi" }],
           inviteActive: true,
+          notifications: { nominations: true, voting: false, meetings: true },
         },
       },
     });
@@ -515,5 +519,35 @@ describe("getClubMembers", () => {
       code: "refused",
     });
     expect(JSON.stringify(calls)).not.toMatch(/join_requests|invite_links/);
+  });
+});
+
+describe("setClubNotifications", () => {
+  const input = { bookClubId: CLUB, group: "voting", enabled: false };
+
+  it("refuses non-admins without changing anything", async () => {
+    const { viewer, calls } = viewerWith([member]);
+    const { result } = await executeOperation(
+      clubs.setClubNotifications,
+      viewer,
+      input
+    );
+    expect(result).toMatchObject({ success: false, code: "refused" });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("changes one group", async () => {
+    const { viewer, calls } = viewerWith([admin, {}]);
+    expect(
+      await executeOperation(clubs.setClubNotifications, viewer, input)
+    ).toEqual({
+      result: { success: true, data: undefined },
+      invalidated: [["club", CLUB, "members"]],
+    });
+    expect(calls[1]).toEqual([
+      'from("book_clubs")',
+      'update({"notify_voting":false})',
+      `eq("id", "${CLUB}")`,
+    ]);
   });
 });

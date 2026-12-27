@@ -3,6 +3,10 @@ import {
   JOIN_POLICIES,
   JOIN_REQUEST_MESSAGE_MAX,
 } from "@readers-choice/core/join-policy";
+import {
+  CLUB_NOTIFICATIONS,
+  type ClubNotificationGroup,
+} from "@readers-choice/core/notifications";
 import { keys } from "./keys";
 import { defineContract } from "./operation";
 import { rowId } from "./schemas";
@@ -78,7 +82,7 @@ export const getClubMembers = defineContract({
   name: "clubs.members",
   kind: "query",
   description:
-    "List a club's members, longest-standing first, with each one's user id, name, email and whether they're an admin. Members only. Admins also get the pending requests to join, who can join, and whether the club has an invite link that works.",
+    "List a club's members, longest-standing first, with each one's user id, name, email and whether they're an admin. Members only. Admins also get the pending requests to join, who can join, whether the club has an invite link that works, and which notifications it sends.",
   input: z.object({ bookClubId: rowId }),
   output: z.object({
     club: z.object({ id: z.string(), name: z.string() }),
@@ -91,6 +95,12 @@ export const getClubMembers = defineContract({
         requests: z.array(pendingJoinRequest),
         /** Someone holding an old invite link could still join with it. */
         inviteActive: z.boolean(),
+        /** Which notifications the club sends its members. */
+        notifications: z.object({
+          nominations: z.boolean(),
+          voting: z.boolean(),
+          meetings: z.boolean(),
+        } satisfies Record<ClubNotificationGroup, z.ZodBoolean>),
       })
       .nullable(),
   }),
@@ -151,6 +161,19 @@ export const setJoinPolicy = defineContract({
   description:
     "Set who can join a club: anyone, by request, or invite only. Club admins only. Opening a club admits everyone with a pending request.",
   input: z.object({ bookClubId: rowId, policy: z.enum(JOIN_POLICIES) }),
+  output: z.void(),
+});
+
+export const setClubNotifications = defineContract({
+  name: "clubs.setNotifications",
+  kind: "mutation",
+  description:
+    "Turn one group of a club's notifications on or off for all its members: nominations, voting, or meeting reminders. Club admins only.",
+  input: z.object({
+    bookClubId: rowId,
+    group: z.enum(CLUB_NOTIFICATIONS.map((each) => each.group)),
+    enabled: z.boolean(),
+  }),
   output: z.void(),
 });
 

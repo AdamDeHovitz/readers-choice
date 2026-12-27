@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   name: "Readers' Choice",
   slug: "readers-choice",
   owner: "adehovitz",
-  version: "1.0.1",
+  version: "1.1.0",
   scheme: "readerschoice",
   orientation: "portrait",
   icon: "./assets/icon.png",

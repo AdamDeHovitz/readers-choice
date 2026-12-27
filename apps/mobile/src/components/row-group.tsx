@@ -57,16 +57,25 @@ export function ActionRow({
 /** A row that turns something on or off. */
 export function SwitchRow({
   label,
+  description,
   value,
   onChange,
 }: {
   label: string;
+  description?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
     <View style={[styles.row, styles.switch]}>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.label}>
+        <Text>{label}</Text>
+        {description && (
+          <Text variant="caption" muted>
+            {description}
+          </Text>
+        )}
+      </View>
       <Switch
         accessibilityLabel={label}
         value={value}

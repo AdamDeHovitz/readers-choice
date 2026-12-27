@@ -71,19 +71,42 @@ export function toTallyRules(value: number): TallyRules {
 }
 
 /**
- * Calculate a meeting's results with the Hybrid IRV algorithm.
- *
- * Only current members' ballots count, each in the pool matching the voter's
- * voting preference. Random tie-breaks are seeded from the meeting ID so the
- * outcome is stable across requests. Refuses non-members. Returns null when
- * the meeting has no options, or voting is still open and the user isn't an
- * admin (only admins may watch the tally live).
+ * A meeting's results as a member may see them. Refuses non-members. Returns
+ * null when the meeting has no options, or voting is still open and the user
+ * isn't an admin (only admins may watch the tally live).
  */
 export async function calculateMeetingResults(
   db: Db,
   meetingId: string,
   userId: string
 ): Promise<VotingResults | null> {
+  const tally = await tallyMeeting(db, meetingId, async (meeting) => {
+    const viewer = await requireMember(
+      db,
+      meeting.bookClubId,
+      userId,
+      MEETING_NOT_FOUND
+    );
+    return isVotingClosed(meeting) || viewer.isAdmin;
+  });
+  return tally && tally.results;
+}
+
+/**
+ * Count a meeting's votes with the Hybrid IRV algorithm, and say whose votes
+ * counted. For work nobody is waiting on; a reader's results go through
+ * `calculateMeetingResults`, which decides what they may see.
+ *
+ * Only current members' ballots count, each in the pool matching the voter's
+ * voting preference. Random tie-breaks are seeded from the meeting ID so the
+ * outcome is stable across requests. Null when the meeting has no options, or
+ * `mayCount` says no; it runs beside the queries, so it costs no extra wait.
+ */
+export async function tallyMeeting(
+  db: Db,
+  meetingId: string,
+  mayCount: (meeting: MeetingContext) => Promise<boolean> = async () => true
+): Promise<{ results: VotingResults; voterIds: string[] } | null> {
   // Everything the meeting's id finds, then what its club's id does.
   const [meetingRes, optionsRes, rankedRes, prefsRes] = await Promise.all([
     db
@@ -109,11 +132,11 @@ export async function calculateMeetingResults(
   if (!meetingRes.data) throw new UserError(MEETING_NOT_FOUND);
   const meeting = toMeetingContext(meetingRes.data);
 
-  const [viewer, membersRes] = await Promise.all([
-    requireMember(db, meeting.bookClubId, userId, MEETING_NOT_FOUND),
+  const [allowed, membersRes] = await Promise.all([
+    mayCount(meeting),
     db.from("members").select("user_id").eq("book_club_id", meeting.bookClubId),
   ]);
-  if (!isVotingClosed(meeting) && !viewer.isAdmin) return null;
+  if (!allowed) return null;
 
   if (optionsRes.error) throw optionsRes.error;
   if (rankedRes.error) throw rankedRes.error;
@@ -150,13 +173,20 @@ export async function calculateMeetingResults(
     memberIds,
   });
 
-  if (approvalBallots.length === 0 && rankedBallots.length === 0) {
+  const voterIds = [...approvalBallots, ...rankedBallots].map(
+    (ballot) => ballot.voterId
+  );
+  if (voterIds.length === 0) {
+    const nobody = { approvalVoters: 0, rankedVoters: 0, totalVoters: 0 };
     return {
-      winner: null,
-      rounds: [],
-      voterBreakdown: { approvalVoters: 0, rankedVoters: 0, totalVoters: 0 },
-      bookDetails,
-      tallyRules,
+      voterIds,
+      results: {
+        winner: null,
+        rounds: [],
+        voterBreakdown: nobody,
+        bookDetails,
+        tallyRules,
+      },
     };
   }
 
@@ -193,7 +223,7 @@ export async function calculateMeetingResults(
   const winnerBook = bookDetails.find((b) => b.bookOptionId === winnerId);
   const winningRound = rounds.find((r) => r.winner === winnerId);
 
-  return {
+  const results: VotingResults = {
     winner:
       winnerId && winnerBook
         ? {
@@ -210,6 +240,7 @@ export async function calculateMeetingResults(
     bookDetails,
     tallyRules,
   };
+  return { results, voterIds };
 }
 
 /**

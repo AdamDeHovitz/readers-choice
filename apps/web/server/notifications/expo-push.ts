@@ -14,6 +14,8 @@ const BATCH_SIZE = 100;
 /** Waits before trying a batch again. */
 const RETRY_DELAYS_MS = [1_000, 4_000, 15_000];
 const TIMEOUT_MS = 15_000;
+/** Expo's word for a phone that no longer has the app. */
+const DEAD = "DeviceNotRegistered";
 /** The app at Expo: `owner` and `slug` in apps/mobile/app.config.ts. */
 const EXPO_PROJECT = "@adehovitz/readers-choice";
 
@@ -24,12 +26,39 @@ export interface PushMessage {
   data: PushData;
 }
 
+/**
+ * Expo's receipt for a message it took. Apple's answer is in the receipt some
+ * minutes later: the only word on most phones that no longer have the app.
+ */
+export interface PushTicket {
+  id: string;
+  token: string;
+}
+
+export interface PushOutcome {
+  /** Tokens to forget: phones without the app, or never this app's. */
+  deadTokens: string[];
+  /** To ask about later. */
+  tickets: PushTicket[];
+}
+
 /** Expo's answer: a ticket per message, in order. */
 const ticketsResponse = z.object({
   data: z.array(
     z.object({
       status: z.enum(["ok", "error"]),
-      message: z.string().optional(),
+      id: z.string().optional(),
+      details: z.object({ error: z.string().optional() }).optional(),
+    })
+  ),
+});
+
+/** Expo's receipts, by id. Ones it doesn't have yet are left out. */
+const receiptsResponse = z.object({
+  data: z.record(
+    z.string(),
+    z.object({
+      status: z.enum(["ok", "error"]),
       details: z.object({ error: z.string().optional() }).optional(),
     })
   ),
@@ -62,9 +91,9 @@ function pushUrl(): string | null {
  */
 export async function sendPushMessages(
   messages: PushMessage[]
-): Promise<{ deadTokens: string[] }> {
+): Promise<PushOutcome> {
   const url = pushUrl();
-  if (!url) return { deadTokens: [] };
+  if (!url) return { deadTokens: [], tickets: [] };
 
   const batches: PushMessage[][] = [];
   for (let i = 0; i < messages.length; i += BATCH_SIZE) {
@@ -76,18 +105,21 @@ export async function sendPushMessages(
         return await sendBatch(url, batch);
       } catch (error) {
         console.error(`Sending ${batch.length} notifications failed:`, error);
-        return [];
+        return { deadTokens: [], tickets: [] };
       }
     })
   );
-  return { deadTokens: results.flat() };
+  return {
+    deadTokens: results.flatMap((result) => result.deadTokens),
+    tickets: results.flatMap((result) => result.tickets),
+  };
 }
 
-/**
- * Send up to BATCH_SIZE messages; returns the tokens among them to forget:
- * phones without the app, and tokens that were never this app's.
- */
-async function sendBatch(url: string, batch: PushMessage[]): Promise<string[]> {
+/** Send up to BATCH_SIZE messages. */
+async function sendBatch(
+  url: string,
+  batch: PushMessage[]
+): Promise<PushOutcome> {
   const response = await postWithRetries(
     url,
     JSON.stringify(batch.map((message) => ({ ...message, sound: "default" })))
@@ -98,22 +130,54 @@ async function sendBatch(url: string, batch: PushMessage[]): Promise<string[]> {
     // Fewer messages each time, so this ends.
     if (ours.length < batch.length) {
       console.error(`Dropped ${foreign.size} tokens of another Expo project`);
-      return [...foreign, ...(await sendBatch(url, ours))];
+      const { deadTokens, tickets } = await sendBatch(url, ours);
+      return { deadTokens: [...foreign, ...deadTokens], tickets };
     }
     throw new Error(`Expo answered ${response.status}`);
   }
   const { data: tickets } = ticketsResponse.parse(await response.json());
-  const dead: string[] = [];
+  const outcome: PushOutcome = { deadTokens: [], tickets: [] };
   for (const [i, ticket] of tickets.entries()) {
-    if (ticket.status === "ok") continue;
-    if (ticket.details?.error === "DeviceNotRegistered") {
-      dead.push(batch[i].to);
+    const token = batch[i].to;
+    if (ticket.status === "ok") {
+      if (ticket.id) outcome.tickets.push({ id: ticket.id, token });
+    } else if (ticket.details?.error === DEAD) {
+      outcome.deadTokens.push(token);
     } else {
       // Not ticket.message: it can quote the token, which is an address.
       console.error("Expo refused a notification:", ticket.details?.error);
     }
   }
-  return dead;
+  return outcome;
+}
+
+/** The most receipts Expo hands out per request. */
+export const RECEIPTS_PER_REQUEST = 1000;
+
+/** What became of messages. `answered` are the ids Expo had a receipt for. */
+export async function fetchReceipts(
+  tickets: PushTicket[]
+): Promise<{ answered: string[]; deadTokens: string[] }> {
+  const url = pushUrl();
+  if (!url) return { answered: [], deadTokens: [] };
+  const response = await postWithRetries(
+    url.replace(/\/send$/, "/getReceipts"),
+    JSON.stringify({ ids: tickets.map((ticket) => ticket.id) })
+  );
+  if (!response.ok) throw new Error(`Expo answered ${response.status}`);
+  const { data: receipts } = receiptsResponse.parse(await response.json());
+
+  const answered: string[] = [];
+  const deadTokens: string[] = [];
+  for (const { id, token } of tickets) {
+    const receipt = receipts[id];
+    if (!receipt) continue;
+    answered.push(id);
+    if (receipt.status === "ok") continue;
+    if (receipt.details?.error === DEAD) deadTokens.push(token);
+    else console.error("Not delivered:", receipt.details?.error);
+  }
+  return { answered, deadTokens };
 }
 
 /**

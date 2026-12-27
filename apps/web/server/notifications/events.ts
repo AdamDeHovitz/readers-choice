@@ -57,7 +57,9 @@ async function describeMeeting(
     .select(
       `meeting_date, nomination_deadline, voting_deadline, is_finalized,
        books:books!meetings_selected_book_id_fkey (title),
-       book_clubs!inner (id, name, is_demo, members (user_id))`
+       book_clubs!inner (
+         id, name, is_demo, notify_nominations, members (user_id)
+       )`
     )
     .eq("id", meetingId)
     .maybeSingle();
@@ -74,6 +76,11 @@ async function describeMeeting(
     votingDeadline: meeting.voting_deadline,
     isFinalized: meeting.is_finalized === true,
   });
+  // A meeting without a book takes nominations from the start: one message,
+  // under the club's switch for nominations.
+  const opensNominations =
+    kind === "meetingScheduled" && phase === "nominating";
+  if (opensNominations && !club.notify_nominations) return null;
   const body = (timeZone: string | null) => {
     const date =
       timeZone && formatDate(meeting.meeting_date, "meeting", timeZone);
@@ -81,11 +88,9 @@ async function describeMeeting(
       const title = book?.title ?? "a new book";
       return `We're reading ${title}${date ? ` for ${date}` : " next"}.`;
     }
-    // A meeting without a book takes nominations from the start: one message.
-    const news =
-      phase === "nominating"
-        ? "Nominations are open for a new meeting"
-        : "New meeting";
+    const news = opensNominations
+      ? "Nominations are open for a new meeting"
+      : "New meeting";
     const reading = book ? ` We're reading ${book.title}.` : "";
     return `${news}${date ? `: ${date}` : ""}.${reading}`;
   };
