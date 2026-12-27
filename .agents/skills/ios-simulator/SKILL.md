@@ -15,7 +15,7 @@ description: Build and drive the Readers' Choice iPhone app in the iOS Simulator
 | JavaScript, to check as it will ship           | `scripts/ios-sim.sh js`                                                |
 | `app.config.ts`, a native package, or the icon | `scripts/ios-sim.sh build`                                             |
 
-Expo Go hides problems. Google sign-in was missing from TestFlight build 5 because a check for Expo Go was also true in store builds (#125). Neither Expo Go nor the unit tests showed it; a Release build did at once.
+Expo Go hides problems that only a Release build shows, such as a missing Google button (#125).
 
 ## Set up once
 
@@ -58,4 +58,4 @@ Get the build's `.ipa` URL from `npx eas-cli build:list` (in `apps/mobile`), the
 - `EXConstants.bundle/app.config`: the config the app sees at runtime.
 - `Info.plist`: bundle ID, build number, URL schemes (`plutil -p`).
 
-Code merged to `main` doesn't reach phones by itself: it takes an update or a new build ("Get a change onto phones" in `apps/mobile/README.md`). So a phone may be running newer JavaScript than its build contains.
+A phone may be running newer JavaScript than its build contains, from an update ("Get a change onto phones" in `apps/mobile/README.md`).
