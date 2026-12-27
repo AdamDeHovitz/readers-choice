@@ -48,6 +48,12 @@ final class ScheduleMeeting: AppTestCase {
     tap("Clear nomination deadline")
     expect("Pick a date: nomination deadline")
     tap("Pick a date: voting deadline")
+    // Voting opens when nominations close, so it needs that deadline too.
+    expect("Add a nomination deadline.")
+    XCTAssertFalse(app.buttons["Create meeting"].isEnabled)
+    shot("blank-needs-nomination")
+    tap("Pick a date: nomination deadline")
+    XCTAssertFalse(element("Add a nomination deadline.").exists)
     shot("blank-filled")
     app.swipeUp()
     app.swipeUp()

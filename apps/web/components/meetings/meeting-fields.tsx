@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { Alert } from "@/components/ui/alert";
 import { DateTimeField } from "@/components/ui/date-time-field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeCombobox } from "@/components/themes/theme-combobox";
 import { END_OF_DAY } from "@readers-choice/core/datetime-input";
+import { NOMINATION_DEADLINE_REQUIRED } from "@readers-choice/core/meeting-schedule";
 
 /** Dates are date-time input values, in the reader's time zone. */
 export interface MeetingFormValues {
@@ -24,6 +26,8 @@ interface MeetingFieldsProps {
   defaultTime: string;
   /** The book is decided, so there's nothing to nominate or vote on. */
   bookDecided?: boolean;
+  /** There's a voting deadline, and voting opens when nominations close. */
+  needsNominationDeadline: boolean;
   disabled: boolean;
 }
 
@@ -35,6 +39,7 @@ export function MeetingFields({
   onValueChange,
   defaultTime,
   bookDecided = false,
+  needsNominationDeadline,
   disabled,
 }: MeetingFieldsProps) {
   const field = (name: keyof MeetingFormValues) => ({
@@ -85,7 +90,11 @@ export function MeetingFields({
         <>
           <Field
             id={field("nominationDeadline").id}
-            label="Nomination Deadline (Optional)"
+            label={
+              needsNominationDeadline
+                ? "Nomination Deadline"
+                : "Nomination Deadline (Optional)"
+            }
             hint="When should nominations close? After this, members can only vote."
           >
             <DateTimeField
@@ -94,6 +103,9 @@ export function MeetingFields({
               clearable
             />
           </Field>
+          {needsNominationDeadline && !values.nominationDeadline && (
+            <Alert variant="destructive">{NOMINATION_DEADLINE_REQUIRED}</Alert>
+          )}
           <Field
             id={field("votingDeadline").id}
             label="Voting Deadline (Optional)"

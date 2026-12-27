@@ -53,6 +53,10 @@ export function getMeetingPhase(
   return "awaiting_finalization";
 }
 
+/** Shown by a meeting's form when it has a voting deadline alone. */
+export const NOMINATION_DEADLINE_REQUIRED =
+  "Add a nomination deadline. Voting opens when nominations close.";
+
 /** What a meeting's status reads as, wherever it shows. */
 export const MEETING_PHASE_LABELS: Record<MeetingPhase, string> = {
   nominating: "Nominations open",

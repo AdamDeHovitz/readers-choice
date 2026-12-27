@@ -129,6 +129,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
               setValues((prev) => ({ ...prev, [field]: value }))
             }
             currentBook={currentBook}
+            isFinalized={meeting.isFinalized}
             changeBook={changeBook}
             onChangeBookToggle={setChangeBook}
             error={error}

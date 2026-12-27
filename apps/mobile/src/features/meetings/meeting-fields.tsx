@@ -2,7 +2,11 @@ import {
   END_OF_DAY,
   joinDateTimeInput,
   toDateInput,
+  toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
+import { nominationDeadlineFor } from "@readers-choice/core/meeting-defaults";
+import { NOMINATION_DEADLINE_REQUIRED } from "@readers-choice/core/meeting-schedule";
+import { Alert } from "@/components/alert";
 import { DateTimeField } from "@/components/date-time-field";
 import { TextField } from "@/components/text-field";
 import { ThemeField } from "@/features/themes/theme-field";
@@ -23,8 +27,17 @@ export function shiftDay(day: Date, days: number): string {
   );
 }
 
-/** Where a blank nomination deadline starts: the end of the day before the meeting. */
-function nominationStart(meetingDate: string): string {
+/**
+ * Where a blank nomination deadline starts: before voting closes, or else at
+ * the end of the day before the meeting.
+ */
+function nominationStart({
+  meetingDate,
+  votingDeadline,
+}: MeetingValues): string {
+  if (votingDeadline) {
+    return toDateTimeInput(nominationDeadlineFor(votingDeadline));
+  }
   const now = new Date();
   if (!meetingDate) return joinDateTimeInput(toDateInput(now), END_OF_DAY);
   const dayBefore = shiftDay(new Date(meetingDate), -1);
@@ -41,6 +54,7 @@ export function MeetingFields({
   onChange,
   firstDate,
   bookDecided = false,
+  needsNominationDeadline = false,
   disabled,
 }: {
   bookClubId: string;
@@ -50,6 +64,8 @@ export function MeetingFields({
   firstDate: string;
   /** The book is known, so there's nothing to nominate or vote on. */
   bookDecided?: boolean;
+  /** There's a voting deadline, and voting opens when nominations close. */
+  needsNominationDeadline?: boolean;
   disabled: boolean;
 }) {
   const setField = (field: keyof MeetingValues) => (value: string) =>
@@ -87,14 +103,17 @@ export function MeetingFields({
         <>
           <DateTimeField
             label="Nomination deadline"
-            hint="(optional)"
+            hint={needsNominationDeadline ? undefined : "(optional)"}
             description="After this, members can only vote."
             value={values.nominationDeadline}
             onChange={setField("nominationDeadline")}
-            start={nominationStart(values.meetingDate)}
+            start={nominationStart(values)}
             clearable
             disabled={disabled}
           />
+          {needsNominationDeadline && !values.nominationDeadline && (
+            <Alert message={NOMINATION_DEADLINE_REQUIRED} />
+          )}
           <DateTimeField
             label="Voting deadline"
             hint="(optional)"

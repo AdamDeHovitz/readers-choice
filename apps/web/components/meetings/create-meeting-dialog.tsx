@@ -87,6 +87,8 @@ export function CreateMeetingDialog({
     });
   }
 
+  const needsNominationDeadline = !bookDecided && !!values?.votingDeadline;
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
@@ -132,6 +134,7 @@ export function CreateMeetingDialog({
               }
               defaultTime={defaultTime}
               bookDecided={bookDecided}
+              needsNominationDeadline={needsNominationDeadline}
               disabled={isSubmitting}
             />
           )}
@@ -150,7 +153,10 @@ export function CreateMeetingDialog({
             <Button
               type="submit"
               disabled={
-                isSubmitting || !values?.meetingDate || (bookDecided && !book)
+                isSubmitting ||
+                !values?.meetingDate ||
+                (needsNominationDeadline && !values.nominationDeadline) ||
+                (bookDecided && !book)
               }
             >
               {isSubmitting ? "Creating..." : "Create Meeting"}

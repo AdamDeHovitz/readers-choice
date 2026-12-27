@@ -10,6 +10,7 @@ export const LOCAL_CRON_SECRET = "local-dev-cron-secret";
 
 export const clubs = {
   seed: "22222222-0000-4000-8000-000000000001",
+  other: "22222222-0000-4000-8000-000000000002",
 } as const;
 
 export const users = {
