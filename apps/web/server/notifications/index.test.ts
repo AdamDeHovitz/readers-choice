@@ -24,7 +24,9 @@ const approved = {
 
 beforeEach(() => {
   work.tasks = [];
-  vi.mocked(sendPushMessages).mockReset().mockResolvedValue({ deadTokens: [] });
+  vi.mocked(sendPushMessages)
+    .mockReset()
+    .mockResolvedValue({ deadTokens: [], tickets: [] });
   vi.spyOn(console, "error")
     .mockReset()
     .mockImplementation(() => {});
@@ -35,8 +37,12 @@ it("waits for the response, then tells each phone and forgets dead ones", async 
     club,
     { data: [{ token: "t1", time_zone: "UTC" }] },
     {},
+    {},
   ]);
-  vi.mocked(sendPushMessages).mockResolvedValue({ deadTokens: ["t1"] });
+  vi.mocked(sendPushMessages).mockResolvedValue({
+    deadTokens: ["t1"],
+    tickets: [{ id: "r2", token: "t2" }],
+  });
   notifyAfterResponse({ db, userId: "alice" }, [approved]);
   expect(calls).toHaveLength(0);
 
@@ -56,6 +62,10 @@ it("waits for the response, then tells each phone and forgets dead ones", async 
     'from("push_devices")',
     "delete()",
     'in("token", ["t1"])',
+  ]);
+  expect(calls[3]).toEqual([
+    'from("push_receipts")',
+    'insert([{"id":"r2","token":"t2"}])',
   ]);
 });
 

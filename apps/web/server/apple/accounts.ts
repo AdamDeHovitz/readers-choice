@@ -105,7 +105,7 @@ async function linkOrCreate(
   if (!existing.googleId) await dropUnverifiedAccess(db, existing.id);
   const { error } = await db
     .from("users")
-    .update({ apple_id: appleId })
+    .update({ apple_id: appleId, email_unverified: false })
     .eq("id", existing.id);
   if (error) throw error;
   return { id: existing.id, name: existing.name, email: existing.email };

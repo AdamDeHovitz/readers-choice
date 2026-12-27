@@ -5,6 +5,7 @@ import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
+import { VerifyEmailNotice } from "@/features/account/verify-email-notice";
 import { ClubCard } from "@/features/clubs/club-card";
 import { NotificationOffer } from "@/features/notifications/notification-offer";
 import { space } from "@/theme";
@@ -40,9 +41,13 @@ export default function MyClubs() {
         contentContainerStyle={styles.list}
         refreshControl={refreshControl}
         // Only while there's something to say: an empty header leaves a gap.
+        // Nobody with a club still has an email to confirm.
         ListHeaderComponent={
-          clubs.data && !clubs.isError ? undefined : (
-            <QueryStatus query={clubs} loading="Loading your clubs…" />
+          clubs.data?.clubs.length && !clubs.isError ? undefined : (
+            <>
+              <QueryStatus query={clubs} loading="Loading your clubs…" />
+              <VerifyEmailNotice />
+            </>
           )
         }
         // Last, so it never pushes a club down as it appears.

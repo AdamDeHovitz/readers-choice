@@ -136,6 +136,11 @@ AUTH_SECRET=your_random_secret_string  # Generate with: openssl rand -base64 32
 AUTH_GOOGLE_ID=your_google_oauth_client_id
 AUTH_GOOGLE_SECRET=your_google_oauth_client_secret
 
+# Email with Resend (optional; without it, nobody is asked to verify their
+# address, and password reset sends nothing)
+RESEND_API_KEY=
+RESEND_EMAIL_DOMAIN=
+
 # Mobile app Google sign-in: the app's OAuth client IDs, comma-separated
 # (optional; without it, Google sign-in from the app is refused)
 GOOGLE_MOBILE_CLIENT_IDS=
@@ -152,6 +157,10 @@ APPLE_PRIVATE_KEY=
 # Where to send push notifications, in place of Expo's push service (optional;
 # without it, only production sends any). npm run dev:local sets it.
 EXPO_PUSH_URL=
+
+# Lets production's database call /api/reminders every 5 minutes; the same value
+# is in its Vault (supabase/reminders-cron.sql). npm run dev:local sets it.
+REMINDERS_SECRET=
 
 # Google Books API key, for book descriptions Open Library lacks (optional;
 # without it, requests share Google's anonymous quota, which is usually used up).

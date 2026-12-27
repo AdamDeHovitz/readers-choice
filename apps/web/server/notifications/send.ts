@@ -4,6 +4,7 @@ import type { Db } from "../db";
 import { findDevices, forgetDevices } from "./devices";
 import type { Notification } from "./events";
 import { sendPushMessages } from "./expo-push";
+import { saveTickets } from "./receipts";
 
 /**
  * Send a notification to every phone of the people it concerns, except those
@@ -20,7 +21,7 @@ export async function sendNotification(
     actorId,
   });
   if (devices.length === 0) return;
-  const { deadTokens } = await sendPushMessages(
+  const { deadTokens, tickets } = await sendPushMessages(
     devices.map(({ token, timeZone }) => ({
       to: token,
       title,
@@ -28,5 +29,5 @@ export async function sendNotification(
       data,
     }))
   );
-  if (deadTokens.length > 0) await forgetDevices(db, deadTokens);
+  await Promise.all([forgetDevices(db, deadTokens), saveTickets(db, tickets)]);
 }

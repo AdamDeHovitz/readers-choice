@@ -26,8 +26,16 @@ export default function SupportPage() {
           separate account.
         </p>
         <p>
-          If you forgot your password, sign in with Google or Apple using the
-          same email address, or write to us.
+          If you forgot your password,{" "}
+          <Link className="text-primary underline" href="/forgot-password">
+            choose a new one
+          </Link>
+          . If you signed up with Google or Apple, that adds a password to your
+          account.
+        </p>
+        <p>
+          If you signed up with a password, open the link we emailed you before
+          you join or start a club. Sign in on the website to get a new link.
         </p>
       </section>
 

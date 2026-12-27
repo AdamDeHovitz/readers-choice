@@ -73,6 +73,9 @@ export type Database = {
           is_demo: boolean;
           join_policy: Database["public"]["Enums"]["club_join_policy"];
           name: string;
+          notify_meetings: boolean;
+          notify_nominations: boolean;
+          notify_voting: boolean;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -84,6 +87,9 @@ export type Database = {
           is_demo?: boolean;
           join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name: string;
+          notify_meetings?: boolean;
+          notify_nominations?: boolean;
+          notify_voting?: boolean;
           updated_at?: string | null;
         };
         Update: {
@@ -94,6 +100,9 @@ export type Database = {
           is_demo?: boolean;
           join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name?: string;
+          notify_meetings?: boolean;
+          notify_nominations?: boolean;
+          notify_voting?: boolean;
           updated_at?: string | null;
         };
         Relationships: [
@@ -241,6 +250,39 @@ export type Database = {
           },
           {
             foreignKeyName: "calendar_feed_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      email_tokens: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          purpose: string;
+          token_hash: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          purpose: string;
+          token_hash: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          purpose?: string;
+          token_hash?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_tokens_user_id_fkey";
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
@@ -893,6 +935,25 @@ export type Database = {
           },
         ];
       };
+      push_receipts: {
+        Row: {
+          id: string;
+          sent_at: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          sent_at?: string;
+          token: string;
+        };
+        Update: {
+          id?: string;
+          sent_at?: string;
+          token?: string;
+        };
+        Relationships: [];
+      };
       rate_limits: {
         Row: {
           count: number;
@@ -984,6 +1045,46 @@ export type Database = {
           {
             foreignKeyName: "reports_resolved_by_fkey";
             columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sent_reminders: {
+        Row: {
+          kind: string;
+          meeting_id: string;
+          sent_at: string;
+          target: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          meeting_id: string;
+          sent_at?: string;
+          target: string;
+          user_id: string;
+        };
+        Update: {
+          kind?: string;
+          meeting_id?: string;
+          sent_at?: string;
+          target?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sent_reminders_meeting_id_fkey";
+            columns: ["meeting_id"];
+            isOneToOne: false;
+            referencedRelation: "meetings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sent_reminders_user_id_fkey";
+            columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["id"];
@@ -1156,6 +1257,7 @@ export type Database = {
           avatar_url: string | null;
           created_at: string | null;
           email: string;
+          email_unverified: boolean;
           google_id: string | null;
           id: string;
           is_demo: boolean;
@@ -1163,6 +1265,7 @@ export type Database = {
           name: string;
           password_hash: string | null;
           profile_removed_at: string | null;
+          sessions_valid_after: string | null;
           suspended_at: string | null;
           updated_at: string | null;
         };
@@ -1172,6 +1275,7 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string | null;
           email: string;
+          email_unverified?: boolean;
           google_id?: string | null;
           id?: string;
           is_demo?: boolean;
@@ -1179,6 +1283,7 @@ export type Database = {
           name: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          sessions_valid_after?: string | null;
           suspended_at?: string | null;
           updated_at?: string | null;
         };
@@ -1187,6 +1292,7 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string | null;
           email?: string;
+          email_unverified?: boolean;
           google_id?: string | null;
           id?: string;
           is_demo?: boolean;
@@ -1194,6 +1300,7 @@ export type Database = {
           name?: string;
           password_hash?: string | null;
           profile_removed_at?: string | null;
+          sessions_valid_after?: string | null;
           suspended_at?: string | null;
           updated_at?: string | null;
         };
@@ -1365,6 +1472,13 @@ export type Database = {
         Args: { p_book_club_id: string; p_message?: string; p_user_id: string };
         Returns: string;
       };
+      latest_time_zones: {
+        Args: { p_user_ids: string[] };
+        Returns: {
+          time_zone: string;
+          user_id: string;
+        }[];
+      };
       push_recipients: {
         Args: {
           p_active_since: string;
@@ -1391,6 +1505,10 @@ export type Database = {
         Returns: boolean;
       };
       replace_demo_club: { Args: { p_data: Json }; Returns: undefined };
+      reset_password: {
+        Args: { p_password_hash: string; p_token_hash: string };
+        Returns: boolean;
+      };
       save_meeting_ranked_votes: {
         Args: { p_meeting_id: string; p_rankings: Json; p_user_id: string };
         Returns: undefined;
@@ -1442,6 +1560,7 @@ export type Database = {
         Args: { p_book_option_id: string; p_user_id: string };
         Returns: boolean;
       };
+      verify_email: { Args: { p_token_hash: string }; Returns: boolean };
       withdraw_from_clubs: { Args: { p_user_id: string }; Returns: undefined };
     };
     Enums: {

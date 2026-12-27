@@ -1,8 +1,10 @@
 import "server-only";
 import * as contract from "@readers-choice/contract/account";
 import { keys } from "@readers-choice/contract/keys";
+import { UserError } from "@readers-choice/core/user-error";
 import { appleTokens, revokeAppleTokens } from "../apple/accounts";
 import { getMyBookClubs } from "../clubs";
+import { getEmailStatus, resendVerificationEmail } from "../email/verification";
 import { implement } from "../operation";
 import * as users from "../users";
 
@@ -24,5 +26,25 @@ export const deleteAccount = implement(
       keys.clubDirectory(),
       ...clubs.map((club) => keys.club(club.id))
     );
+  }
+);
+
+export const emailStatus = implement(
+  contract.emailStatus,
+  "Failed to check your email address",
+  async (ctx) => {
+    const status = await getEmailStatus(ctx.db, ctx.userId);
+    if (!status) throw new UserError("That account is gone");
+    return status;
+  }
+);
+
+export const resendVerification = implement(
+  contract.resendVerification,
+  "Couldn't send the email. Please try again.",
+  async (ctx) => {
+    await resendVerificationEmail(ctx.db, ctx.userId);
+    // They may have verified it since the page loaded.
+    ctx.invalidate(keys.emailStatus());
   }
 );

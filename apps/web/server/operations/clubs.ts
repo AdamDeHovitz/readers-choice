@@ -47,7 +47,12 @@ export const getClubMembers = implement(
       club,
       members: club.members,
       admin: isAdmin
-        ? { joinPolicy: club.joinPolicy, requests, inviteActive }
+        ? {
+            joinPolicy: club.joinPolicy,
+            requests,
+            inviteActive,
+            notifications: club.notifications,
+          }
         : null,
     };
   }
@@ -142,6 +147,21 @@ export const setJoinPolicy = implement(
       ctx.notify({ kind: "joinApproved", bookClubId, userIds: waiting });
     }
     ctx.invalidate(keys.club(bookClubId), keys.clubDirectory());
+  }
+);
+
+export const setClubNotifications = implement(
+  contract.setClubNotifications,
+  "Failed to update the club's notifications",
+  async (ctx, { bookClubId, group, enabled }) => {
+    await requireAdmin(
+      ctx.db,
+      bookClubId,
+      ctx.userId,
+      "Only admins can change the club's notifications"
+    );
+    await clubs.setClubNotifications(ctx.db, bookClubId, group, enabled);
+    ctx.invalidate(keys.clubMembers(bookClubId));
   }
 );
 

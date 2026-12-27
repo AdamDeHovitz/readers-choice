@@ -2,6 +2,8 @@ import "server-only";
 import { normalizeEmail } from "@readers-choice/core/credentials";
 import { refuseObjectionable } from "./content-filter";
 import type { Db } from "./db";
+import { canSendEmail, sendAfterResponse } from "./email/send";
+import { sendVerificationEmail } from "./email/verification";
 import { isUniqueViolation } from "./errors";
 import { hashPassword } from "./password";
 import { consumeRateLimit, type RateLimitRule } from "./rate-limit";
@@ -10,6 +12,7 @@ import { findAccountByEmail } from "./users";
 /**
  * New accounts with a password, shared by the website (/api/auth/register)
  * and the mobile app (/api/v1/auth/register), so both have the same limits.
+ * Each gets an email with a link to verify the address (./email/verification).
  */
 
 /** Each endpoint applies this before it reads the request. */
@@ -54,6 +57,8 @@ export async function registerAccount(
     return { kind: "rejected" };
   }
 
+  // Without a way to email them, they could never verify it.
+  const mustVerify = canSendEmail();
   const { data, error } = await db
     .from("users")
     .insert({
@@ -61,11 +66,13 @@ export async function registerAccount(
       name: fields.name,
       password_hash: await hashPassword(fields.password),
       google_id: null,
+      email_unverified: mustVerify,
     })
     .select("id, name, email")
     .single();
   // Unique violation: a concurrent request registered the same email.
   if (error && isUniqueViolation(error)) return { kind: "rejected" };
   if (error) throw error;
+  if (mustVerify) sendAfterResponse(() => sendVerificationEmail(db, data));
   return { kind: "ok", account: data };
 }

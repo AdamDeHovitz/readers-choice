@@ -54,6 +54,15 @@ export default function RootLayout() {
                   headerBackTitle: "Sign in",
                 }}
               />
+              <Stack.Screen
+                name="(auth)/forgot-password"
+                options={{
+                  ...stackOptions,
+                  headerShown: true,
+                  title: "Forgot password",
+                  headerBackTitle: "Sign in",
+                }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={signedIn}>
               <Stack.Screen name="(app)" />

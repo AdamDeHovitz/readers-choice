@@ -35,7 +35,7 @@ export default function PrivacyPage() {
             picture. If you sign in with Apple, also your Apple user ID and a
             token that lets us end the link when you delete your account. If you
             sign in with a password, a one-way hash of it (never the password
-            itself).
+            itself), and whether you&apos;ve confirmed your email address.
           </li>
           <li>
             <strong>Your club activity:</strong> the clubs you belong to and
@@ -53,7 +53,7 @@ export default function PrivacyPage() {
             <strong>Notifications:</strong> if you allow them in the mobile app,
             an address for sending them to your phone, your phone&apos;s time
             zone and when you last opened the app, until you sign out. Also
-            which kinds you turned off.
+            which kinds you turned off, and which reminders we sent you.
           </li>
           <li>
             <strong>Sign-in sessions:</strong> on the web, a session cookie. In
@@ -152,6 +152,12 @@ export default function PrivacyPage() {
             receive the name you give and your email address, or a private relay
             address if you hide it. When you delete your account, we tell Apple
             to end the link.
+          </li>
+          <li>
+            <strong>Resend</strong> sends our emails: a link to confirm your
+            address when you sign up with a password, and a link to choose a new
+            password if you ask for one. It receives your email address and the
+            message.
           </li>
           <li>
             <strong>Expo</strong> and <strong>Apple</strong> deliver

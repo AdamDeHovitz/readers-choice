@@ -36,6 +36,7 @@ export function sampleTables(size: number, phase: SamplePhase): SampleTables {
     email: `reader${n}@example.test`,
     avatar_url: null,
     is_super_admin: n === 1,
+    email_unverified: false,
   });
   const club = {
     id: CLUB,
@@ -43,6 +44,9 @@ export function sampleTables(size: number, phase: SamplePhase): SampleTables {
     description: null,
     created_at: PAST,
     join_policy: "request",
+    notify_nominations: true,
+    notify_voting: true,
+    notify_meetings: true,
   };
   const book = (n: number) => ({
     id: sampleId(3, n),

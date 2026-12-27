@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useAction } from "@/hooks/use-action";
 import {
   AuthField,
@@ -51,6 +52,14 @@ export function CredentialsForm({
         autoComplete="current-password"
         placeholder="Enter your password"
       />
+      <p className="text-right text-sm">
+        <Link
+          href="/forgot-password"
+          className="text-primary font-bold hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </p>
       <AuthFormFooter
         error={error}
         loading={pending}

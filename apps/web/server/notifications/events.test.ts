@@ -6,7 +6,13 @@ const members = [
   { user_id: "alice", is_admin: true },
   { user_id: "bob", is_admin: false },
 ];
-const club = { id: "c1", name: "Seed Club", is_demo: false, members };
+const club = {
+  id: "c1",
+  name: "Seed Club",
+  is_demo: false,
+  notify_nominations: true,
+  members,
+};
 const meeting = {
   // 7 PM on the 5th in New York, already the 6th in UTC.
   meeting_date: "2027-01-06T00:00:00Z",
@@ -70,6 +76,16 @@ describe("meetings", () => {
       nomination_deadline: "2026-12-20T00:00:00Z",
     });
     expect(news!.body(null)).toBe("New meeting.");
+  });
+
+  it("keeps quiet about nominations if the club does, but not about a book", async () => {
+    const quiet = {
+      ...meeting,
+      book_clubs: { ...club, notify_nominations: false },
+    };
+    const open = { ...quiet, is_finalized: false, books: null };
+    expect(await describeMeeting("meetingScheduled", open)).toBeNull();
+    expect(await describeMeeting("meetingScheduled", quiet)).not.toBeNull();
   });
 
   it("names the book", async () => {

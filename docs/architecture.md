@@ -70,7 +70,7 @@ export const deleteTheme = serverAction(themes.deleteTheme);
 
 ## Mobile sign-in
 
-The web signs in with NextAuth (session cookie). The mobile app signs in at `POST /api/v1/auth/{password,register,google,apple,refresh,sign-out}` (`apps/web/app/_operations/auth-http.ts`; request schemas and the `Session` shape in `packages/contract/auth.ts`) and calls operations with `Authorization: Bearer <accessToken>`.
+The web signs in with NextAuth (session cookie). The mobile app signs in at `POST /api/v1/auth/{password,register,forgot-password,google,apple,refresh,sign-out}` (`apps/web/app/_operations/auth-http.ts`; request schemas and the `Session` shape in `packages/contract/auth.ts`) and calls operations with `Authorization: Bearer <accessToken>`.
 
 - The app's side is `apps/mobile/src/auth/session.ts`: the refresh token in the keychain, the access token in memory, one refresh at a time (the server revokes a session when a replaced refresh token is replayed), one retry after `unauthenticated`.
 - `/api/v1` answers CORS preflights with `Access-Control-Allow-Origin: *` and never allows credentials (`apps/web/app/_operations/cors.ts`). Bearer requests may come from any origin, since they never use the cookie. Cookie requests must still be same-origin JSON, which is what stops request forgery.
@@ -79,7 +79,10 @@ The web signs in with NextAuth (session cookie). The mobile app signs in at `POS
 - Google: the app sends the ID token from native Google Sign-In. `verifyGoogleIdToken` checks it against Google's keys and the client IDs in `GOOGLE_MOBILE_CLIENT_IDS`, and the account is linked exactly as on the web (`upsertGoogleAccount`).
 - Apple (`apps/web/server/apple/`): the app sends the one-time code from native Sign in with Apple, and the server trades it with Apple for the person's identity. The website uses NextAuth's Apple provider. Both end in `signInWithApple`, which matches accounts by Apple's id and uses the email only to link the first time. Apple requires us to end the link when an account is deleted, so `apple_tokens` keeps one refresh token per client (app, website) and `account.delete` revokes them. It's off until `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` are set.
 - Password sign-in, web and mobile alike, goes through `checkPasswordSignIn` (`apps/web/server/password-sign-in.ts`): rate-limited per IP and per email (one email bucket for both clients), one message for every failure, and a bcrypt comparison even for unknown accounts so timing doesn't reveal them.
-- Linking Google or Apple to an account created with a password drops the password and revokes the account's mobile sessions and connected apps, since the password may have been set by someone who pre-registered the address. Website sessions it started survive (#102). An email linked to a different Google (or Apple) account is refused.
+- Email (`apps/web/server/email/`, sent with Resend): signing up with a password marks the account `email_unverified` and emails a link. Until it's opened they can sign in and look around, but a trigger on `members` and `join_requests` refuses them a club. Google and Apple sign-ins, and accounts from before this, have nothing to verify. Forgot password emails a link that works once, for an hour, and using it ends mobile sessions, website sessions and connected apps. Only token hashes are stored, in `email_tokens`. Links open a page with a button, because mail scanners open links.
+- Only production has `RESEND_API_KEY` and `RESEND_EMAIL_DOMAIN`. Without them (previews) nobody is asked to verify. `npm run dev:local` appends emails to `test-results/outbox.jsonl` instead.
+- A website session is a signed cookie. `recheckSession` (`apps/web/server/web-sessions.ts`) looks its account up at most every 5 minutes, and ends it if it began before `users.sessions_valid_after` or the account is gone.
+- Linking Google or Apple to an account created with a password drops the password and revokes the account's mobile sessions and connected apps, since the password may have been set by someone who pre-registered the address. Website sessions it started end too. An email linked to a different Google (or Apple) account is refused.
 
 ## MCP server and OAuth
 
@@ -113,18 +116,34 @@ The App Store requires a filter, a way to report things, blocking and a contact 
 
 ## Notifications
 
-The iPhone app gets a push notification when a meeting is scheduled or its book is picked (everyone in the club), when someone asks to join (its admins), and when someone is let in (that person). They go through Expo's push service, which passes them to Apple. The website has none, and neither does Android yet.
+The iPhone app gets a push notification when a meeting is scheduled or its book is picked (everyone in the club), when someone asks to join (its admins), when someone is let in (that person), and when a deadline or a meeting is near (see Reminders). They go through Expo's push service, which passes them to Apple. The website has none, and neither does Android yet.
 
 - **Say what happened:** an operation calls `ctx.notify({ kind: "bookPicked", meetingId })`. If it succeeds, `notifyAfterResponse` (`apps/web/server/notifications/`) does the rest after the response, so a slow or failed send never affects the person who acted. Failures are only logged.
 - **Who and what:** `describeEvent` (`events.ts`) returns the people concerned and the text. Past meetings, the demo club and a repeated request to join say nothing. Text shows on lock screens and passes through Expo and Apple, so keep notes and email addresses out of it.
 - **Which phones:** the `push_recipients` database function leaves out the person who acted, anyone who blocked them, anyone who turned that category off, and suspended accounts.
 - **Phones:** each time it opens, the app registers its Expo token and time zone (`push_devices`) under its `mobile_sessions` row. No permission is needed for the time zone. One we don't know is saved as null, and dates are then left out of the text. `last_active_at` says which phone someone uses now. A trigger deletes the row when the session is revoked, so every way of signing someone out also stops their notifications. A token Expo calls `DeviceNotRegistered` is deleted too.
-- **Something without an actor,** like a reminder: build a `Notification` and pass it to `sendNotification` (`send.ts`).
+- **Undelivered:** Apple's answer reaches Expo some minutes later. `push_receipts` keeps each message's id until the reminder job asks what became of it, and forgets phones that no longer have the app.
 - **A new kind:** add it to `NOTIFICATION_KINDS` (`packages/core/notifications.ts`) under the category that mutes it. A new category goes in `NOTIFICATION_CATEGORIES`, which Settings lists, and in the `notifications.preferences` output. No migration.
 - **Book picked:** goes out when an admin confirms the book, not when voting closes. They can turn **Notify the club** off as they do (`notifyClub`; apps from before the switch leave it out, which means yes). Changing a book that was already picked tells nobody.
 - **Taps:** a message carries only ids (`pushData`, `packages/contract/push-data.ts`). The app picks the screen (`pushTarget`), and opens the club for a kind it doesn't know.
 - **Permission:** iOS asks once, ever. The app offers first, under My clubs and after a request to join, and asks only when someone says yes. Settings has the switches.
-- **Locally:** only production sends to Expo. `npm run push:fake` stands in for it: it prints each message and shows it in the Simulator.
+- **Locally:** only production sends to Expo. `npm run push:fake` stands in for it (a token with "gone" or "deleted" in it acts like a phone without the app): it prints each message and shows it in the Simulator.
+
+### Reminders
+
+| Reminder                            | To               | When                                    |
+| ----------------------------------- | ---------------- | --------------------------------------- |
+| Nominations close                   | everyone         | a day and an hour before                |
+| Voting is open                      | everyone         | when nominations close                  |
+| Voting closes                       | who hasn't voted | a day and an hour before                |
+| Voting is closed, and what won      | admins           | when voting closes                      |
+| Book club is in a week, or tomorrow | everyone         | 6pm their time, 7 days and 1 day before |
+
+- **The rules** are `dueReminders` (`packages/core/reminders.ts`): what's due, and how late each may still go out after an outage. No deadline means no reminder about it. One that was due before its stage opened is skipped, so a day-long vote doesn't open and "close in a day" at once.
+- **The job:** every 5 minutes Supabase Cron calls `POST /api/reminders`, which needs `REMINDERS_SECRET`. Vercel's free crons run once a day. It's set up by hand in production (`supabase/reminders-cron.sql`), so no other database calls the live site. Locally: `npm run reminders:send`.
+- **Once each:** `sendDueReminders` claims a row per person in `sent_reminders` before sending, so overlapping runs can't both send. The key includes the date it's about: move a deadline and people hear about the new one. Move it back and they don't hear again: that date was already claimed. If Expo is down past its retries, that reminder is lost rather than repeated.
+- **6pm where?** By the time zone of the phone someone used last. If it isn't known, exactly 7 days and 1 day before the meeting starts.
+- **Switches:** a club's admins can turn off nominations, voting or meeting reminders for everyone, under Members (`book_clubs.notify_*`). Nominations includes "Nominations are open" for a new meeting. The admins' own notice always goes out, unless they mute it. Each person's switches in Settings always win.
 
 ## Theme deck
 
