@@ -100,6 +100,8 @@ jobs:
         run: scripts/ci-background.sh wait supabase
       - name: Database types match migrations
         run: npm run db:types:check
+      - name: Test the database functions
+        run: npm run test:db
       - name: Wait for the build
         run: scripts/ci-background.sh wait build
       - run: npx playwright test --reporter=list,html,json

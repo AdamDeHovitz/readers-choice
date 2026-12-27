@@ -94,7 +94,10 @@ describe("preferences", () => {
       data: {
         enabled: {
           newMeetings: true,
+          nominations: true,
+          voting: true,
           bookPicked: false,
+          meetingReminders: true,
           joinApproved: true,
           clubAdmin: true,
         },

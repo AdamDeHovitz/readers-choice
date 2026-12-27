@@ -5,6 +5,7 @@ import { loadPageData } from "@/app/_operations/page-data";
 import { getClubMembers } from "@/server/operations/clubs";
 import { getViewer } from "@/server/viewer";
 import { MemberList } from "@/components/book-clubs/member-list";
+import { ClubNotificationsSetting } from "@/components/book-clubs/club-notifications-setting";
 import { InviteLinkDialog } from "@/components/book-clubs/invite-link-dialog";
 import { JoinPolicySetting } from "@/components/book-clubs/join-policy-setting";
 import { JoinRequestList } from "@/components/book-clubs/join-request-list";
@@ -67,6 +68,17 @@ export default async function MembersPage({
             bookClubId={bookClubId}
             joinPolicy={admin.joinPolicy}
             pendingRequestCount={requests.length}
+          />
+        </Section>
+      )}
+      {admin && (
+        <Section
+          title="Club notifications"
+          description="Sent to members who use the iPhone app. Each person can also turn theirs off in the app's Settings."
+        >
+          <ClubNotificationsSetting
+            bookClubId={bookClubId}
+            enabled={admin.notifications}
           />
         </Section>
       )}

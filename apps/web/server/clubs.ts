@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { ClubMember, MyClub } from "@readers-choice/contract/clubs";
 import { isListed, type JoinPolicy } from "@readers-choice/core/join-policy";
+import type { ClubNotificationGroup } from "@readers-choice/core/notifications";
 import { UserError } from "@readers-choice/core/user-error";
 import { getBlockedIds } from "./blocks";
 import { createAdminClient, type Db } from "./db";
@@ -38,6 +39,7 @@ export interface BookClubDetails {
   name: string;
   description: string | null;
   joinPolicy: JoinPolicy;
+  notifications: Record<ClubNotificationGroup, boolean>;
   memberCount: number;
   /** Who's in the club, for fellow members only; empty for anyone else. */
   members: ClubMember[];
@@ -59,7 +61,9 @@ export const getBookClubDetails = cache(async function getBookClubDetails(
   const [clubResult, membersResult, blocked] = await Promise.all([
     db
       .from("book_clubs")
-      .select("id, name, description, join_policy")
+      .select(
+        "id, name, description, join_policy, notify_nominations, notify_voting, notify_meetings"
+      )
       .eq("id", bookClubId)
       .maybeSingle(),
     db
@@ -87,6 +91,11 @@ export const getBookClubDetails = cache(async function getBookClubDetails(
     name: club.name,
     description: club.description,
     joinPolicy: club.join_policy,
+    notifications: {
+      nominations: club.notify_nominations,
+      voting: club.notify_voting,
+      meetings: club.notify_meetings,
+    },
     memberCount: members.length,
     members: self
       ? members.map(({ users: user, is_admin, joined_at }) => ({
@@ -103,6 +112,26 @@ export const getBookClubDetails = cache(async function getBookClubDetails(
     currentUserIsMember: !!self,
   };
 });
+
+const NOTIFICATION_COLUMNS = {
+  nominations: "notify_nominations",
+  voting: "notify_voting",
+  meetings: "notify_meetings",
+} as const satisfies Record<ClubNotificationGroup, string>;
+
+/** Turn one group of a club's notifications on or off for its members. */
+export async function setClubNotifications(
+  db: Db,
+  bookClubId: string,
+  group: ClubNotificationGroup,
+  enabled: boolean
+): Promise<void> {
+  const { error } = await db
+    .from("book_clubs")
+    .update({ [NOTIFICATION_COLUMNS[group]]: enabled })
+    .eq("id", bookClubId);
+  if (error) throw error;
+}
 
 export interface BrowsableBookClub {
   id: string;
