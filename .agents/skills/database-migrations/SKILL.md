@@ -19,7 +19,7 @@ Production is the only deployed database. Deploys never run migrations, and a mi
 
    Update `supabase/seed.sql` if the new schema needs seed data. Then run `npm run typecheck`, since new types often surface code that needs updating.
 
-3. **Database functions:** raise stable error codes (e.g. `RAISE EXCEPTION 'voting_closed'`) and map them in `DB_ERROR_MESSAGES` (`apps/web/server/errors.ts`). Callers use `throwIfDbError`. Re-check preconditions inside the function so the write stays atomic.
+3. **Database functions:** raise stable error codes (e.g. `RAISE EXCEPTION 'voting_closed'`) and map them in `DB_ERROR_MESSAGES` (`apps/web/server/errors.ts`). Callers use `throwIfDbError`. Re-check preconditions inside the function so the write stays atomic. Test ones with rules of their own in `supabase/tests/` (pgTAP), and run them with `npm run test:db`.
 4. **Open the PR** and wait for CI, including Migration compat. To try the change on a Vercel preview, see `docs/ci-and-previews.md`.
 5. **Apply to production** (only when the user asks): use the Supabase MCP `apply_migration` tool. Then `list_migrations` to read the version it recorded, and rename the local file to `supabase/migrations/<version>_<name>.sql` so the history matches.
 

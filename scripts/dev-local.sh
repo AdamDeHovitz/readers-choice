@@ -33,6 +33,8 @@ export AUTH_URL="http://localhost:$PORT"
 export CRON_SECRET="local-dev-cron-secret"
 # Emails are appended to this file, one JSON object a line, and never sent.
 export EMAIL_OUTBOX="$PWD/test-results/outbox.jsonl"
+# Lets `npm run reminders:send` stand in for the production cron job.
+export REMINDERS_SECRET="local-dev-reminders-secret"
 # Notifications go to `npm run push:fake`, or nowhere if it isn't running.
 export EXPO_PUSH_URL="http://127.0.0.1:$PUSH_PORT/push/send"
 

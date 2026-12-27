@@ -73,6 +73,9 @@ export type Database = {
           is_demo: boolean;
           join_policy: Database["public"]["Enums"]["club_join_policy"];
           name: string;
+          notify_meetings: boolean;
+          notify_nominations: boolean;
+          notify_voting: boolean;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -84,6 +87,9 @@ export type Database = {
           is_demo?: boolean;
           join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name: string;
+          notify_meetings?: boolean;
+          notify_nominations?: boolean;
+          notify_voting?: boolean;
           updated_at?: string | null;
         };
         Update: {
@@ -94,6 +100,9 @@ export type Database = {
           is_demo?: boolean;
           join_policy?: Database["public"]["Enums"]["club_join_policy"];
           name?: string;
+          notify_meetings?: boolean;
+          notify_nominations?: boolean;
+          notify_voting?: boolean;
           updated_at?: string | null;
         };
         Relationships: [
@@ -926,6 +935,25 @@ export type Database = {
           },
         ];
       };
+      push_receipts: {
+        Row: {
+          id: string;
+          sent_at: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id: string;
+          sent_at?: string;
+          token: string;
+        };
+        Update: {
+          id?: string;
+          sent_at?: string;
+          token?: string;
+        };
+        Relationships: [];
+      };
       rate_limits: {
         Row: {
           count: number;
@@ -1017,6 +1045,46 @@ export type Database = {
           {
             foreignKeyName: "reports_resolved_by_fkey";
             columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sent_reminders: {
+        Row: {
+          kind: string;
+          meeting_id: string;
+          sent_at: string;
+          target: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          meeting_id: string;
+          sent_at?: string;
+          target: string;
+          user_id: string;
+        };
+        Update: {
+          kind?: string;
+          meeting_id?: string;
+          sent_at?: string;
+          target?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sent_reminders_meeting_id_fkey";
+            columns: ["meeting_id"];
+            isOneToOne: false;
+            referencedRelation: "meetings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sent_reminders_user_id_fkey";
+            columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["id"];
@@ -1403,6 +1471,13 @@ export type Database = {
       join_or_request_club: {
         Args: { p_book_club_id: string; p_message?: string; p_user_id: string };
         Returns: string;
+      };
+      latest_time_zones: {
+        Args: { p_user_ids: string[] };
+        Returns: {
+          time_zone: string;
+          user_id: string;
+        }[];
       };
       push_recipients: {
         Args: {

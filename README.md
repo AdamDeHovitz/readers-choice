@@ -158,6 +158,10 @@ APPLE_PRIVATE_KEY=
 # without it, only production sends any). npm run dev:local sets it.
 EXPO_PUSH_URL=
 
+# Lets production's database call /api/reminders every 5 minutes; the same value
+# is in its Vault (supabase/reminders-cron.sql). npm run dev:local sets it.
+REMINDERS_SECRET=
+
 # Google Books API key, for book descriptions Open Library lacks (optional;
 # without it, requests share Google's anonymous quota, which is usually used up).
 # Google Cloud console: enable the Books API, create an API key, and restrict

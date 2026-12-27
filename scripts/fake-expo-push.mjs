@@ -27,6 +27,17 @@ const answers = {
   "/push/getExpoPushToken": ({ deviceId }) => ({
     data: { expoPushToken: `ExponentPushToken[local-${deviceId}]` },
   }),
+  // Apple's answers, for tokens that seemed fine when sending.
+  "/push/getReceipts": ({ ids }) => ({
+    data: Object.fromEntries(
+      ids.map((id) => [
+        id,
+        id.startsWith("late-")
+          ? { status: "error", details: { error: "DeviceNotRegistered" } }
+          : { status: "ok" },
+      ])
+    ),
+  }),
   "/push/send": (messages) => ({
     data: messages.map((message) => {
       console.log(JSON.stringify(message));
@@ -35,7 +46,8 @@ const answers = {
         return { status: "error", details: { error: "DeviceNotRegistered" } };
       }
       if (message.to.includes("local-")) deliver(message);
-      return { status: "ok", id: crypto.randomUUID() };
+      const late = message.to.includes("deleted") ? "late-" : "";
+      return { status: "ok", id: late + crypto.randomUUID() };
     }),
   }),
 };

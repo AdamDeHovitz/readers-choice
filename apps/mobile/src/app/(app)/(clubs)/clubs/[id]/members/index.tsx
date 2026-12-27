@@ -7,6 +7,7 @@ import { Alert } from "@/components/alert";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { ActionRow, RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
+import { ClubNotificationsSetting } from "@/features/members/club-notifications-setting";
 import { JoinPolicySetting } from "@/features/members/join-policy-setting";
 import { JoinRequestRow } from "@/features/members/join-request-row";
 import { MemberRows } from "@/features/members/member-rows";
@@ -100,6 +101,17 @@ export default function ClubMembers() {
                   bookClubId={id}
                   joinPolicy={admin.joinPolicy}
                   pendingRequests={admin.requests.length}
+                />
+              </Section>
+            )}
+            {admin && (
+              <Section
+                title="Club notifications"
+                description="Sent to members who use the iPhone app. Each person can also turn theirs off in Settings."
+              >
+                <ClubNotificationsSetting
+                  bookClubId={id}
+                  enabled={admin.notifications}
                 />
               </Section>
             )}
