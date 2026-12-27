@@ -4,12 +4,16 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { BookSearch } from "@/components/books/book-search";
 import type { FoundBook } from "@readers-choice/contract/schemas";
 import { MeetingSummary } from "./meeting-summary";
+import { NotifyClubSwitch } from "./notify-club-switch";
 
 interface EditMeetingBookStepProps {
   meetingDate: string;
   themeName: string;
   selectedBook: FoundBook | null;
   onSelectBook: (book: FoundBook | null) => void;
+  /** Whether to tell members; null when there's nothing to tell. */
+  notifyClub: boolean | null;
+  onNotifyClubChange: (notifyClub: boolean) => void;
   error: string | null;
   isSubmitting: boolean;
   onBack: () => void;
@@ -22,6 +26,8 @@ export function EditMeetingBookStep({
   themeName,
   selectedBook,
   onSelectBook,
+  notifyClub,
+  onNotifyClubChange,
   error,
   isSubmitting,
   onBack,
@@ -32,6 +38,14 @@ export function EditMeetingBookStep({
       <MeetingSummary meetingDate={meetingDate} themeName={themeName} />
 
       <BookSearch selectedBook={selectedBook} onSelectBook={onSelectBook} />
+
+      {notifyClub !== null && (
+        <NotifyClubSwitch
+          checked={notifyClub}
+          onChange={onNotifyClubChange}
+          disabled={isSubmitting}
+        />
+      )}
 
       {error && <Alert variant="destructive">{error}</Alert>}
 

@@ -44,19 +44,12 @@ export function OpenBallot({ meeting, availability }: OpenBallotProps) {
           <AvailabilityList meeting={meeting} availability={availability} />
         </>
       ) : (
-        <ApprovalBallot
-          meetingId={meetingId}
-          bookOptions={nominations}
-          currentUserIsAdmin={canManage}
-          availability={availability}
-        />
+        <ApprovalBallot meeting={meeting} availability={availability} />
       )}
 
       {/* Admins can watch the tally while voting is open. */}
       {canManage && <VotingResultsDropdown meetingId={meetingId} live />}
-      {canManage && ranked && (
-        <AdminFinalizeSection meetingId={meetingId} bookOptions={nominations} />
-      )}
+      {canManage && ranked && <AdminFinalizeSection meeting={meeting} />}
     </div>
   );
 }

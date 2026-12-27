@@ -21,6 +21,8 @@ export const keys = {
     ["me", "libraries", "meeting", meetingId] as const,
   /** People the signed-in user blocked. */
   blockedPeople: () => ["me", "blocked"] as const,
+  /** Which notifications the signed-in user gets. */
+  notificationPreferences: () => ["me", "notifications"] as const,
   /** The clubs anyone can find and join or ask to join. */
   clubDirectory: () => ["clubs"] as const,
   /** Reports waiting for a super admin. */

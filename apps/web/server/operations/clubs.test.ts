@@ -1,10 +1,13 @@
 import { keys } from "@readers-choice/contract/keys";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { withoutAdminPowers } from "../authz";
 import { executeOperation } from "../operation";
 import type { Viewer } from "../viewer";
 import * as clubs from "./clubs";
+
+// Who hears about what is in notify.test.ts.
+vi.mock("../notifications", () => ({ notifyAfterResponse: vi.fn() }));
 
 describe("listMyClubs", () => {
   it("returns the viewer's memberships, newest first, as the contract shapes them", async () => {

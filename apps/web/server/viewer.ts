@@ -10,6 +10,8 @@ export interface Viewer {
   /** Display name, for navigation chrome. */
   name: string;
   db: Db;
+  /** The app session the request came from; absent on the website and MCP. */
+  mobileSessionId?: string;
 }
 
 /**
@@ -41,5 +43,10 @@ export async function getRequestViewer(
   const token = /^Bearer\s+(\S+)$/i.exec(authorization)?.[1];
   const claims = token ? await verifyAccessToken(token) : null;
   if (!claims) return null;
-  return { userId: claims.userId, name: claims.name, db: createAdminClient() };
+  return {
+    userId: claims.userId,
+    name: claims.name,
+    db: createAdminClient(),
+    mobileSessionId: claims.sessionId,
+  };
 }

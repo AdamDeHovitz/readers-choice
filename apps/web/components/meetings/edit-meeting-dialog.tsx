@@ -16,6 +16,7 @@ import {
   fromDateTimeInput,
   toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
+import { isMeetingOver } from "@readers-choice/core/meeting-schedule";
 import { useAction } from "@/hooks/use-action";
 import type { FoundBook } from "@readers-choice/contract/schemas";
 import type { Meeting } from "@readers-choice/contract/meetings";
@@ -60,6 +61,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
     toFoundBook(currentBook)
   );
   const [changeBook, setChangeBook] = useState(false);
+  const [notifyClub, setNotifyClub] = useState(true);
   const update = useAction(updateMeeting, {
     onSuccess: () => setOpen(false),
   });
@@ -70,6 +72,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
     setValues(toFormValues(meeting));
     setSelectedBook(toFoundBook(currentBook));
     setChangeBook(false);
+    setNotifyClub(true);
     update.reset();
   }
 
@@ -89,8 +92,11 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
       themeName: values.themeName,
       details: values.details,
       newBook,
+      notifyClub,
     });
   }
+
+  const newDate = fromDateTimeInput(values.meetingDate) ?? meeting.meetingDate;
 
   return (
     <Dialog
@@ -139,6 +145,13 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
             themeName={values.themeName}
             selectedBook={selectedBook}
             onSelectBook={setSelectedBook}
+            notifyClub={
+              // Changing a book that was already picked tells nobody.
+              currentBook || isMeetingOver({ meetingDate: newDate })
+                ? null
+                : notifyClub
+            }
+            onNotifyClubChange={setNotifyClub}
             error={error}
             isSubmitting={isSubmitting}
             onBack={() => setStep("details")}

@@ -84,6 +84,7 @@ export const createMeeting = implement(
       },
       bookId ? { bookId, pickedBy: ctx.userId } : null
     );
+    ctx.notify({ kind: "meetingScheduled", meetingId });
     invalidateMeetings(ctx, bookClubId);
     return { meetingId };
   }
@@ -126,7 +127,10 @@ export const logPastMeeting = implement(
 export const updateMeeting = implement(
   contract.updateMeeting,
   "Failed to update meeting",
-  async (ctx, { meetingId, newBook, themeName, details, ...dates }) => {
+  async (
+    ctx,
+    { meetingId, newBook, notifyClub, themeName, details, ...dates }
+  ) => {
     const meeting = await meetings.getMeetingContext(ctx.db, meetingId);
     const { bookClubId } = meeting;
     await requireAdmin(
@@ -148,6 +152,10 @@ export const updateMeeting = implement(
       { ...dates, themeId, details: optionalText(details) },
       bookId ? { bookId, pickedBy: ctx.userId } : null
     );
+    // Only the first pick is news; later ones are mostly corrections.
+    if (bookId && !meeting.isFinalized && notifyClub) {
+      ctx.notify({ kind: "bookPicked", meetingId });
+    }
     invalidateMeetings(ctx, bookClubId, meetingId);
   }
 );
@@ -210,7 +218,7 @@ export const updateBookOption = implement(
 export const finalizeMeeting = implement(
   contract.finalizeMeeting,
   "Failed to finalize meeting",
-  async (ctx, { meetingId, selectedBookId }) => {
+  async (ctx, { meetingId, selectedBookId, notifyClub }) => {
     const meeting = await meetings.getMeetingContext(ctx.db, meetingId);
     await requireAdmin(
       ctx.db,
@@ -219,6 +227,7 @@ export const finalizeMeeting = implement(
       "Only admins can finalize meetings"
     );
     await meetings.finalizeMeeting(ctx.db, meeting, selectedBookId, ctx.userId);
+    if (notifyClub) ctx.notify({ kind: "bookPicked", meetingId });
     invalidateMeetings(ctx, meeting.bookClubId, meetingId);
   }
 );

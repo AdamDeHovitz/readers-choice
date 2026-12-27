@@ -54,10 +54,12 @@ _stack_env() {
     export SUPABASE_DB_PORT="${SUPABASE_DB_PORT:-$((44002 + slot * 10))}"
     export SUPABASE_STUDIO_PORT="${SUPABASE_STUDIO_PORT:-$((44003 + slot * 10))}"
     export PORT="${PORT:-$((3000 + slot))}"
+    export PUSH_PORT="${PUSH_PORT:-$((44004 + slot * 10))}"
   else
     export SUPABASE_PROJECT_ID="${SUPABASE_PROJECT_ID:-readers-choice}"
     export SUPABASE_DB_PORT="${SUPABASE_DB_PORT:-54322}"
     export PORT="${PORT:-3000}"
+    export PUSH_PORT="${PUSH_PORT:-54330}" # scripts/fake-expo-push.mjs
   fi
 }
 _stack_env

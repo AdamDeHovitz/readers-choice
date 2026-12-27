@@ -59,12 +59,7 @@ export function ResultsSection({
   return (
     <Section title="Voting results" description={bookCount(meeting)}>
       <VotingResultsDisplay results={results} />
-      {meeting.canManage && (
-        <AdminFinalizeSection
-          meetingId={meeting.id}
-          bookOptions={meeting.nominations}
-        />
-      )}
+      {meeting.canManage && <AdminFinalizeSection meeting={meeting} />}
     </Section>
   );
 }

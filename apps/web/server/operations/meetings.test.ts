@@ -4,6 +4,9 @@ import { executeOperation } from "../operation";
 import type { Viewer } from "../viewer";
 import * as meetings from "./meetings";
 
+// Who hears about what is in notify.test.ts.
+vi.mock("../notifications", () => ({ notifyAfterResponse: vi.fn() }));
+
 const CLUB = "22222222-0000-4000-8000-000000000001";
 
 function viewerWith(results: Parameters<typeof fakeDb>[0]) {

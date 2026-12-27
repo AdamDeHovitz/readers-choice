@@ -6,6 +6,7 @@ import { Button } from "@/components/button";
 import { EmptyState } from "@/components/empty-state";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
 import { ClubCard } from "@/features/clubs/club-card";
+import { NotificationOffer } from "@/features/notifications/notification-offer";
 import { space } from "@/theme";
 
 /** The member's clubs (clubs.mine), like the website's dashboard. */
@@ -43,6 +44,12 @@ export default function MyClubs() {
           clubs.data && !clubs.isError ? undefined : (
             <QueryStatus query={clubs} loading="Loading your clubs…" />
           )
+        }
+        // Last, so it never pushes a club down as it appears.
+        ListFooterComponent={
+          clubs.data && clubs.data.clubs.length > 0 ? (
+            <NotificationOffer message="Hear when a meeting is set or a book is picked." />
+          ) : undefined
         }
         ListEmptyComponent={
           clubs.data && (
