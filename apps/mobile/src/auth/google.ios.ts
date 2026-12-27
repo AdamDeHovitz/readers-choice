@@ -4,8 +4,8 @@ const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
 
 /**
  * Expo Go lacks the native Google module, so only our own builds offer it.
- * Don't detect Expo Go with `Constants.expoGoConfig`: in store builds without
- * expo-updates it returns the app config, not null, which hid the button.
+ * Don't detect Expo Go with `Constants.expoGoConfig`: in store builds it
+ * has returned the app config, not null, which hid the button.
  */
 export const googleSignInAvailable = !!iosClientId && !isRunningInExpoGo();
 
