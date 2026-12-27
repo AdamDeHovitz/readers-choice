@@ -19,10 +19,10 @@ export default function PrivacyPage() {
         <p>
           Readers&apos; Choice is a small app for running book clubs: planning
           meetings, nominating and voting on books, and ranking the year&apos;s
-          reads. It&apos;s available on the web at readers-choice.dehovitz.com,
-          and soon as a mobile app. This page explains what it stores about you,
-          who can see it, and how to have it deleted. There are no ads, no
-          analytics or tracking, and your information is never sold.
+          reads. It has a website, readers-choice.dehovitz.com, and an iPhone
+          app. This page explains what it stores about you, who can see it, and
+          how to have it deleted. There are no ads, no analytics or tracking,
+          and your information is never sold.
         </p>
       </section>
 
