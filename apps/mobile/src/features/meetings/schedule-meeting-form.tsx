@@ -64,6 +64,8 @@ export function ScheduleMeetingForm({
     );
   }
 
+  const needsNominationDeadline = !choice.choosing && !!values.votingDeadline;
+
   return (
     <View style={styles.form}>
       <MeetingBookField
@@ -80,6 +82,7 @@ export function ScheduleMeetingForm({
           suggested.meetingTime
         )}
         bookDecided={choice.choosing}
+        needsNominationDeadline={needsNominationDeadline}
         disabled={pending}
       />
       {create.isError && <Alert message={create.error.message} />}
@@ -87,7 +90,11 @@ export function ScheduleMeetingForm({
         title="Create meeting"
         onPress={handleSubmit}
         pending={pending}
-        disabled={!values.meetingDate || (choice.choosing && !choice.book)}
+        disabled={
+          !values.meetingDate ||
+          (needsNominationDeadline && !values.nominationDeadline) ||
+          (choice.choosing && !choice.book)
+        }
       />
       <Button
         title="Cancel"

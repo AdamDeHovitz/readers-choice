@@ -51,6 +51,42 @@ function shiftDays(date: Date, days: number, time: Date = date): Date {
 }
 
 /**
+ * When nominations close if only a voting deadline is known: about halfway
+ * there, a whole number of days before it when there's room, so it keeps the
+ * same time of day. Voting that's already over leaves no time to nominate.
+ */
+export function nominationDeadlineFor(
+  votingDeadline: string,
+  now: Date = new Date()
+): string {
+  const closes = new Date(votingDeadline);
+  const half = (closes.getTime() - now.getTime()) / 2;
+  if (half <= 0) return closes.toISOString();
+  const days = Math.floor(half / DAY_MS);
+  return (
+    days > 0 ? shiftDays(closes, -days) : new Date(now.getTime() + half)
+  ).toISOString();
+}
+
+/**
+ * Deadlines that let voting open. It opens when nominations close, so a
+ * voting deadline alone would leave a meeting taking nominations forever.
+ */
+export function withNominationDeadline<
+  T extends {
+    nominationDeadline: string | null;
+    votingDeadline: string | null;
+  },
+>(deadlines: T, now: Date = new Date()): T {
+  const { nominationDeadline, votingDeadline } = deadlines;
+  if (nominationDeadline || !votingDeadline) return deadlines;
+  return {
+    ...deadlines,
+    nominationDeadline: nominationDeadlineFor(votingDeadline, now),
+  };
+}
+
+/**
  * @param meetings the club's meetings, newest first
  */
 export function suggestMeetingSchedule(
@@ -98,10 +134,16 @@ export function suggestMeetingSchedule(
     return shifted > now ? toDateTimeInput(shifted.toISOString()) : "";
   };
 
+  const votingDeadline = deadline(voted?.votingDeadline);
+  const nominationDeadline =
+    deadline(voted?.nominationDeadline) ||
+    (votingDeadline &&
+      toDateTimeInput(nominationDeadlineFor(votingDeadline, now)));
+
   return {
     meetingDate: `${toDateInput(next)}T${meetingTime}`,
-    nominationDeadline: deadline(voted?.nominationDeadline),
-    votingDeadline: deadline(voted?.votingDeadline),
+    nominationDeadline,
+    votingDeadline,
     meetingTime,
   };
 }

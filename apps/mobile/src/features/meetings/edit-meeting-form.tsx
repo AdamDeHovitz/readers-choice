@@ -60,6 +60,9 @@ export function EditMeetingForm({
     );
   }
 
+  const needsNominationDeadline =
+    !meeting.isFinalized && !choice.choosing && !!values.votingDeadline;
+
   return (
     <View style={styles.form}>
       <MeetingBookField
@@ -88,6 +91,7 @@ export function EditMeetingForm({
         values={values}
         onChange={setValues}
         firstDate={toDateTimeInput(meeting.meetingDate)}
+        needsNominationDeadline={needsNominationDeadline}
         disabled={pending}
       />
       {update.isError && <Alert message={update.error.message} />}
@@ -95,7 +99,11 @@ export function EditMeetingForm({
         title="Save changes"
         onPress={handleSubmit}
         pending={pending}
-        disabled={!values.meetingDate || (choice.choosing && !choice.book)}
+        disabled={
+          !values.meetingDate ||
+          (needsNominationDeadline && !values.nominationDeadline) ||
+          (choice.choosing && !choice.book)
+        }
       />
       <Button
         title="Cancel"

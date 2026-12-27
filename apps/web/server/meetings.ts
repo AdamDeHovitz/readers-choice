@@ -5,6 +5,7 @@ import {
   getMeetingPhase,
   type MeetingSchedule,
 } from "@readers-choice/core/meeting-schedule";
+import { withNominationDeadline } from "@readers-choice/core/meeting-defaults";
 import { UserError } from "@readers-choice/core/user-error";
 import { getMembership, requireMember } from "./authz";
 import { toBook } from "./books";
@@ -282,7 +283,13 @@ export interface MeetingInput {
   details: string | null;
 }
 
-function toMeetingRow(input: MeetingInput) {
+/**
+ * `decided` is whether the meeting has its book. Until then, one with only a
+ * voting deadline gets a nomination deadline too: the forms require it, but
+ * older apps and MCP clients can still leave it out.
+ */
+function toMeetingRow(fields: MeetingInput, decided: boolean) {
+  const input = decided ? fields : withNominationDeadline(fields);
   return {
     meeting_date: input.meetingDate,
     nomination_deadline: input.nominationDeadline,
@@ -319,7 +326,7 @@ export async function insertMeeting(
     .from("meetings")
     .insert({
       book_club_id: bookClubId,
-      ...toMeetingRow(input),
+      ...toMeetingRow(input, pick !== null),
       ...(pick && toPickRow(pick)),
     })
     .select("id")
@@ -339,7 +346,7 @@ export async function updateMeeting(
   input: MeetingInput,
   pick: MeetingPick | null
 ): Promise<void> {
-  const row = toMeetingRow(input);
+  const row = toMeetingRow(input, pick !== null || !!meeting.isFinalized);
   if (pick && !meeting.isFinalized) {
     await finalize(db, meeting.id, { ...row, ...toPickRow(pick) });
     return;

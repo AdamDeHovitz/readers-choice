@@ -10,6 +10,7 @@ interface EditMeetingDetailsStepProps {
   values: MeetingFormValues;
   onValueChange: (field: keyof MeetingFormValues, value: string) => void;
   currentBook: { title: string; author: string } | null;
+  isFinalized: boolean;
   changeBook: boolean;
   onChangeBookToggle: (changeBook: boolean) => void;
   error: string | null;
@@ -25,6 +26,7 @@ export function EditMeetingDetailsStep({
   values,
   onValueChange,
   currentBook,
+  isFinalized,
   changeBook,
   onChangeBookToggle,
   error,
@@ -33,6 +35,9 @@ export function EditMeetingDetailsStep({
   onNext,
   onSave,
 }: EditMeetingDetailsStepProps) {
+  const needsNominationDeadline =
+    !isFinalized && !changeBook && !!values.votingDeadline;
+
   return (
     <div className="space-y-4">
       <MeetingFields
@@ -41,6 +46,7 @@ export function EditMeetingDetailsStep({
         values={values}
         onValueChange={onValueChange}
         defaultTime={DEFAULT_MEETING_TIME}
+        needsNominationDeadline={needsNominationDeadline}
         disabled={isSubmitting}
       />
 
@@ -93,7 +99,11 @@ export function EditMeetingDetailsStep({
         ) : (
           <Button
             onClick={onSave}
-            disabled={isSubmitting || !values.meetingDate}
+            disabled={
+              isSubmitting ||
+              !values.meetingDate ||
+              (needsNominationDeadline && !values.nominationDeadline)
+            }
           >
             {isSubmitting ? "Saving..." : "Save Changes"}
           </Button>

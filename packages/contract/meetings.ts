@@ -66,7 +66,7 @@ export const createMeeting = defineContract({
   name: "meetings.create",
   kind: "mutation",
   description:
-    "Schedule an upcoming club meeting, optionally with a theme (by name; a new name creates the theme), details for members, and nomination and voting deadlines. Dates are ISO timestamps with a time zone. If the club already knows what it's reading, pass book (from books.search) to pick it now, which skips nominations and voting. Club admins only. Returns the new meeting's id.",
+    "Schedule an upcoming club meeting, optionally with a theme (by name; a new name creates the theme), details for members, and nomination and voting deadlines. Voting opens when nominations close, so with only a voting deadline, nominations are set to close about halfway to it. Dates are ISO timestamps with a time zone. If the club already knows what it's reading, pass book (from books.search) to pick it now, which skips nominations and voting. Club admins only. Returns the new meeting's id.",
   input: z.object({
     bookClubId: rowId,
     meetingDate,
@@ -104,7 +104,7 @@ export const updateMeeting = defineContract({
   name: "meetings.update",
   kind: "mutation",
   description:
-    "Replace a meeting's date, deadlines, theme and details; null clears a field. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
+    "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, clearing only the nomination deadline sets it about halfway to the voting deadline. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
   // Every field is required, so leaving one out can't silently clear it.
   input: z.object({
     meetingId: rowId,
