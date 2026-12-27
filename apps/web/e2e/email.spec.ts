@@ -67,6 +67,10 @@ test("sign up, confirm the email, then reset the password", async ({
   await page.goto("/login");
   await page.getByRole("button", { name: "Email & Password" }).click();
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  // The login page has an Email field too.
+  await expect(
+    page.getByRole("heading", { name: "Forgot password" })
+  ).toBeVisible();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(page.getByRole("status")).toContainText(email);

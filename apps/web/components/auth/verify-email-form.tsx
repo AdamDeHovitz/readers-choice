@@ -32,9 +32,9 @@ export function VerifyEmailForm({ token }: { token: string }) {
     <div className="space-y-4">
       {error && (
         <Alert variant="destructive">
-          {error} Sign in to get a new one.{" "}
-          <Link href="/login" className="font-bold underline">
-            Sign in
+          {error}{" "}
+          <Link href="/dashboard" className="font-bold underline">
+            Get a new link
           </Link>
         </Alert>
       )}

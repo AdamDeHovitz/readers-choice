@@ -24,7 +24,7 @@ export function VerifyEmailBanner({ email }: { email: string }) {
     >
       <p className="text-sm">
         <strong>Confirm your email to join or start a club.</strong> Open the
-        link we sent to <span className="break-all">{email}</span>.
+        link we sent to <span className="wrap-anywhere">{email}</span>.
       </p>
       {error && <Alert variant="destructive">{error}</Alert>}
       <Button
