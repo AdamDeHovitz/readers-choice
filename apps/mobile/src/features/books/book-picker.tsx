@@ -42,10 +42,13 @@ export function BookPicker({
   const search = useOperationQuery(
     searchBooks,
     { query },
-    { enabled: query.length >= MIN_LENGTH && !value, keepPrevious: true }
+    { enabled: query.length >= MIN_LENGTH && !value }
   );
-  const settled = query === typed && !search.isFetching;
-  const books = active ? (search.data?.books ?? []) : [];
+  // Only what was found for the text as it stands. A search can take seconds,
+  // and an earlier one's books would look like the answer to this one.
+  const current = active && query === typed;
+  const settled = current && !search.isFetching;
+  const books = current ? (search.data?.books ?? []) : [];
 
   if (value) {
     return (

@@ -41,6 +41,15 @@ const FIRST_RESULT: [string, string, string][] = [
   // "1984", so only the author is checked.
   ["1984", "", "george orwell"],
   ["marlon james", "", "marlon james"], // author only
+  // Partly typed.
+  ["New York Trilo", "new york trilogy", "auster"],
+  ["the disappe", "disappe", ""],
+  ["harry potter and the ord", "order of the phoenix", "rowling"],
+  ["to kill a mock", "mockingbird", "harper lee"],
+  ["the overst", "overstory", "powers"],
+  ["war and pea", "war and peace", ""],
+  ["sophie’s cho", "sophie's choice", "styron"],
+  ["9780571152230", "new york trilogy", "auster"], // ISBN
 ];
 
 const isBook = (book: BookSearchResult, title: string, author: string) =>

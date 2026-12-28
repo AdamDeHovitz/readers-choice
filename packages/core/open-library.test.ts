@@ -16,6 +16,8 @@ import disappearersAuthorQ from "./__fixtures__/open-library/search-disappearers
 import nineteenEightyFourExact from "./__fixtures__/open-library/search-1984-title-suggest.json";
 import nineteenEightyFourQ from "./__fixtures__/open-library/search-1984-q.json";
 import harryPotterExact from "./__fixtures__/open-library/search-harry-potter-title-suggest.json";
+import newYorkTriloTitle from "./__fixtures__/open-library/search-new-york-trilo-title-suggest.json";
+import newYorkTriloQ from "./__fixtures__/open-library/search-new-york-trilo-q.json";
 import harryPotterQ from "./__fixtures__/open-library/search-harry-potter-q.json";
 
 const SEARCH_FIXTURES: Record<string, { exact: unknown; q: unknown }> = {
@@ -27,6 +29,7 @@ const SEARCH_FIXTURES: Record<string, { exact: unknown; q: unknown }> = {
     q: disappearersAuthorQ,
   },
   "harry potter": { exact: harryPotterExact, q: harryPotterQ },
+  "new york trilo": { exact: newYorkTriloTitle, q: newYorkTriloQ },
   "1984": { exact: nineteenEightyFourExact, q: nineteenEightyFourQ },
 };
 
@@ -39,7 +42,10 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-const EXACT_QUERY = /^title_suggest:"(.*)"$/;
+const EXACT_QUERY = /^title_suggest:(.*)$/;
+
+/** The words a title search is for: `("new york" trilo*)` → `new york trilo`. */
+const wordsOf = (titleQuery: string) => titleQuery.replace(/["()*]/g, "");
 
 /** Route /search.json requests to the recorded fixtures. */
 function searchRouter(input: RequestInfo | URL): Response {
@@ -49,7 +55,8 @@ function searchRouter(input: RequestInfo | URL): Response {
   }
   const q = url.searchParams.get("q") ?? "";
   const exact = EXACT_QUERY.exec(q);
-  const fixture = SEARCH_FIXTURES[(exact ? exact[1] : q).toLowerCase()];
+  const fixture =
+    SEARCH_FIXTURES[(exact ? wordsOf(exact[1]) : q).toLowerCase()];
   if (!fixture) {
     return jsonResponse({ num_found: 0, start: 0, docs: [] });
   }
@@ -83,18 +90,78 @@ describe("searchBooks", () => {
       "https://openlibrary.org/search.json",
     ]);
     expect(urls.map((u) => u.searchParams.get("q"))).toEqual([
-      'title_suggest:"the art of fielding"',
+      'title_suggest:("the art of" fielding*)',
       "the art of fielding",
     ]);
   });
 
-  it("strips quotes from the exact-title phrase", async () => {
-    await searchBooks('the "art" of fielding');
+  it("asks for editions only in the general search, since they're slow", async () => {
+    await searchBooks("the art of fielding");
 
-    const [exact] = fetchMock.mock.calls.map(([input]) =>
-      new URL(String(input)).searchParams.get("q")
+    const [title, general] = fetchMock.mock.calls.map(([input]) =>
+      new URL(String(input)).searchParams.get("fields")
     );
-    expect(exact).toBe('title_suggest:"the  art  of fielding"');
+    expect(title).not.toContain("editions");
+    expect(general).toContain("editions.title");
+  });
+
+  it.each([
+    // The last word may be unfinished.
+    ["New York Trilo", '("New York" trilo*)'],
+    ["dune", "(dune*)"],
+    ["Sophie's cho", '("Sophie\'s" cho*)'],
+    ["sophie’s", "(sophie's*)"], // iPhones type curly apostrophes
+    ["l'étran", "(l'étran*)"],
+    ["война и мир", '("война и" мир*)'],
+    ["catch-twenty", '("catch-" twenty*)'],
+    // Too short to look up by its beginning.
+    ["New York Tr", '"New York Tr"'],
+    ["it", '"it"'],
+    // Not words, or scripts written without spaces.
+    ["1984", '"1984"'],
+    ["9780571152230", '"9780571152230"'],
+    ["the 1990s", '"the 1990s"'],
+    ["ノルウェイの森", '"ノルウェイの森"'],
+    // Nothing the reader types is query syntax.
+    ['the "art" of fielding', '("the  art  of" fielding*)'],
+    ["war NOT", '("war" not*)'],
+    ["title:(foo", '("title:(" foo*)'],
+    ["foo*) OR key:*", '"foo*) OR key:*"'],
+    ["(dune", "(dune*)"],
+    ["trilogy!", '"trilogy!"'],
+  ])("looks up the title %j as %s", async (typed, expected) => {
+    await searchBooks(typed);
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.get("q")).toBe(`title_suggest:${expected}`);
+  });
+
+  it("finds a book whose title is only partly typed", async () => {
+    const results = await searchBooks("New York Trilo");
+    expect(results[0]).toMatchObject({
+      title: "The New York Trilogy",
+      author: "Paul Auster",
+    });
+  });
+
+  it("leaves out what the general search finds for an unfinished word", async () => {
+    // Its only result, and so its top one.
+    expect(newYorkTriloQ.docs.map((d) => d.title)).toEqual([
+      "Der Ritt der Walkuren",
+    ]);
+    const results = await searchBooks("New York Trilo");
+    expect(results).toHaveLength(5);
+    expect(results.map((b) => b.title)).not.toContain("Der Ritt der Walkuren");
+  });
+
+  it("keeps an author's books when a title only starts with their name", async () => {
+    const novel = { key: "/works/OL1W", title: "N", author_name: ["Ann Lee"] };
+    const other = { key: "/works/OL2W", title: "Leeds" };
+    fetchMock.mockImplementation(async (input) => {
+      const q = new URL(String(input)).searchParams.get("q") ?? "";
+      return jsonResponse({ docs: [EXACT_QUERY.test(q) ? other : novel] });
+    });
+    const results = await searchBooks("lee");
+    expect(results.map((b) => b.title)).toEqual(["N", "Leeds"]);
   });
 
   it("ranks the most popular exact title match first", async () => {
