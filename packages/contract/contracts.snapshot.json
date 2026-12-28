@@ -160,6 +160,110 @@
       }
     },
     {
+      "name": "books.candidates",
+      "kind": "query",
+      "description": "Run one of the two Open Library searches behind books.search, and return what it finds unranked.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "titles",
+              "everything"
+            ]
+          }
+        },
+        "required": [
+          "query",
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "books": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "externalId": {
+                  "type": "string"
+                },
+                "externalSource": {
+                  "type": "string",
+                  "const": "open_library"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "author": {
+                  "type": "string"
+                },
+                "coverUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "publishedYear": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "authors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "editionTitles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "editionCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "externalId",
+                "externalSource",
+                "title",
+                "author",
+                "coverUrl",
+                "publishedYear",
+                "authors",
+                "editionTitles",
+                "editionCount"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "books"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "books.search",
       "kind": "query",
       "description": "Search Open Library for books by title, author or both. Returns up to five, one per book rather than per edition. Pass a result's externalId, externalSource and title to nominate it.",

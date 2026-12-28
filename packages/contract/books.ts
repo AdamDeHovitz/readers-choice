@@ -10,3 +10,28 @@ export const searchBooks = defineContract({
   input: z.object({ query: z.string().trim().max(200) }),
   output: z.object({ books: z.array(foundBook) }),
 });
+
+/**
+ * One of the two searches `books.search` waits for, so the app can show what
+ * the faster one finds. Rank the answers with `booksSoFar`
+ * (packages/core/book-ranking.ts).
+ */
+export const findCandidates = defineContract({
+  name: "books.candidates",
+  kind: "query",
+  description:
+    "Run one of the two Open Library searches behind books.search, and return what it finds unranked.",
+  input: z.object({
+    query: z.string().trim().max(200),
+    kind: z.enum(["titles", "everything"]),
+  }),
+  output: z.object({
+    books: z.array(
+      foundBook.extend({
+        authors: z.array(z.string()),
+        editionTitles: z.array(z.string()),
+        editionCount: z.number().int(),
+      })
+    ),
+  }),
+});

@@ -1,0 +1,50 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { executeOperation } from "../operation";
+import * as books from "./books";
+import { mcpOperations } from "./index";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("findCandidates", () => {
+  const viewer = { userId: "user-1", name: "Bob" };
+
+  it("runs only the search asked for, with what ranking needs", async () => {
+    const fetchMock = vi.fn(async (_url: string) =>
+      Response.json({
+        docs: [
+          { key: "/works/OL1W", title: "Dune", author_name: ["Frank Herbert"] },
+        ],
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { result } = await executeOperation(books.findCandidates, viewer, {
+      query: "dune",
+      kind: "titles",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain("title_suggest");
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        books: [
+          {
+            externalId: "OL1W",
+            author: "Frank Herbert",
+            authors: ["Frank Herbert"],
+            coverUrl: null,
+            editionTitles: [],
+            editionCount: 0,
+          },
+        ],
+      },
+    });
+  });
+
+  it("isn't offered to AI apps, which have books.search", () => {
+    const names = mcpOperations.map(({ contract }) => contract.name);
+    expect(names).toContain("books.search");
+    expect(names).not.toContain("books.candidates");
+  });
+});
