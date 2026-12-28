@@ -145,7 +145,11 @@ export async function searchBooks(query: string): Promise<BookSearchResult[]> {
     findCandidates(query, "titles"),
     findCandidates(query, "everything"),
   ]);
-  return rankBooks(query, { titles, everything }).slice(0, MAX_RESULTS);
+  return rankBooks(query, { titles, everything })
+    .slice(0, MAX_RESULTS)
+    .map(
+      ({ authors: _a, editionTitles: _t, editionCount: _c, ...book }) => book
+    );
 }
 
 /** The titles of a work's editions, or null if they can't be fetched. */

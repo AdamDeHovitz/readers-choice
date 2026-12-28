@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { fakeDb } from "@/test/fake-db";
 import { executeOperation } from "../operation";
+import type { Viewer } from "../viewer";
 import * as books from "./books";
 import { mcpOperations } from "./index";
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("findCandidates", () => {
-  const viewer = { userId: "user-1", name: "Bob" };
+  const viewer: Viewer = { userId: "me", name: "Me", db: fakeDb([]).db };
 
   it("runs only the search asked for, with what ranking needs", async () => {
     const fetchMock = vi.fn(async (_url: string) =>
