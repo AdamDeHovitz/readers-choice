@@ -226,6 +226,13 @@ describe("searchBooks", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it("leaves out what only ranking needs", async () => {
+    const [first] = await searchBooks("the art of fielding");
+    expect(first).not.toHaveProperty("authors");
+    expect(first).not.toHaveProperty("editionTitles");
+    expect(first).not.toHaveProperty("editionCount");
+  });
+
   it("returns at most 5 results", async () => {
     const results = await searchBooks("harry potter");
     expect(results).toHaveLength(5);

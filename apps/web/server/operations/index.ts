@@ -50,6 +50,7 @@ export const operations = {
  *   descriptions), which could tell it to.
  * - clubs.members: it has every member's email address, which they shared
  *   with their club, not with whichever AI apps its members connect.
+ * - books.candidates: half of books.search, for the app to show sooner.
  */
 const NOT_FOR_MCP = new Set<keyof typeof operations>([
   "account",
@@ -59,6 +60,7 @@ const NOT_FOR_MCP = new Set<keyof typeof operations>([
   "notifications",
 ]);
 const OPERATIONS_NOT_FOR_MCP = new Set([
+  "books.candidates",
   "clubs.delete",
   "clubs.members",
   "meetings.delete",

@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { searchBooks } from "@readers-choice/contract/books";
 import type { FoundBook } from "@readers-choice/contract/schemas";
-import { useOperationQuery } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Badge } from "@/components/badge";
 import { RowGroup } from "@/components/row-group";
@@ -11,6 +9,7 @@ import { TextField } from "@/components/text-field";
 import { useDebounced } from "@/lib/use-debounced";
 import { colors, space } from "@/theme";
 import { BookLine } from "./book-line";
+import { useBookSearch } from "./use-book-search";
 
 /** Shorter searches match too much to be useful. */
 const MIN_LENGTH = 2;
@@ -39,16 +38,12 @@ export function BookPicker({
   const typed = text.trim();
   const query = useDebounced(typed);
   const active = typed.length >= MIN_LENGTH;
-  const search = useOperationQuery(
-    searchBooks,
-    { query },
-    { enabled: query.length >= MIN_LENGTH && !value }
-  );
+  const search = useBookSearch(query, query.length >= MIN_LENGTH && !value);
   // Only what was found for the text as it stands. A search can take seconds,
   // and an earlier one's books would look like the answer to this one.
   const current = active && query === typed;
-  const settled = current && !search.isFetching;
-  const books = current ? (search.data?.books ?? []) : [];
+  const searching = !current || search.searching;
+  const books = current ? search.books : [];
 
   if (value) {
     return (
@@ -74,13 +69,6 @@ export function BookPicker({
         returnKeyType="search"
         editable={!disabled}
       />
-      {active && (
-        <SearchStatus
-          searching={!settled}
-          error={search.error}
-          found={books.length}
-        />
-      )}
       {books.length > 0 && (
         <RowGroup>
           {books.map((book) => (
@@ -92,6 +80,14 @@ export function BookPicker({
             />
           ))}
         </RowGroup>
+      )}
+      {/* Under the books, so they don't move when it goes. */}
+      {active && (
+        <SearchStatus
+          searching={searching}
+          error={search.error}
+          found={books.length}
+        />
       )}
     </View>
   );
@@ -107,9 +103,11 @@ function SearchStatus({
   error: Error | null;
   found: number;
 }) {
-  if (searching) return found === 0 && <Text muted>Searching…</Text>;
-  if (error) return <Alert message={error.message} />;
+  if (searching) {
+    return <Text muted>{found > 0 ? "Looking for more…" : "Searching…"}</Text>;
+  }
   if (found > 0) return null;
+  if (error) return <Alert message={error.message} />;
   return <Text muted>No books found. Try a different search.</Text>;
 }
 

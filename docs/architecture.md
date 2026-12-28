@@ -145,6 +145,13 @@ The iPhone app gets a push notification when a meeting is scheduled or its book 
 - **6pm where?** By the time zone of the phone someone used last. If it isn't known, exactly 7 days and 1 day before the meeting starts.
 - **Switches:** a club's admins can turn off nominations, voting or meeting reminders for everyone, under Members (`book_clubs.notify_*`). Nominations includes "Nominations are open" for a new meeting. The admins' own notice always goes out, unless they mute it. Each person's switches in Settings always win.
 
+## Book search
+
+Open Library is slow, so a search asks it two things at once: works with those title words, and its general search (`BookSearchKind`, `packages/core/open-library.ts`). `rankBooks` (`packages/core/book-ranking.ts`) puts both answers in order.
+
+- **The website and AI apps** call `books.search`, which waits for both.
+- **The iPhone app** calls `books.candidates` once for each and ranks them itself with `booksSoFar`. The first answer shows only the books that are plainly right. The rest go underneath, so nothing moves as someone taps. The website doesn't, because Next.js runs server actions one at a time.
+
 ## Theme deck
 
 Members answer themes one card at a time, "interested" or "not for me". `theme_votes.interested` holds each answer, and themes rank by yes minus no (`themeScore`, `packages/core/themes.ts`).

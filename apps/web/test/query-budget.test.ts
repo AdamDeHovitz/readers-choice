@@ -144,6 +144,11 @@ const PAGES_WITHOUT_QUERIES: Record<string, string> = {
 
 const OPERATIONS: Record<string, Budget & { input: object }> = {
   "account.emailStatus": { input: {}, rounds: 1, queries: 1 },
+  "books.candidates": {
+    input: { query: "", kind: "titles" },
+    rounds: 0,
+    queries: 0,
+  },
   "books.search": { input: { query: "" }, rounds: 0, queries: 0 },
   "clubs.browse": { input: {}, rounds: 1, queries: 4 },
   "clubs.members": { input: { bookClubId: CLUB }, rounds: 2, queries: 7 },
