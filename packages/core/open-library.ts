@@ -4,6 +4,7 @@
  */
 
 import {
+  isTitledOtherwise,
   MAX_RESULTS,
   normalize,
   rankBooks,
@@ -51,20 +52,25 @@ export type BookCandidate = BookSearchResult & Rankable;
 
 const OPEN_LIBRARY_API = "https://openlibrary.org";
 const OPEN_LIBRARY_COVERS = "https://covers.openlibrary.org/b/id";
-const WORK_FIELDS =
-  "key,title,author_name,first_publish_year,cover_i,isbn,number_of_pages_median,edition_count";
+const SEARCH_FIELDS =
+  "key,title,author_name,first_publish_year,cover_i,edition_count";
+/** Adds what we save with a book but don't show in search. */
+const WORK_FIELDS = `${SEARCH_FIELDS},isbn,number_of_pages_median`;
 /**
- * Also asks for the edition that best matched. Open Library looks that up per
- * result, which makes a search several times slower, and it gives up after 10
- * seconds. Ask only where a work's own title isn't enough.
+ * The edition that best matched. Open Library looks that up per result, which
+ * makes a search several times slower, so ask only about works whose own
+ * title isn't enough (see addEditions).
  */
-const FIELDS_WITH_EDITION = `${WORK_FIELDS},editions,editions.title`;
+const EDITION_FIELDS = "key,editions,editions.title";
+
+/** How many of the top results addEditions may ask about. */
+const MAX_EDITION_LOOKUPS = 3;
 
 /** One /search.json request; returns [] on any failure so search fails soft. */
 async function fetchSearch(
   q: string,
   limit: number,
-  { fields = WORK_FIELDS, timeoutMs = 5000 } = {}
+  { fields = SEARCH_FIELDS, timeoutMs = 5000 } = {}
 ): Promise<OpenLibrarySearchDoc[]> {
   const params = new URLSearchParams({
     q,
@@ -127,12 +133,51 @@ export async function findCandidates(
       ? // Common words ("new york") can take Open Library over five seconds,
         // when the other search has usually failed and this is all there is.
         await fetchSearch(titleSearch(trimmed), 20, { timeoutMs: 8000 })
-      : await fetchSearch(trimmed, 10, { fields: FIELDS_WITH_EDITION });
-  return docs.map((doc) => ({
+      : await fetchSearch(trimmed, 10);
+  const candidates = docs.map((doc) => ({
     ...formatOpenLibraryWork(doc, doc.title),
     authors: doc.author_name ?? [],
-    editionTitles: (doc.editions?.docs ?? []).map(({ title }) => title),
+    editionTitles: [],
     editionCount: doc.edition_count ?? 0,
+  }));
+  return kind === "titles" ? candidates : addEditions(trimmed, candidates);
+}
+
+/**
+ * Finds the title a reader knows a book by when Open Library lists it under
+ * another, usually the original ("L'amica geniale" for "My Brilliant
+ * Friend"). Skipped when the first result's own title is what was typed, as
+ * for most searches. If it fails, the works keep their own titles.
+ *
+ * The typed words are part of the request because they pick the edition:
+ * by ID alone, "the outsider camus" comes back as "The Stranger".
+ */
+async function addEditions(
+  typed: string,
+  candidates: BookCandidate[]
+): Promise<BookCandidate[]> {
+  if (!candidates[0] || !isTitledOtherwise(typed, candidates[0])) {
+    return candidates;
+  }
+  const keys = candidates
+    .slice(0, MAX_EDITION_LOOKUPS)
+    .filter((book) => isTitledOtherwise(typed, book))
+    .map((book) => `"/works/${book.externalId}"`);
+
+  const docs = await fetchSearch(
+    `(${typed}) AND key:(${keys.join(" OR ")})`,
+    keys.length,
+    { fields: EDITION_FIELDS }
+  );
+  const titles = new Map(
+    docs.map(({ key, editions }) => [
+      key,
+      (editions?.docs ?? []).map(({ title }) => title),
+    ])
+  );
+  return candidates.map((book) => ({
+    ...book,
+    editionTitles: titles.get(`/works/${book.externalId}`) ?? [],
   }));
 }
 
@@ -179,7 +224,9 @@ export async function getWork(
   workId: string,
   title: string
 ): Promise<BookSearchResult | null> {
-  const [doc] = await fetchSearch(`key:"/works/${workId}"`, 1);
+  const [doc] = await fetchSearch(`key:"/works/${workId}"`, 1, {
+    fields: WORK_FIELDS,
+  });
   if (doc?.key !== `/works/${workId}`) return null;
 
   const wanted = normalize(title);

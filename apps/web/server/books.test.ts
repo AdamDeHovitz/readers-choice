@@ -18,6 +18,8 @@ const book: BookSearchResult = {
   author: "Susanna Clarke",
   externalId: "OL1W",
   externalSource: "open_library",
+  isbn: "9781635575637",
+  pageCount: 272,
 };
 
 beforeEach(() => {
@@ -54,6 +56,8 @@ describe("saveBook", () => {
     const insert = calls[1].join(" ");
     expect(insert).toContain('"author":"Susanna Clarke"');
     expect(insert).toContain('"description":"A house."');
+    expect(insert).toContain('"isbn":"9781635575637"');
+    expect(insert).toContain('"page_count":272');
     expect(insert).not.toMatch(/Mallory|evil|-1/);
   });
 
