@@ -103,6 +103,31 @@ function titleQueryFor(book: Rankable, query: string): string {
   return kept.length > 0 ? kept.join(" ") : query;
 }
 
+/** The normalized query, and its last word if that may be unfinished. */
+function parseQuery(query: string): {
+  normalized: string;
+  partial: string | null;
+} {
+  const last = unfinishedWord(query.trim());
+  return {
+    normalized: normalize(query),
+    partial: last && (normalize(last).split(" ").at(-1) ?? null),
+  };
+}
+
+/**
+ * Whether a book was found by something other than its title or its author's
+ * name, so it may be known by another title.
+ */
+export function isTitledOtherwise(query: string, book: Rankable): boolean {
+  const { normalized, partial } = parseQuery(query);
+  const titleQuery = titleQueryFor(book, normalized);
+  return (
+    titleMatch(book.title, titleQuery, partial) === 0 &&
+    !isByAuthor(book, query)
+  );
+}
+
 interface Ranked<T extends Rankable> {
   book: T;
   /** Before the exception for a title we can't see; see rank. */
@@ -113,11 +138,8 @@ function rank<T extends Rankable>(
   query: string,
   { titles = [], everything = [] }: Found<T>
 ): Ranked<T>[] {
-  const trimmed = query.trim();
-  const normalized = normalize(trimmed);
+  const { normalized, partial } = parseQuery(query);
   if (!normalized) return [];
-  const last = unfinishedWord(trimmed);
-  const partial = last && (normalize(last).split(" ").at(-1) ?? null);
 
   // One entry per work. The general search's copy wins, as it has the edition.
   const works = new Map<string, T>();

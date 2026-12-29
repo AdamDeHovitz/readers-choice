@@ -42,6 +42,23 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+interface FixtureDoc {
+  key: string;
+  [field: string]: unknown;
+}
+
+/** Only the fields a request asks for, as Open Library answers. */
+function withFields(docs: FixtureDoc[], fields: string[]) {
+  return docs.map((doc) =>
+    Object.fromEntries(
+      Object.entries(doc).filter(([field]) => fields.includes(field))
+    )
+  );
+}
+
+/** The follow-up for edition titles: `(typed words) AND key:("…" OR "…")`. */
+const EDITIONS_QUERY = /^\((.*)\) AND key:\((.*)\)$/;
+
 const EXACT_QUERY = /^title_suggest:(.*)$/;
 
 /** The words a title search is for: `("new york" trilo*)` → `new york trilo`. */
@@ -54,16 +71,28 @@ function searchRouter(input: RequestInfo | URL): Response {
     return jsonResponse({ error: "not found" }, 404);
   }
   const q = url.searchParams.get("q") ?? "";
+  const fields = (url.searchParams.get("fields") ?? "").split(",");
   const exact = EXACT_QUERY.exec(q);
-  const fixture =
-    SEARCH_FIXTURES[(exact ? wordsOf(exact[1]) : q).toLowerCase()];
+  const editions = EDITIONS_QUERY.exec(q);
+  const typed = exact ? wordsOf(exact[1]) : (editions?.[1] ?? q);
+  const fixture = SEARCH_FIXTURES[typed.toLowerCase()];
   if (!fixture) {
     return jsonResponse({ num_found: 0, start: 0, docs: [] });
   }
-  return jsonResponse(exact ? fixture.exact : fixture.q);
+  const { docs } = (exact ? fixture.exact : fixture.q) as {
+    docs: FixtureDoc[];
+  };
+  const wanted = editions
+    ? docs.filter(({ key }) => editions[2].includes(`"${key}"`))
+    : docs;
+  return jsonResponse({ docs: withFields(wanted, fields) });
 }
 
 const fetchMock = vi.fn<typeof fetch>();
+
+/** The query parameters of every request made so far. */
+const requests = () =>
+  fetchMock.mock.calls.map(([input]) => new URL(String(input)).searchParams);
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
@@ -95,14 +124,56 @@ describe("searchBooks", () => {
     ]);
   });
 
-  it("asks for editions only in the general search, since they're slow", async () => {
-    await searchBooks("the art of fielding");
+  it("never asks a search for editions, ISBNs or page counts, which are slow or unused", async () => {
+    await searchBooks("my brilliant friend");
 
-    const [title, general] = fetchMock.mock.calls.map(([input]) =>
-      new URL(String(input)).searchParams.get("fields")
+    const [titles, everything] = requests().map((r) => r.get("fields"));
+    for (const fields of [titles, everything]) {
+      expect(fields).not.toMatch(/editions|isbn|pages/);
+    }
+  });
+
+  it("doesn't follow up when the first result's title is what was typed", async () => {
+    // Its third result, Moneyball, isn't, which doesn't matter.
+    const [first] = await searchBooks("the art of fielding");
+    expect(first.title).toBe("The Art of Fielding");
+    expect(requests()).toHaveLength(2);
+  });
+
+  it("doesn't follow up on a search for an author", async () => {
+    const novel = { key: "/works/OL1W", title: "N", author_name: ["Ann Lee"] };
+    fetchMock.mockImplementation(async () => jsonResponse({ docs: [novel] }));
+    await searchBooks("ann lee");
+    expect(requests()).toHaveLength(2);
+  });
+
+  it("asks for the editions of a first result that's titled otherwise", async () => {
+    await searchBooks("my brilliant friend");
+
+    const followUps = requests().slice(2);
+    expect(followUps).toHaveLength(1);
+    // The typed words pick the edition. The other results match already.
+    expect(followUps[0].get("q")).toBe(
+      '(my brilliant friend) AND key:("/works/OL16520879W")'
     );
-    expect(title).not.toContain("editions");
-    expect(general).toContain("editions.title");
+    expect(followUps[0].get("fields")).toBe("key,editions,editions.title");
+  });
+
+  it.each([
+    ["fails", () => jsonResponse({ error: "down" }, 503)],
+    ["finds nothing", () => jsonResponse({ docs: [] })],
+  ])("keeps the first results when the follow-up %s", async (_, answer) => {
+    fetchMock.mockImplementation(async (input) => {
+      const q = new URL(String(input)).searchParams.get("q") ?? "";
+      return EDITIONS_QUERY.test(q) ? answer() : searchRouter(input);
+    });
+
+    const results = await searchBooks("my brilliant friend");
+    expect(requests()).toHaveLength(3);
+    expect(results).toHaveLength(5);
+    expect(results).toContainEqual(
+      expect.objectContaining({ id: "OL16520879W", title: "L'amica geniale" })
+    );
   });
 
   it.each([
@@ -290,13 +361,22 @@ describe("getWork", () => {
     title: "Cien años de soledad",
     author_name: ["Gabriel García Márquez"],
     cover_i: 1,
+    isbn: ["9780060883287"],
+    number_of_pages_median: 417,
   };
   const EDITIONS = /\/works\/OL274505W\/editions\.json$/;
   function serve(editions: Response) {
     fetchMock.mockImplementation(async (input) =>
       EDITIONS.test(new URL(String(input)).pathname)
         ? editions.clone()
-        : jsonResponse({ docs: [work] })
+        : jsonResponse({
+            docs: withFields(
+              [work],
+              (new URL(String(input)).searchParams.get("fields") ?? "").split(
+                ","
+              )
+            ),
+          })
     );
   }
   const editions = jsonResponse({
@@ -316,6 +396,9 @@ describe("getWork", () => {
       title: "One Hundred Years of Solitude",
       author: "Gabriel García Márquez",
       externalId: "OL274505W",
+      // Search leaves these out, but we save them.
+      isbn: "9780060883287",
+      pageCount: 417,
     });
   });
 

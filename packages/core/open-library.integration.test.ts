@@ -88,7 +88,9 @@ describe("getWork (live Open Library)", { timeout: 20000 }, () => {
     const [found] = await searchBooks(query);
     expect(await getWork(found.externalId, found.title)).toEqual({
       ...found,
+      // Search doesn't fetch these.
       isbn: expect.anything(),
+      pageCount: expect.anything(),
     });
   });
 

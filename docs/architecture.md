@@ -149,6 +149,8 @@ The iPhone app gets a push notification when a meeting is scheduled or its book 
 
 Open Library is slow, so a search asks it two things at once: works with those title words, and its general search (`BookSearchKind`, `packages/core/open-library.ts`). `rankBooks` (`packages/core/book-ranking.ts`) puts both answers in order.
 
+Books are often listed under their original title ("L'amica geniale"). The title readers know comes from the edition that matches their words, but asking for that on every result makes a search several times slower. So `addEditions` asks in a second request, about at most three books, and only when the first result's title isn't what was typed.
+
 - **The website and AI apps** call `books.search`, which waits for both.
 - **The iPhone app** calls `books.candidates` once for each and ranks them itself with `booksSoFar`. The first answer shows only the books that are plainly right. The rest go underneath, so nothing moves as someone taps. The website doesn't, because Next.js runs server actions one at a time.
 
