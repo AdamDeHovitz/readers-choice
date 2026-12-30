@@ -151,6 +151,8 @@ Open Library is slow, so a search asks it two things at once: works with those t
 
 Books are often listed under their original title ("L'amica geniale"). The title readers know comes from the edition that matches their words, but asking for that on every result makes a search several times slower. So `addEditions` asks in a second request, about at most three books, and only when the first result's title isn't what was typed.
 
+Every request goes through `request` in `open-library.ts`, which follows [their rules](https://openlibrary.org/developers/api): it names the app and our contact address (3 requests a second instead of 1), and searches are cached for a day. `searchWords` drops punctuation that is query syntax to them. Failures are logged with their status, so look for 429s in Vercel's logs. `/works/_autocomplete` is no faster: it runs the same general search.
+
 - **The website and AI apps** call `books.search`, which waits for both.
 - **The iPhone app** calls `books.candidates` once for each and ranks them itself with `booksSoFar`. The first answer shows only the books that are plainly right. The rest go underneath, so nothing moves as someone taps. The website doesn't, because Next.js runs server actions one at a time.
 

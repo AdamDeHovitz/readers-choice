@@ -1,5 +1,6 @@
 import "server-only";
 import type { ActionResult } from "@readers-choice/contract/result";
+import { CONTACT_EMAIL } from "@readers-choice/core/contact";
 import { UserError } from "@readers-choice/core/user-error";
 
 /**
@@ -19,8 +20,7 @@ const DB_ERROR_MESSAGES: Record<string, string> = {
   last_admin: "Cannot remove the last admin",
   already_member: "You are already a member of this book club",
   club_invite_only: "This book club is invite-only",
-  account_suspended:
-    "This account is suspended for breaking the community rules. Email readerschoice@dehovitz.com if you think that's wrong.",
+  account_suspended: `This account is suspended for breaking the community rules. Email ${CONTACT_EMAIL} if you think that's wrong.`,
   email_unverified:
     "Confirm your email address first: open the link we emailed you. To get a new one, sign in at readers-choice.dehovitz.com.",
   session_ended: "Your session has ended. Please sign in again.",

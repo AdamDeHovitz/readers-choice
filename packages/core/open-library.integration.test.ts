@@ -50,6 +50,11 @@ const FIRST_RESULT: [string, string, string][] = [
   ["war and pea", "war and peace", ""],
   ["sophie’s cho", "sophie's choice", "styron"],
   ["9780571152230", "new york trilogy", "auster"], // ISBN
+  // Punctuation that is query syntax to Open Library.
+  ["Trust / Hernan Diaz", "trust", "az"], // listed as "Hernán Díaz"
+  ["10:04 ben lerner", "10:04", "ben lerner"],
+  ["J.R.R. Tolkien", "", "tolkien"],
+  ["It", "it", "stephen king"], // too short for the general search
 ];
 
 const isBook = (book: BookSearchResult, title: string, author: string) =>

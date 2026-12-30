@@ -4,7 +4,12 @@
  * in open-library.integration.test.ts.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { getWork, getWorkDescription, searchBooks } from "./open-library";
+import {
+  findCandidates,
+  getWork,
+  getWorkDescription,
+  searchBooks,
+} from "./open-library";
 import artOfFieldingExact from "./__fixtures__/open-library/search-art-of-fielding-title-suggest.json";
 import artOfFieldingQ from "./__fixtures__/open-library/search-art-of-fielding-q.json";
 import brilliantFriendExact from "./__fixtures__/open-library/search-my-brilliant-friend-title-suggest.json";
@@ -96,7 +101,7 @@ const requests = () =>
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -178,15 +183,15 @@ describe("searchBooks", () => {
 
   it.each([
     // The last word may be unfinished.
-    ["New York Trilo", '("New York" trilo*)'],
+    ["New York Trilo", '("new york" trilo*)'],
     ["dune", "(dune*)"],
-    ["Sophie's cho", '("Sophie\'s" cho*)'],
+    ["Sophie's cho", '("sophie\'s" cho*)'],
     ["sophie’s", "(sophie's*)"], // iPhones type curly apostrophes
     ["l'étran", "(l'étran*)"],
     ["война и мир", '("война и" мир*)'],
     ["catch-twenty", '("catch-" twenty*)'],
     // Too short to look up by its beginning.
-    ["New York Tr", '"New York Tr"'],
+    ["New York Tr", '"new york tr"'],
     ["it", '"it"'],
     // Not words, or scripts written without spaces.
     ["1984", '"1984"'],
@@ -194,16 +199,36 @@ describe("searchBooks", () => {
     ["the 1990s", '"the 1990s"'],
     ["ノルウェイの森", '"ノルウェイの森"'],
     // Nothing the reader types is query syntax.
-    ['the "art" of fielding', '("the  art  of" fielding*)'],
+    ['the "art" of fielding', '("the art of" fielding*)'],
     ["war NOT", '("war" not*)'],
-    ["title:(foo", '("title:(" foo*)'],
-    ["foo*) OR key:*", '"foo*) OR key:*"'],
+    ["title:(foo", '("title" foo*)'],
+    ["foo*) OR key:*", '("foo or" key*)'],
     ["(dune", "(dune*)"],
-    ["trilogy!", '"trilogy!"'],
+    ["trilogy!", "(trilogy*)"],
   ])("looks up the title %j as %s", async (typed, expected) => {
     await searchBooks(typed);
     const url = new URL(String(fetchMock.mock.calls[0][0]));
     expect(url.searchParams.get("q")).toBe(`title_suggest:${expected}`);
+  });
+
+  it.each([
+    ["The  Overstory ", "the overstory"], // one cache entry however it's typed
+    ["Trust / Hernan Diaz", "trust hernan diaz"],
+    ["Trust - Hernan Diaz", "trust hernan diaz"],
+    ["10:04 ben lerner", "10 04 ben lerner"],
+    ["NOT a love story", "not a love story"],
+    ["Where’d You Go, Bernadette?", "where'd you go, bernadette"],
+    ["M*A*S*H", "mash"],
+    ["Catch-22", "catch-22"],
+    ["J.R.R. Tolkien", "j.r.r. tolkien"],
+  ])("searches generally for %j as %j", async (typed, expected) => {
+    await findCandidates(typed, "everything");
+    expect(requests()[0].get("q")).toBe(expected);
+  });
+
+  it("skips the general search when it's too short for Open Library", async () => {
+    await searchBooks("it");
+    expect(requests().map((r) => r.get("q"))).toEqual(['title_suggest:"it"']);
   });
 
   it("finds a book whose title is only partly typed", async () => {
@@ -352,6 +377,31 @@ describe("searchBooks", () => {
   it("returns [] when both searches fail", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ error: "down" }, 503));
     expect(await searchBooks("the art of fielding")).toEqual([]);
+  });
+});
+
+describe("every request", () => {
+  it("says who's calling, and gives up in time", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({}, 503));
+    await searchBooks("dune");
+    await getWork("OL1W", "Dune");
+    await getWorkDescription("OL1W");
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(new Headers(init?.headers).get("User-Agent")).toMatch(
+        /^ReadersChoice \(\S+@\S+\)$/
+      );
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it("logs a failure, without what was searched for", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({}, 429));
+    await findCandidates("dune", "titles");
+    expect(vi.mocked(console.warn).mock.calls).toEqual([
+      ["Open Library /search.json failed:", 429],
+    ]);
   });
 });
 
