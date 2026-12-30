@@ -1,13 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@readers-choice/core/contact";
 
 /** The address people write to, on every public page that gives one. */
-const CONTACT = "readerschoice@dehovitz.com";
-
 export function ContactLink() {
   return (
-    <a className="text-primary underline" href={`mailto:${CONTACT}`}>
-      {CONTACT}
+    <a className="text-primary underline" href={`mailto:${CONTACT_EMAIL}`}>
+      {CONTACT_EMAIL}
     </a>
   );
 }

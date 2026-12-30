@@ -12,6 +12,7 @@ import {
   type Rankable,
 } from "./book-ranking";
 import { cachedInit } from "./cached-fetch";
+import { CONTACT_EMAIL } from "./contact";
 import { normalizeApiText } from "./normalize-text";
 
 interface OpenLibrarySearchDoc {
@@ -66,31 +67,83 @@ const EDITION_FIELDS = "key,editions,editions.title";
 /** How many of the top results addEditions may ask about. */
 const MAX_EDITION_LOOKUPS = 3;
 
+/** Open Library refuses general searches shorter than this (422). */
+const MIN_GENERAL_LENGTH = 3;
+
+/**
+ * Who's calling. Open Library asks apps to say, with a way to reach them: it
+ * allows 3 requests a second instead of 1, and may block those that don't.
+ * https://openlibrary.org/developers/api
+ */
+const USER_AGENT = `ReadersChoice (${CONTACT_EMAIL})`;
+
+const DAY_SECONDS = 24 * 60 * 60;
+
+/** GET one JSON resource; null, and a line in the logs, on any failure. */
+async function request<T>(
+  path: string,
+  { timeoutMs = 5000, cacheSeconds }: RequestOptions = {}
+): Promise<T | null> {
+  // Without the query string: what people search for stays out of the logs.
+  const failed = (reason: unknown) => {
+    console.warn(`Open Library ${path.split("?")[0]} failed:`, reason);
+    return null;
+  };
+  try {
+    const response = await fetch(
+      `${OPEN_LIBRARY_API}${path}`,
+      cachedInit({
+        headers: { "User-Agent": USER_AGENT },
+        signal: AbortSignal.timeout(timeoutMs),
+        ...(cacheSeconds && { next: { revalidate: cacheSeconds } }),
+      })
+    );
+    if (!response.ok) return failed(response.status);
+    return (await response.json()) as T;
+  } catch (error) {
+    return failed(error instanceof Error ? error.name : error);
+  }
+}
+
+interface RequestOptions {
+  timeoutMs?: number;
+  /** How long the web server may reuse the answer. Default: not at all. */
+  cacheSeconds?: number;
+}
+
 /** One /search.json request; returns [] on any failure so search fails soft. */
 async function fetchSearch(
   q: string,
   limit: number,
-  { fields = SEARCH_FIELDS, timeoutMs = 5000 } = {}
+  {
+    fields = SEARCH_FIELDS,
+    timeoutMs,
+  }: { fields?: string; timeoutMs?: number } = {}
 ): Promise<OpenLibrarySearchDoc[]> {
-  const params = new URLSearchParams({
-    q,
-    limit: String(limit),
-    fields,
-  });
-  try {
-    const response = await fetch(
-      `${OPEN_LIBRARY_API}/search.json?${params}`,
-      cachedInit({
-        signal: AbortSignal.timeout(timeoutMs),
-        next: { revalidate: 3600 },
-      })
-    );
-    if (!response.ok) return [];
-    const data: { docs?: OpenLibrarySearchDoc[] } = await response.json();
-    return data.docs ?? [];
-  } catch {
-    return [];
-  }
+  const params = new URLSearchParams({ q, limit: String(limit), fields });
+  const data = await request<{ docs?: OpenLibrarySearchDoc[] }>(
+    `/search.json?${params}`,
+    { timeoutMs, cacheSeconds: DAY_SECONDS }
+  );
+  return data?.docs ?? [];
+}
+
+/**
+ * The words to look for in what someone typed. Drops the characters that are
+ * query syntax to Open Library, which can make it find nothing ("Trust /
+ * Hernan Diaz"), and lowercases, so that "NOT" isn't an operator and the same
+ * search typed differently is cached once. Keeps dots: "J.R.R. Tolkien" finds
+ * more than "j r r tolkien".
+ */
+function searchWords(typed: string): string {
+  return typed
+    .replace(/[‘’]/g, "'") // Curly ones, which iPhones type, match nothing.
+    .replace(/\*/g, "") // M*A*S*H
+    .replace(/[+!(){}[\]^"“”~?:\\/&|]/g, " ")
+    .replace(/(^|\s)-+/g, " ") // Excludes the next word; "catch-22" is fine.
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
 /**
@@ -98,16 +151,13 @@ async function fetchSearch(
  * The reader may still be typing the last one, so it matches any word it
  * begins: `new york trilo` becomes `title_suggest:("new york" trilo*)`.
  */
-function titleSearch(typed: string): string {
-  // Curly apostrophes, which iPhones type, match nothing.
-  const text = typed.replace(/[‘’]/g, "'").replace(/["\\]/g, " ");
-  const last = unfinishedWord(text);
-  if (!last) return `title_suggest:"${text}"`;
+function titleSearch(words: string): string {
+  const last = unfinishedWord(words);
+  if (!last) return `title_suggest:"${words}"`;
 
-  const before = text.slice(0, -last.length).trim();
+  const before = words.slice(0, -last.length).trim();
   const phrase = normalize(before) ? `"${before}" ` : "";
-  // Lowercase, or a last word of "NOT" would be an operator.
-  return `title_suggest:(${phrase}${last.toLowerCase()}*)`;
+  return `title_suggest:(${phrase}${last}*)`;
 }
 
 /**
@@ -126,21 +176,22 @@ export async function findCandidates(
   query: string,
   kind: BookSearchKind
 ): Promise<BookCandidate[]> {
-  const trimmed = query.trim();
-  if (!normalize(trimmed)) return [];
+  const words = searchWords(query);
+  if (!normalize(words)) return [];
+  if (kind === "everything" && words.length < MIN_GENERAL_LENGTH) return [];
   const docs =
     kind === "titles"
       ? // Common words ("new york") can take Open Library over five seconds,
         // when the other search has usually failed and this is all there is.
-        await fetchSearch(titleSearch(trimmed), 20, { timeoutMs: 8000 })
-      : await fetchSearch(trimmed, 10);
+        await fetchSearch(titleSearch(words), 20, { timeoutMs: 8000 })
+      : await fetchSearch(words, 10);
   const candidates = docs.map((doc) => ({
     ...formatOpenLibraryWork(doc, doc.title),
     authors: doc.author_name ?? [],
     editionTitles: [],
     editionCount: doc.edition_count ?? 0,
   }));
-  return kind === "titles" ? candidates : addEditions(trimmed, candidates);
+  return kind === "titles" ? candidates : addEditions(words, candidates);
 }
 
 /**
@@ -199,17 +250,10 @@ export async function searchBooks(query: string): Promise<BookSearchResult[]> {
 
 /** The titles of a work's editions, or null if they can't be fetched. */
 async function fetchEditionTitles(workId: string): Promise<string[] | null> {
-  try {
-    const response = await fetch(
-      `${OPEN_LIBRARY_API}/works/${workId}/editions.json?limit=1000`,
-      { signal: AbortSignal.timeout(5000) }
-    );
-    if (!response.ok) return null;
-    const data: { entries?: { title?: string }[] } = await response.json();
-    return (data.entries ?? []).flatMap(({ title }) => title ?? []);
-  } catch {
-    return null;
-  }
+  const data = await request<{ entries?: { title?: string }[] }>(
+    `/works/${workId}/editions.json?limit=1000`
+  );
+  return data && (data.entries ?? []).flatMap(({ title }) => title ?? []);
 }
 
 /**
@@ -242,27 +286,6 @@ export async function getWork(
 }
 
 /**
- * Get detailed work information including description
- */
-async function getWorkDetails(workId: string): Promise<OpenLibraryWork | null> {
-  try {
-    const response = await fetch(
-      `${OPEN_LIBRARY_API}/works/${encodeURIComponent(workId)}.json`
-    );
-
-    if (!response.ok) {
-      return null;
-    }
-
-    const data: OpenLibraryWork = await response.json();
-    return data;
-  } catch (error) {
-    console.error(`Error fetching work details for ${workId}:`, error);
-    return null;
-  }
-}
-
-/**
  * Work descriptions can be a string or an object with a value property
  */
 function extractDescription(work: OpenLibraryWork): string | undefined {
@@ -279,7 +302,9 @@ function extractDescription(work: OpenLibraryWork): string | undefined {
 export async function getWorkDescription(
   workId: string
 ): Promise<string | undefined> {
-  const work = await getWorkDetails(workId);
+  const work = await request<OpenLibraryWork>(
+    `/works/${encodeURIComponent(workId)}.json`
+  );
   return work ? extractDescription(work) : undefined;
 }
 

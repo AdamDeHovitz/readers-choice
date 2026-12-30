@@ -2,6 +2,7 @@ import "server-only";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { after } from "next/server";
+import { CONTACT_EMAIL } from "@readers-choice/core/contact";
 
 export interface Email {
   to: string;
@@ -10,7 +11,6 @@ export interface Email {
   html: string;
 }
 
-const REPLY_TO = "readerschoice@dehovitz.com";
 const TIMEOUT_MS = 10_000;
 
 /**
@@ -60,7 +60,7 @@ export async function sendEmail(email: Email): Promise<void> {
     body: JSON.stringify({
       ...email,
       from: `Readers' Choice <noreply@${domain}>`,
-      reply_to: REPLY_TO,
+      reply_to: CONTACT_EMAIL,
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
