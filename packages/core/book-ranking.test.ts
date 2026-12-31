@@ -133,6 +133,13 @@ describe("booksSoFar", () => {
     ).toEqual([novel, peach]);
   });
 
+  it("trusts the catalog on a title typed exactly, however few its editions", () => {
+    const novel = book("Orbital", "Samantha Harvey", 4);
+    const catalog = [novel, book("Orbital Mechanics", "John Prussing", 2)];
+    expect(booksSoFar("orbital", { catalog }, ["catalog"])).toEqual([novel]);
+    expect(booksSoFar("orbita", { catalog }, ["catalog"])).toEqual([]);
+  });
+
   it("shows an author's books at once, but not books about them", () => {
     const query = "paul auster";
     const everything = [trilogy, moonPalace];

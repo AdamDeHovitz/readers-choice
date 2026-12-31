@@ -278,13 +278,21 @@ function isByAuthor({ authors }: Rankable, query: string): boolean {
 }
 
 /** The start of one search's answer that's plainly right; see booksSoFar. */
-function sureOf<T extends Rankable>(query: string, found: Found<T>): T[] {
-  const candidates = rank(query, found).slice(0, MAX_RESULTS);
-  const unsure = candidates.findIndex(
-    ({ book, titleFits }) =>
+function sureOf<T extends Rankable>(
+  query: string,
+  search: BookSearch,
+  books: T[]
+): T[] {
+  const candidates = rank<T>(query, { [search]: books }).slice(0, MAX_RESULTS);
+  const unsure = candidates.findIndex(({ book, titleFits }) => {
+    // The catalog has only books people read, so there an exact title is
+    // enough: recent novels have few editions.
+    if (search === "catalog" && titleFits === 3) return false;
+    return (
       book.editionCount < WELL_KNOWN ||
       (titleFits < 2 && !isByAuthor(book, query))
-  );
+    );
+  });
   return candidates
     .slice(0, unsure === -1 ? undefined : unsure)
     .map(({ book }) => book);
@@ -308,7 +316,7 @@ export function booksSoFar<T extends Rankable>(
 ): T[] {
   let early: T[] = [];
   for (const search of answered) {
-    early = sureOf(query, { [search]: found[search] });
+    early = sureOf(query, search, found[search] ?? []);
     if (early.length > 0) break;
   }
   if (!BOOK_SEARCHES.every((search) => found[search])) return early;

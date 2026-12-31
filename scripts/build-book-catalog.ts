@@ -2,7 +2,7 @@
  * Builds the book catalog (packages/core/book-catalog.ts) from Open Library's
  * monthly data dumps: https://openlibrary.org/developers/dumps
  *
- *   node scripts/build-book-catalog.ts <folder> [least reading lists, 20]
+ *   node scripts/build-book-catalog.ts <folder> [least reading lists, 10]
  *
  * The folder holds the reading-log, works, authors and editions dumps, as
  * downloaded. Together they're 18 GB, and archive.org is slow. Use the dumps:
@@ -76,11 +76,18 @@ const keyOf = (line: string) => line.split("\t", 2)[1];
 const recordOf = (line: string): unknown =>
   JSON.parse(line.slice(line.indexOf("{")));
 
+/**
+ * A copy of part of a line, to keep. V8 makes parts of strings point into the
+ * whole, so each one kept would keep the megabyte it was read in.
+ */
+const copy = (text: string) => Buffer.from(text).toString();
+
 async function readersByWork(folder: string, least: number) {
   const readers = new Map<string, number>();
   await eachLine(folder, "reading-log", (line) => {
     const key = line.slice(0, line.indexOf("\t"));
-    readers.set(key, (readers.get(key) ?? 0) + 1);
+    const count = readers.get(key);
+    readers.set(count ? key : copy(key), (count ?? 0) + 1);
   });
   return new Map([...readers].filter(([, count]) => count >= least));
 }
@@ -88,9 +95,9 @@ async function readersByWork(folder: string, least: number) {
 async function readWorks(folder: string, readers: Map<string, number>) {
   const works = new Map<string, Work>();
   await eachLine(folder, "works", (line) => {
-    const key = keyOf(line);
-    const count = readers.get(key);
+    const count = readers.get(keyOf(line));
     if (!count) return;
+    const key = copy(keyOf(line));
     const { title, subtitle, covers, authors } = recordOf(line) as WorkRecord;
     if (!title) return;
     works.set(key, {
@@ -121,7 +128,7 @@ async function addAuthors(folder: string, works: Map<string, Work>) {
     const key = keyOf(line);
     if (!wanted.has(key)) return;
     const { name } = recordOf(line) as { name?: string };
-    if (name) names.set(key, name);
+    if (name) names.set(copy(key), name);
   });
   for (const work of works.values()) {
     work.authors = work.authorKeys.flatMap((key) => names.get(key) ?? []);
@@ -166,7 +173,7 @@ function otherTitles({ title, titles }: Work): string[] {
     .map(([, other]) => other.title);
 }
 
-const [folder, least = "20"] = process.argv.slice(2);
+const [folder, least = "10"] = process.argv.slice(2);
 if (!folder) {
   console.error("Usage: node scripts/build-book-catalog.ts <folder> [least]");
   process.exit(2);
