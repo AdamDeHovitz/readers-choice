@@ -68,3 +68,29 @@ describe("findCandidates", () => {
     expect(names).not.toContain("books.candidates");
   });
 });
+
+describe("searchBooks", () => {
+  const viewer: Viewer = { userId: "me", name: "Me", db: fakeDb([]).db };
+
+  it("answers with the books alone, ranked, without what ranking needed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          docs: [
+            { key: "/works/OL2W", title: "Dune Messiah", edition_count: 100 },
+            { key: "/works/OL1W", title: "Dune", edition_count: 150 },
+          ],
+        })
+      )
+    );
+    const { result } = await executeOperation(books.searchBooks, viewer, {
+      query: "dune",
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: { books: [{ externalId: "OL1W" }, { externalId: "OL2W" }] },
+    });
+    expect(JSON.stringify(result)).not.toContain("editionCount");
+  });
+});
