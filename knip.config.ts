@@ -16,9 +16,10 @@ const config: KnipConfig = {
       // Named by eslint.config.mjs as the "typescript" import resolver.
       ignoreDependencies: [
         "eslint-import-resolver-typescript",
-        // scripts/mobile-parity.ts reads the workspaces' own packages.
+        // scripts/mobile-parity.ts and build-book-catalog.ts read these.
         "zod",
         "@readers-choice/contract",
+        "@readers-choice/core",
       ],
     },
     "apps/web": {

@@ -147,14 +147,16 @@ The iPhone app gets a push notification when a meeting is scheduled or its book 
 
 ## Book search
 
-Open Library is slow, so a search asks it two things at once: works with those title words, and its general search (`BookSearchKind`, `packages/core/open-library.ts`). `rankBooks` (`packages/core/book-ranking.ts`) puts both answers in order.
+Open Library takes seconds, so a search also looks in our own **catalog** of popular books, which takes milliseconds. It's a file (`apps/web/server/book-catalog.tsv.gz`) that the server keeps in memory: a table would add a trip to the database, and a swap at each update, for data that changes a few times a year. It has the books on 20 or more of Open Library's reading lists, and finds words anywhere in the titles and authors, or a title spelled much the same (`packages/core/book-catalog.ts`). Anything it lacks, new books above all, comes from Open Library. `scripts/build-book-catalog.ts` rebuilds it from their data dumps; do that every few months.
+
+A search asks Open Library two things at once: works with those title words, and its general search (`OpenLibrarySearch`, `packages/core/open-library.ts`). `rankBooks` (`packages/core/book-ranking.ts`) puts all the answers in order.
 
 Books are often listed under their original title ("L'amica geniale"). The title readers know comes from the edition that matches their words, but asking for that on every result makes a search several times slower. So `addEditions` asks in a second request, about at most three books, and only when the first result's title isn't what was typed.
 
 Every request goes through `request` in `open-library.ts`, which follows [their rules](https://openlibrary.org/developers/api): it names the app and our contact address (3 requests a second instead of 1), and searches are cached for a day. `searchWords` drops punctuation that is query syntax to them. Failures are logged with their status, so look for 429s in Vercel's logs. `/works/_autocomplete` is no faster: it runs the same general search.
 
-- **The website and the iPhone app** call `books.candidates` once for each and rank them with `booksSoFar`. The first answer shows only the books that are plainly right. The rest go underneath, so nothing moves as someone taps. The website uses `/api/v1` for this (`apps/web/hooks/use-book-search.ts`), because Next.js runs server actions one at a time.
-- **AI apps** call `books.search`, which waits for both.
+- **The website and the iPhone app** call `books.candidates` once for each of the three (`BOOK_SEARCHES`) and rank them with `booksSoFar`. The first with any shows only the books that are plainly right. The rest go underneath, so nothing moves as someone taps. The website uses `/api/v1` for this (`apps/web/hooks/use-book-search.ts`), because Next.js runs server actions one at a time.
+- **AI apps** call `books.search`, which waits for all three.
 
 ## Theme deck
 

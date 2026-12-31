@@ -1,3 +1,4 @@
+import { BOOK_SEARCHES } from "@readers-choice/core/book-ranking";
 import { z } from "zod";
 import { defineContract } from "./operation";
 import { foundBook } from "./schemas";
@@ -12,18 +13,18 @@ export const searchBooks = defineContract({
 });
 
 /**
- * One of the two searches `books.search` waits for, so the app can show what
- * the faster one finds. Rank the answers with `booksSoFar`
+ * One of the searches `books.search` waits for (BOOK_SEARCHES in
+ * packages/core/book-ranking.ts), so clients can show what the fastest finds. Rank the answers with `booksSoFar`
  * (packages/core/book-ranking.ts).
  */
 export const findCandidates = defineContract({
   name: "books.candidates",
   kind: "query",
   description:
-    "Run one of the two Open Library searches behind books.search, and return what it finds unranked.",
+    "Run one of the searches behind books.search, and return what it finds unranked.",
   input: z.object({
     query: z.string().trim().max(200),
-    kind: z.enum(["titles", "everything"]),
+    kind: z.enum(BOOK_SEARCHES),
   }),
   output: z.object({
     books: z.array(

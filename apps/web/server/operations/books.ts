@@ -6,6 +6,7 @@ import {
   searchBooks as searchOpenLibrary,
   type BookSearchResult,
 } from "@readers-choice/core/open-library";
+import { findInCatalog } from "../book-catalog";
 import { implement } from "../operation";
 
 const UNAVAILABLE = "Book search is unavailable right now";
@@ -19,21 +20,26 @@ const toFoundBook = (book: BookSearchResult): FoundBook => ({
   publishedYear: book.publishedYear ?? null,
 });
 
-/** Search Open Library. Anyone signed in may. */
+/** Search our catalog and Open Library. Anyone signed in may. */
 export const searchBooks = implement(
   contract.searchBooks,
   UNAVAILABLE,
   async (_ctx, { query }) => ({
-    books: (await searchOpenLibrary(query)).map(toFoundBook),
+    books: (await searchOpenLibrary(query, await findInCatalog(query))).map(
+      toFoundBook
+    ),
   })
 );
 
-/** One half of that search. Anyone signed in may. */
+/** One part of that search. Anyone signed in may. */
 export const findCandidates = implement(
   contract.findCandidates,
   UNAVAILABLE,
   async (_ctx, { query, kind }) => ({
-    books: (await findOpenLibraryCandidates(query, kind)).map((book) => ({
+    books: (kind === "catalog"
+      ? await findInCatalog(query)
+      : await findOpenLibraryCandidates(query, kind)
+    ).map((book) => ({
       ...toFoundBook(book),
       subtitle: book.subtitle,
       authors: book.authors,

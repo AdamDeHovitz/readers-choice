@@ -1,5 +1,5 @@
 /**
- * Puts what the two Open Library searches found (open-library.ts) in order.
+ * Puts what the searches for a book found in order.
  * Pure, so the app can rank each search's books as they arrive.
  */
 
@@ -15,11 +15,15 @@ export interface Rankable {
   editionCount: number;
 }
 
+/**
+ * The searches a client runs at once: our own catalog of popular books
+ * (book-catalog.ts), and Open Library's two (open-library.ts).
+ */
+export const BOOK_SEARCHES = ["catalog", "titles", "everything"] as const;
+export type BookSearch = (typeof BOOK_SEARCHES)[number];
+
 /** What each search found; leave out one that hasn't answered. */
-export interface Found<T extends Rankable> {
-  titles?: T[];
-  everything?: T[];
-}
+export type Found<T extends Rankable> = Partial<Record<BookSearch, T[]>>;
 
 export const MAX_RESULTS = 5;
 
@@ -105,7 +109,7 @@ function titleQueryFor(book: Rankable, query: string): string {
   return kept.length > 0 ? kept.join(" ") : query;
 }
 
-interface ParsedQuery {
+export interface ParsedQuery {
   normalized: string;
   /** The last word, if it may be unfinished. */
   partial: string | null;
@@ -113,7 +117,7 @@ interface ParsedQuery {
   mainTitle: string | null;
 }
 
-function parseQuery(query: string): ParsedQuery {
+export function parseQuery(query: string): ParsedQuery {
   const last = unfinishedWord(query.trim());
   const colon = query.search(/:\s/); // Not the one in "10:04".
   return {
@@ -166,16 +170,21 @@ interface Ranked<T extends Rankable> {
 
 function rank<T extends Rankable>(
   query: string,
-  { titles = [], everything = [] }: Found<T>
+  { catalog = [], titles = [], everything = [] }: Found<T>
 ): Ranked<T>[] {
   const parsed = parseQuery(query);
   const { normalized, partial } = parsed;
   if (!normalized) return [];
 
-  // One entry per work. The general search's copy wins, as it has the edition.
+  // One entry per work. The general search's copy wins, but
+  // keeps edition titles that only another has.
   const works = new Map<string, T>();
-  for (const book of [...titles, ...everything]) {
-    works.set(book.externalId, book);
+  for (const book of [...catalog, ...titles, ...everything]) {
+    const editionTitles =
+      book.editionTitles.length > 0
+        ? book.editionTitles
+        : (works.get(book.externalId)?.editionTitles ?? []);
+    works.set(book.externalId, { ...book, editionTitles });
   }
 
   const matches = [...works.values()].map((book, order) => {
@@ -268,32 +277,41 @@ function isByAuthor({ authors }: Rankable, query: string): boolean {
     .every((word) => names.has(word));
 }
 
-/**
- * The books to show while the searches come in. The first to answer shows
- * only the books that are plainly right: well known, and either titled what
- * was typed or by that author. It stops at the first book it's unsure of,
- * which may belong above the rest ("James", a new novel, above "James and the
- * Giant Peach"). Once both have answered, the others `rankBooks` puts at the
- * top go underneath, so a book never moves as someone taps it.
- *
- * `first` is the search that answered first, or null if they came together.
- */
-export function booksSoFar<T extends Rankable>(
-  query: string,
-  found: Found<T>,
-  first: keyof Found<T> | null
-): T[] {
-  const firstOnly: Found<T> = first ? { [first]: found[first] } : {};
-  const candidates = rank(query, firstOnly).slice(0, MAX_RESULTS);
+/** The start of one search's answer that's plainly right; see booksSoFar. */
+function sureOf<T extends Rankable>(query: string, found: Found<T>): T[] {
+  const candidates = rank(query, found).slice(0, MAX_RESULTS);
   const unsure = candidates.findIndex(
     ({ book, titleFits }) =>
       book.editionCount < WELL_KNOWN ||
       (titleFits < 2 && !isByAuthor(book, query))
   );
-  const early = candidates
+  return candidates
     .slice(0, unsure === -1 ? undefined : unsure)
     .map(({ book }) => book);
-  if (!found.titles || !found.everything) return early;
+}
+
+/**
+ * The books to show while the searches come in. The first that has any shows
+ * only the books that are plainly right: well known, and either titled what
+ * was typed or by that author. It stops at the first book it's unsure of,
+ * which may belong above the rest ("James", a new novel, above "James and the
+ * Giant Peach"). Once all have answered, the others `rankBooks` puts at the
+ * top go underneath, so a book never moves as someone taps it.
+ *
+ * `answered` lists the searches that answered, in the order they did. One
+ * that failed goes in `found` with no books, and may be left out of it.
+ */
+export function booksSoFar<T extends Rankable>(
+  query: string,
+  found: Found<T>,
+  answered: BookSearch[]
+): T[] {
+  let early: T[] = [];
+  for (const search of answered) {
+    early = sureOf(query, { [search]: found[search] });
+    if (early.length > 0) break;
+  }
+  if (!BOOK_SEARCHES.every((search) => found[search])) return early;
 
   const shown = new Set(early.map(({ externalId }) => externalId));
   const rest = rankBooks(query, found)

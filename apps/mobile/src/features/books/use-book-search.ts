@@ -1,51 +1,43 @@
 import { findCandidates } from "@readers-choice/contract/books";
-import { booksSoFar } from "@readers-choice/core/book-ranking";
+import {
+  BOOK_SEARCHES,
+  booksSoFar,
+  type BookSearch,
+} from "@readers-choice/core/book-ranking";
 import { useOperationQuery } from "@/api/queries";
 
 /**
- * Both searches for a book at once, showing what the first finds while the
- * other runs. Later books only ever go underneath.
+ * Every search for a book at once, showing what the first finds while the
+ * others run. Later books only ever go underneath.
  */
 export function useBookSearch(query: string, enabled: boolean) {
-  const options = { enabled };
-  const titles = useOperationQuery(
-    findCandidates,
-    { query, kind: "titles" },
-    options
-  );
-  const everything = useOperationQuery(
-    findCandidates,
-    { query, kind: "everything" },
-    options
-  );
-
+  const searches = {
+    catalog: useCandidates(query, "catalog", enabled),
+    titles: useCandidates(query, "titles", enabled),
+    everything: useCandidates(query, "everything", enabled),
+  };
   const books = booksSoFar(
     query,
     {
-      // One that failed found nothing, so the other's books all show.
-      titles: titles.isError ? [] : titles.data?.books,
-      everything: everything.isError ? [] : everything.data?.books,
+      // One that failed found nothing, so the others' books all show.
+      catalog: booksIn(searches.catalog),
+      titles: booksIn(searches.titles),
+      everything: booksIn(searches.everything),
     },
-    firstToAnswer(titles, everything)
+    BOOK_SEARCHES.filter((kind) => searches[kind].isSuccess).sort(
+      (a, b) => searches[a].dataUpdatedAt - searches[b].dataUpdatedAt
+    )
   );
+  const all = Object.values(searches);
   return {
     books,
-    searching: titles.isPending || everything.isPending,
-    error: titles.error ?? everything.error,
+    searching: all.some(({ isPending }) => isPending),
+    error: all.find(({ error }) => error)?.error ?? null,
   };
 }
 
-interface Answer {
-  isSuccess: boolean;
-  dataUpdatedAt: number;
-}
+const useCandidates = (query: string, kind: BookSearch, enabled: boolean) =>
+  useOperationQuery(findCandidates, { query, kind }, { enabled });
 
-function firstToAnswer(titles: Answer, everything: Answer) {
-  if (!titles.isSuccess && !everything.isSuccess) return null;
-  if (!everything.isSuccess) return "titles";
-  if (!titles.isSuccess) return "everything";
-  if (titles.dataUpdatedAt === everything.dataUpdatedAt) return null;
-  return titles.dataUpdatedAt < everything.dataUpdatedAt
-    ? "titles"
-    : "everything";
-}
+const booksIn = ({ isError, data }: ReturnType<typeof useCandidates>) =>
+  isError ? [] : data?.books;

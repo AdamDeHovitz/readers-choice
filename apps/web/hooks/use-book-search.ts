@@ -4,42 +4,41 @@ import { useEffect, useState } from "react";
 import { findCandidates } from "@readers-choice/contract/books";
 import { createOperationClient } from "@readers-choice/contract/client";
 import type { OutputOf } from "@readers-choice/contract/operation";
-import type { ActionResult } from "@readers-choice/contract/result";
-import { booksSoFar } from "@readers-choice/core/book-ranking";
-import type { BookSearchKind } from "@readers-choice/core/open-library";
+import {
+  BOOK_SEARCHES,
+  booksSoFar,
+  type BookSearch,
+  type Found,
+} from "@readers-choice/core/book-ranking";
 
 const MIN_LENGTH = 2;
 const DELAY_MS = 250;
-const KINDS: BookSearchKind[] = ["titles", "everything"];
 
 /**
  * This site's own API, not a server action: Next.js runs those one at a time,
- * so the two searches, and the next one typed, would wait in line.
+ * so these searches, and the next one typed, would wait in line.
  */
 const api = createOperationClient({ baseUrl: "" });
 
-type Answer = ActionResult<OutputOf<typeof findCandidates>>;
-
 interface Search {
   query: string;
-  answers: Partial<Record<BookSearchKind, Answer>>;
-  /** The search that found books first; what it showed stays on top. */
-  first: BookSearchKind | null;
+  found: Found<OutputOf<typeof findCandidates>["books"][number]>;
+  /** The searches that answered, in the order they did. */
+  answered: BookSearch[];
+  /** What the last one to fail said. */
+  error: string | null;
 }
 
 const startOf = (query: string): Search => ({
   query,
-  answers: {},
-  first: null,
+  found: {},
+  answered: [],
+  error: null,
 });
 
-/** One that failed found nothing, so the other's books all show. */
-const booksIn = (answer: Answer | undefined) =>
-  answer && (answer.success ? answer.data.books : []);
-
 /**
- * Both searches for a book at once, after a pause in typing, showing what the
- * first finds while the other runs. Later books only ever go underneath.
+ * Every search for a book at once, after a pause in typing, showing what the
+ * first finds while the others run. Later books only ever go underneath.
  */
 export function useBookSearch(typed: string) {
   const [search, setSearch] = useState(() => startOf(""));
@@ -49,18 +48,20 @@ export function useBookSearch(typed: string) {
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    async function ask(kind: BookSearchKind) {
+    async function ask(kind: BookSearch) {
       const answer = await api.call(findCandidates, { query, kind });
       if (cancelled) return;
-      setSearch(({ answers, first }) => ({
+      setSearch(({ found, answered, error }) => ({
         query,
-        answers: { ...answers, [kind]: answer },
-        first: first ?? (answer.success ? kind : null),
+        // One that failed found nothing, so the others' books all show.
+        found: { ...found, [kind]: answer.success ? answer.data.books : [] },
+        answered: [...answered, kind],
+        error: answer.success ? error : answer.error,
       }));
     }
     const timer = setTimeout(() => {
       setSearch(startOf(query));
-      for (const kind of KINDS) void ask(kind);
+      for (const kind of BOOK_SEARCHES) void ask(kind);
     }, DELAY_MS);
     return () => {
       cancelled = true;
@@ -68,26 +69,16 @@ export function useBookSearch(typed: string) {
     };
   }, [active, query]);
 
-  const { answers, first } =
+  const { found, answered, error } =
     active && search.query === query ? search : startOf(query);
-  const { titles, everything } = answers;
-  const books = booksSoFar(
-    query,
-    { titles: booksIn(titles), everything: booksIn(everything) },
-    first
-  );
-  const failed = [titles, everything].find(
-    (answer) => answer?.success === false
-  );
-  const searching = active && !(titles && everything);
+  const books = booksSoFar(query, found, answered);
+  const searching = active && answered.length < BOOK_SEARCHES.length;
+  const empty = active && !searching && books.length === 0;
   return {
     books,
     searching,
     /** Set only when there's nothing else to show. */
-    error:
-      !searching && books.length === 0 && failed?.success === false
-        ? failed.error
-        : null,
-    foundNothing: active && !searching && !failed && books.length === 0,
+    error: empty ? error : null,
+    foundNothing: empty && !error,
   };
 }

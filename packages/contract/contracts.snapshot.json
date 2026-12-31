@@ -162,7 +162,7 @@
     {
       "name": "books.candidates",
       "kind": "query",
-      "description": "Run one of the two Open Library searches behind books.search, and return what it finds unranked.",
+      "description": "Run one of the searches behind books.search, and return what it finds unranked.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -174,6 +174,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "catalog",
               "titles",
               "everything"
             ]

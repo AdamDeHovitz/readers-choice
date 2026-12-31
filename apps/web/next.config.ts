@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
     root: workspaceRoot,
   },
   outputFileTracingRoot: workspaceRoot,
+  // Read from disk by server/book-catalog.ts, which tracing can't see.
+  outputFileTracingIncludes: {
+    "/api/v1/[operation]": ["./server/book-catalog.tsv.gz"],
+    "/api/mcp": ["./server/book-catalog.tsv.gz"],
+  },
   // Shared workspace packages ship TypeScript source.
   transpilePackages: ["@readers-choice/core", "@readers-choice/contract"],
   async headers() {
