@@ -54,6 +54,18 @@ const FIRST_RESULT: [string, string, string][] = [
   ["Trust / Hernan Diaz", "trust", "az"], // listed as "Hernán Díaz"
   ["10:04 ben lerner", "10:04", "ben lerner"],
   ["J.R.R. Tolkien", "", "tolkien"],
+  // Typed with a subtitle, which study guides have in their titles.
+  ["Sapiens: A Brief History of Humankind", "sapiens", "harari"],
+  [
+    "Quiet: The Power of Introverts in a World That Can't Stop Talking",
+    "quiet",
+    "susan cain",
+  ],
+  [
+    "Bad Blood: Secrets and Lies in a Silicon Valley Startup",
+    "bad blood",
+    "carreyrou",
+  ],
   ["It", "it", "stephen king"], // too short for the general search
 ];
 

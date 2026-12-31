@@ -7,6 +7,8 @@ export interface Rankable {
   /** One per work, however many editions it has. */
   externalId: string;
   title: string;
+  /** Open Library keeps it apart: "A Brief History of Humankind". */
+  subtitle: string | null;
   authors: string[];
   /** Editions that matched the search, e.g. an English translation. */
   editionTitles: string[];
@@ -103,16 +105,45 @@ function titleQueryFor(book: Rankable, query: string): string {
   return kept.length > 0 ? kept.join(" ") : query;
 }
 
-/** The normalized query, and its last word if that may be unfinished. */
-function parseQuery(query: string): {
+interface ParsedQuery {
   normalized: string;
+  /** The last word, if it may be unfinished. */
   partial: string | null;
-} {
+  /** What comes before a colon: "quiet" in "Quiet: The Power of Introverts". */
+  mainTitle: string | null;
+}
+
+function parseQuery(query: string): ParsedQuery {
   const last = unfinishedWord(query.trim());
+  const colon = query.search(/:\s/); // Not the one in "10:04".
   return {
     normalized: normalize(query),
     partial: last && (normalize(last).split(" ").at(-1) ?? null),
+    mainTitle: colon === -1 ? null : normalize(query.slice(0, colon)) || null,
   };
+}
+
+/**
+ * How well a book's own title matches; `titleQuery` is from titleQueryFor.
+ * Open Library keeps subtitles apart, or doesn't have them, while study guides
+ * repeat them in their titles. So a typed subtitle mustn't count against the
+ * book itself: it's an exact match on what comes before a colon, or on its
+ * title and subtitle together. The subtitle counts only for a query that has
+ * the whole title and goes on, or "a novel" would match thousands of books.
+ */
+function ownTitleMatch(
+  { title, subtitle }: Rankable,
+  titleQuery: string,
+  { partial, mainTitle }: ParsedQuery
+): number {
+  const own = normalize(title);
+  if (own === mainTitle) return 3;
+  const match = titleMatch(title, titleQuery, partial);
+  if (!subtitle || !titleQuery.startsWith(`${own} `)) return match;
+  return Math.max(
+    match,
+    titleMatch(`${title} ${subtitle}`, titleQuery, partial)
+  );
 }
 
 /**
@@ -120,11 +151,10 @@ function parseQuery(query: string): {
  * name, so it may be known by another title.
  */
 export function isTitledOtherwise(query: string, book: Rankable): boolean {
-  const { normalized, partial } = parseQuery(query);
-  const titleQuery = titleQueryFor(book, normalized);
+  const parsed = parseQuery(query);
+  const titleQuery = titleQueryFor(book, parsed.normalized);
   return (
-    titleMatch(book.title, titleQuery, partial) === 0 &&
-    !isByAuthor(book, query)
+    ownTitleMatch(book, titleQuery, parsed) === 0 && !isByAuthor(book, query)
   );
 }
 
@@ -138,7 +168,8 @@ function rank<T extends Rankable>(
   query: string,
   { titles = [], everything = [] }: Found<T>
 ): Ranked<T>[] {
-  const { normalized, partial } = parseQuery(query);
+  const parsed = parseQuery(query);
+  const { normalized, partial } = parsed;
   if (!normalized) return [];
 
   // One entry per work. The general search's copy wins, as it has the edition.
@@ -149,9 +180,16 @@ function rank<T extends Rankable>(
 
   const matches = [...works.values()].map((book, order) => {
     const titleQuery = titleQueryFor(book, normalized);
-    const allTitles = [book.title, ...book.editionTitles];
-    let best = { match: 0, title: book.title };
-    for (const title of allTitles) {
+    const allTitles = [
+      book.title,
+      ...(book.subtitle ? [book.subtitle] : []),
+      ...book.editionTitles,
+    ];
+    let best = {
+      match: ownTitleMatch(book, titleQuery, parsed),
+      title: book.title,
+    };
+    for (const title of book.editionTitles) {
       const match = titleMatch(title, titleQuery, partial);
       if (match > best.match) best = { match, title };
     }

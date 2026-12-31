@@ -224,6 +224,12 @@
                     }
                   ]
                 },
+                "subtitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "authors": {
                   "type": "array",
                   "items": {
@@ -249,6 +255,7 @@
                 "author",
                 "coverUrl",
                 "publishedYear",
+                "subtitle",
                 "authors",
                 "editionTitles",
                 "editionCount"

@@ -9,6 +9,7 @@ const book = (
 ): Rankable => ({
   externalId: `${title} / ${author}`,
   title,
+  subtitle: null,
   authors: [author],
   editionTitles,
   editionCount,
@@ -20,6 +21,49 @@ const trilogy = book("The New York Trilogy", "Paul Auster", 70);
 const opera = book("Der Ritt der Walkuren", "Richard Wagner", 90);
 const moonPalace = book("Moon Palace", "Paul Auster", 34);
 const biography = book("Paul Auster", "Mark Brown", 2);
+
+describe("rankBooks", () => {
+  const sapiens = {
+    ...book("Sapiens", "Yuval Noah Harari", 89),
+    subtitle: "A Brief History of Humankind",
+  };
+  const summary = book(
+    "Summary of Sapiens: A Brief History of Humankind",
+    "BookNation",
+    1
+  );
+
+  it.each([
+    "Sapiens: A Brief History of Humankind",
+    "sapiens a brief hist",
+    "sapiens a brief history of humankind harari",
+  ])("puts the book above its study guides for %j", (query) => {
+    const found = { titles: [summary], everything: [sapiens, summary] };
+    expect(rankBooks(query, found)).toEqual([sapiens, summary]);
+  });
+
+  it("takes what's before a colon as the title, when there's no subtitle to compare", () => {
+    const quiet = book("Quiet", "Susan Cain", 60);
+    const guide = book("Analysis of Quiet: The Power of Introverts", "R", 1);
+    const found = { titles: [guide], everything: [guide, quiet] };
+    expect(rankBooks("Quiet: The Power of Introverts", found)).toEqual([
+      quiet,
+      guide,
+    ]);
+    // A colon inside a title isn't one before a subtitle.
+    const time = book("10:04", "Ben Lerner", 12);
+    const ten = book("10", "Nobody", 50);
+    expect(rankBooks("10:04", { titles: [ten, time] })[0]).toEqual(time);
+  });
+
+  it("doesn't match a subtitle alone", () => {
+    const novel = { ...book("Trust", "Hernan Diaz", 40), subtitle: "A Novel" };
+    const titled = book("A Novel Bookstore", "Laurence Cossé", 12);
+    expect(rankBooks("a novel", { titles: [titled, novel] })[0]).toEqual(
+      titled
+    );
+  });
+});
 
 describe("booksSoFar", () => {
   it("shows a well-known title at once, and adds the rest underneath", () => {

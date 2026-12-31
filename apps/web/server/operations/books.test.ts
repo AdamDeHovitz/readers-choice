@@ -34,6 +34,7 @@ describe("findCandidates", () => {
           {
             externalId: "OL1W",
             author: "Frank Herbert",
+            subtitle: null,
             authors: ["Frank Herbert"],
             coverUrl: null,
             editionTitles: [],
@@ -41,6 +42,23 @@ describe("findCandidates", () => {
           },
         ],
       },
+    });
+  });
+
+  it("says so when Open Library fails, as a refusal the app won't retry", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({}, { status: 503 }))
+    );
+    const { result } = await executeOperation(books.findCandidates, viewer, {
+      query: "dune",
+      kind: "titles",
+    });
+    expect(result).toEqual({
+      success: false,
+      error: "Open Library isn't answering. Try again in a moment.",
+      code: "refused",
     });
   });
 
