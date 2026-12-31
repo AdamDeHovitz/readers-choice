@@ -14,10 +14,12 @@ import {
 import { cachedInit } from "./cached-fetch";
 import { CONTACT_EMAIL } from "./contact";
 import { normalizeApiText } from "./normalize-text";
+import { UserError } from "./user-error";
 
 interface OpenLibrarySearchDoc {
   key: string; // work ID like "/works/OL45804W"
   title: string;
+  subtitle?: string;
   author_name?: string[];
   first_publish_year?: number;
   cover_i?: number; // cover image ID
@@ -54,7 +56,7 @@ export type BookCandidate = BookSearchResult & Rankable;
 const OPEN_LIBRARY_API = "https://openlibrary.org";
 const OPEN_LIBRARY_COVERS = "https://covers.openlibrary.org/b/id";
 const SEARCH_FIELDS =
-  "key,title,author_name,first_publish_year,cover_i,edition_count";
+  "key,title,subtitle,author_name,first_publish_year,cover_i,edition_count";
 /** Adds what we save with a book but don't show in search. */
 const WORK_FIELDS = `${SEARCH_FIELDS},isbn,number_of_pages_median`;
 /**
@@ -111,7 +113,7 @@ interface RequestOptions {
   cacheSeconds?: number;
 }
 
-/** One /search.json request; returns [] on any failure so search fails soft. */
+/** One /search.json request; null on any failure. */
 async function fetchSearch(
   q: string,
   limit: number,
@@ -119,13 +121,13 @@ async function fetchSearch(
     fields = SEARCH_FIELDS,
     timeoutMs,
   }: { fields?: string; timeoutMs?: number } = {}
-): Promise<OpenLibrarySearchDoc[]> {
+): Promise<OpenLibrarySearchDoc[] | null> {
   const params = new URLSearchParams({ q, limit: String(limit), fields });
   const data = await request<{ docs?: OpenLibrarySearchDoc[] }>(
     `/search.json?${params}`,
     { timeoutMs, cacheSeconds: DAY_SECONDS }
   );
-  return data?.docs ?? [];
+  return data && (data.docs ?? []);
 }
 
 /**
@@ -171,7 +173,12 @@ function titleSearch(words: string): string {
  */
 export type BookSearchKind = "titles" | "everything";
 
-/** What one of the two searches finds, unranked, for `rankBooks`. */
+/**
+ * What one of the two searches finds, unranked, for `rankBooks`. Throws a
+ * UserError if Open Library doesn't answer: finding nothing would say the book
+ * doesn't exist. (The app doesn't retry a UserError by itself, which would
+ * only make someone wait through more timeouts.)
+ */
 export async function findCandidates(
   query: string,
   kind: BookSearchKind
@@ -185,13 +192,17 @@ export async function findCandidates(
         // when the other search has usually failed and this is all there is.
         await fetchSearch(titleSearch(words), 20, { timeoutMs: 8000 })
       : await fetchSearch(words, 10);
+  if (!docs) {
+    throw new UserError("Open Library isn't answering. Try again in a moment.");
+  }
   const candidates = docs.map((doc) => ({
     ...formatOpenLibraryWork(doc, doc.title),
+    subtitle: doc.subtitle ?? null,
     authors: doc.author_name ?? [],
     editionTitles: [],
     editionCount: doc.edition_count ?? 0,
   }));
-  return kind === "titles" ? candidates : addEditions(words, candidates);
+  return kind === "titles" ? candidates : addEditions(query, words, candidates);
 }
 
 /**
@@ -204,24 +215,25 @@ export async function findCandidates(
  * by ID alone, "the outsider camus" comes back as "The Stranger".
  */
 async function addEditions(
-  typed: string,
+  query: string,
+  words: string,
   candidates: BookCandidate[]
 ): Promise<BookCandidate[]> {
-  if (!candidates[0] || !isTitledOtherwise(typed, candidates[0])) {
+  if (!candidates[0] || !isTitledOtherwise(query, candidates[0])) {
     return candidates;
   }
   const keys = candidates
     .slice(0, MAX_EDITION_LOOKUPS)
-    .filter((book) => isTitledOtherwise(typed, book))
+    .filter((book) => isTitledOtherwise(query, book))
     .map((book) => `"/works/${book.externalId}"`);
 
   const docs = await fetchSearch(
-    `(${typed}) AND key:(${keys.join(" OR ")})`,
+    `(${words}) AND key:(${keys.join(" OR ")})`,
     keys.length,
     { fields: EDITION_FIELDS }
   );
   const titles = new Map(
-    docs.map(({ key, editions }) => [
+    (docs ?? []).map(({ key, editions }) => [
       key,
       (editions?.docs ?? []).map(({ title }) => title),
     ])
@@ -234,17 +246,32 @@ async function addEditions(
 
 /**
  * Search for books; returns up to five works (one per book, not per edition),
- * once both searches have answered.
+ * once both searches have answered. If one fails, the other's books are the
+ * answer; if it has none, throws the UserError from findCandidates.
  */
 export async function searchBooks(query: string): Promise<BookSearchResult[]> {
-  const [titles, everything] = await Promise.all([
+  const [titles, everything] = await Promise.allSettled([
     findCandidates(query, "titles"),
     findCandidates(query, "everything"),
   ]);
-  return rankBooks(query, { titles, everything })
+  const books = rankBooks(query, {
+    titles: titles.status === "fulfilled" ? titles.value : [],
+    everything: everything.status === "fulfilled" ? everything.value : [],
+  });
+  if (books.length === 0) {
+    if (titles.status === "rejected") throw titles.reason;
+    if (everything.status === "rejected") throw everything.reason;
+  }
+  return books
     .slice(0, MAX_RESULTS)
     .map(
-      ({ authors: _a, editionTitles: _t, editionCount: _c, ...book }) => book
+      ({
+        subtitle: _s,
+        authors: _a,
+        editionTitles: _t,
+        editionCount: _c,
+        ...book
+      }) => book
     );
 }
 
@@ -268,9 +295,10 @@ export async function getWork(
   workId: string,
   title: string
 ): Promise<BookSearchResult | null> {
-  const [doc] = await fetchSearch(`key:"/works/${workId}"`, 1, {
+  const docs = await fetchSearch(`key:"/works/${workId}"`, 1, {
     fields: WORK_FIELDS,
   });
+  const doc = docs?.[0];
   if (doc?.key !== `/works/${workId}`) return null;
 
   const wanted = normalize(title);

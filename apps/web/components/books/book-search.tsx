@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
 import { searchBooks } from "@/app/actions/books";
 import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,11 +45,11 @@ export function BookSearch({
   children,
 }: BookSearchProps) {
   const [query, setQuery] = useState("");
-  const { results, searching: isSearching } = useDebouncedSearch(
-    query,
-    findBooks,
-    { delayMs: 250 }
-  );
+  const {
+    results,
+    error,
+    searching: isSearching,
+  } = useDebouncedSearch(query, findBooks, { delayMs: 250 });
 
   if (selectedBook) {
     return (
@@ -121,11 +122,16 @@ export function BookSearch({
         </ul>
       )}
 
-      {query.trim().length >= 2 && results.length === 0 && !isSearching && (
-        <p className="text-dark-500 py-6 text-center text-sm">
-          No books found. Try a different search.
-        </p>
-      )}
+      {error && <Alert variant="destructive">{error}</Alert>}
+
+      {query.trim().length >= 2 &&
+        results.length === 0 &&
+        !isSearching &&
+        !error && (
+          <p className="text-dark-500 py-6 text-center text-sm">
+            No books found. Try a different search.
+          </p>
+        )}
     </div>
   );
 }

@@ -28,6 +28,7 @@ export const findCandidates = defineContract({
   output: z.object({
     books: z.array(
       foundBook.extend({
+        subtitle: z.string().nullable(),
         authors: z.array(z.string()),
         editionTitles: z.array(z.string()),
         editionCount: z.number().int(),

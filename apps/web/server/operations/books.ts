@@ -35,6 +35,7 @@ export const findCandidates = implement(
   async (_ctx, { query, kind }) => ({
     books: (await findOpenLibraryCandidates(query, kind)).map((book) => ({
       ...toFoundBook(book),
+      subtitle: book.subtitle,
       authors: book.authors,
       editionTitles: book.editionTitles,
       editionCount: book.editionCount,

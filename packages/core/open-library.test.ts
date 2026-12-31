@@ -10,6 +10,7 @@ import {
   getWorkDescription,
   searchBooks,
 } from "./open-library";
+import { UserError } from "./user-error";
 import artOfFieldingExact from "./__fixtures__/open-library/search-art-of-fielding-title-suggest.json";
 import artOfFieldingQ from "./__fixtures__/open-library/search-art-of-fielding-q.json";
 import brilliantFriendExact from "./__fixtures__/open-library/search-my-brilliant-friend-title-suggest.json";
@@ -374,16 +375,26 @@ describe("searchBooks", () => {
     expect(results[0].id).toBe(THE_DISAPPEARERS);
   });
 
-  it("returns [] when both searches fail", async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ error: "down" }, 503));
-    expect(await searchBooks("the art of fielding")).toEqual([]);
+  it("says so when both searches fail", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({}, 503));
+    await expect(searchBooks("the art of fielding")).rejects.toThrow(UserError);
+  });
+
+  it("says so when one fails and the other finds nothing", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const q = new URL(String(input)).searchParams.get("q") ?? "";
+      return EXACT_QUERY.test(q)
+        ? jsonResponse({ docs: [] })
+        : jsonResponse({}, 503);
+    });
+    await expect(searchBooks("the art of fielding")).rejects.toThrow(UserError);
   });
 });
 
 describe("every request", () => {
   it("says who's calling, and gives up in time", async () => {
     fetchMock.mockImplementation(async () => jsonResponse({}, 503));
-    await searchBooks("dune");
+    await expect(searchBooks("dune")).rejects.toThrow(UserError);
     await getWork("OL1W", "Dune");
     await getWorkDescription("OL1W");
 
@@ -398,7 +409,7 @@ describe("every request", () => {
 
   it("logs a failure, without what was searched for", async () => {
     fetchMock.mockImplementation(async () => jsonResponse({}, 429));
-    await findCandidates("dune", "titles");
+    await expect(findCandidates("dune", "titles")).rejects.toThrow(UserError);
     expect(vi.mocked(console.warn).mock.calls).toEqual([
       ["Open Library /search.json failed:", 429],
     ]);
