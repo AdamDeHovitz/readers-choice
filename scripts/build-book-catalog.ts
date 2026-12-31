@@ -131,7 +131,9 @@ async function addAuthors(folder: string, works: Map<string, Work>) {
     if (name) names.set(copy(key), name);
   });
   for (const work of works.values()) {
-    work.authors = work.authorKeys.flatMap((key) => names.get(key) ?? []);
+    // Some works list an author twice.
+    const authors = work.authorKeys.flatMap((key) => names.get(key) ?? []);
+    work.authors = [...new Set(authors)];
   }
 }
 
