@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { appBanner } from "@/lib/app-banner";
 import "./globals.css";
 
 // Self-hosted (latin subset, from @fontsource; OFL licenses beside the
@@ -37,6 +38,7 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
+  itunes: appBanner(),
 };
 
 export const viewport: Viewport = {
