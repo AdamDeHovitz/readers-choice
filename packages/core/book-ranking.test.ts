@@ -56,6 +56,15 @@ describe("rankBooks", () => {
     expect(rankBooks("10:04", { titles: [ten, time] })[0]).toEqual(time);
   });
 
+  it("keeps the title a reader typed when only the catalog has it", () => {
+    const work = book("L'amica geniale", "Elena Ferrante", 60);
+    const translated = { ...work, editionTitles: ["My Brilliant Friend"] };
+    const found = { catalog: [translated], everything: [work] };
+    expect(titlesOf(rankBooks("my brilliant friend", found))).toEqual([
+      "My Brilliant Friend",
+    ]);
+  });
+
   it("doesn't match a subtitle alone", () => {
     const novel = { ...book("Trust", "Hernan Diaz", 40), subtitle: "A Novel" };
     const titled = book("A Novel Bookstore", "Laurence Cossé", 12);
@@ -73,20 +82,26 @@ describe("booksSoFar", () => {
     const titles = [study, dune];
     const everything = [messiah, dune];
 
-    expect(titlesOf(booksSoFar("dune", { titles }, "titles"))).toEqual([
+    expect(titlesOf(booksSoFar("dune", { titles }, ["titles"]))).toEqual([
       "Dune",
     ]);
-    const both = booksSoFar("dune", { titles, everything }, "titles");
+    const both = booksSoFar("dune", { catalog: [], titles, everything }, [
+      "titles",
+    ]);
     expect(both).toEqual([dune, study, messiah]);
   });
 
   it("never moves a book that was already showing", () => {
     const first = book("Emma", "Alexander McCall Smith", 12);
     const famous = book("Emma", "Jane Austen", 900);
-    const early = booksSoFar("emma", { titles: [first] }, "titles");
+    const early = booksSoFar("emma", { titles: [first] }, ["titles"]);
     expect(early).toEqual([first]);
     expect(
-      booksSoFar("emma", { titles: [first], everything: [famous] }, "titles")
+      booksSoFar(
+        "emma",
+        { catalog: [], titles: [first], everything: [famous] },
+        ["titles"]
+      )
     ).toEqual([first, famous]);
     // Ranked together, the famous one leads.
     expect(
@@ -96,14 +111,14 @@ describe("booksSoFar", () => {
 
   it("holds back an unrelated book until the title search answers", () => {
     const query = "New York Trilo";
-    expect(booksSoFar(query, { everything: [opera] }, "everything")).toEqual(
+    expect(booksSoFar(query, { everything: [opera] }, ["everything"])).toEqual(
       []
     );
     expect(
       booksSoFar(
         query,
-        { everything: [opera], titles: [trilogy] },
-        "everything"
+        { catalog: [], everything: [opera], titles: [trilogy] },
+        ["everything"]
       )
     ).toEqual([trilogy]);
   });
@@ -112,31 +127,52 @@ describe("booksSoFar", () => {
     const novel = book("James", "Percival Everett", 8);
     const peach = book("James and the Giant Peach", "Roald Dahl", 167);
     const titles = [peach, novel];
-    expect(booksSoFar("james", { titles }, "titles")).toEqual([]);
-    expect(booksSoFar("james", { titles, everything: [] }, "titles")).toEqual([
-      novel,
-      peach,
-    ]);
+    expect(booksSoFar("james", { titles }, ["titles"])).toEqual([]);
+    expect(
+      booksSoFar("james", { catalog: [], titles, everything: [] }, ["titles"])
+    ).toEqual([novel, peach]);
+  });
+
+  it("trusts the catalog on a title typed exactly, however few its editions", () => {
+    const novel = book("Orbital", "Samantha Harvey", 4);
+    const catalog = [novel, book("Orbital Mechanics", "John Prussing", 2)];
+    expect(booksSoFar("orbital", { catalog }, ["catalog"])).toEqual([novel]);
+    expect(booksSoFar("orbita", { catalog }, ["catalog"])).toEqual([]);
   });
 
   it("shows an author's books at once, but not books about them", () => {
     const query = "paul auster";
     const everything = [trilogy, moonPalace];
-    expect(booksSoFar(query, { titles: [biography] }, "titles")).toEqual([]);
-    expect(booksSoFar(query, { everything }, "everything")).toEqual(everything);
+    expect(booksSoFar(query, { titles: [biography] }, ["titles"])).toEqual([]);
+    expect(booksSoFar(query, { everything }, ["everything"])).toEqual(
+      everything
+    );
   });
 
   it("shows whatever turned up once both have answered, however obscure", () => {
     const query = "paul auster";
-    const found = { titles: [biography], everything: [] };
-    expect(booksSoFar(query, found, "everything")).toEqual([biography]);
+    const found = { catalog: [], titles: [biography], everything: [] };
+    expect(booksSoFar(query, found, ["everything"])).toEqual([biography]);
   });
 
-  it("shows nothing before either answers, and both in rank order together", () => {
-    expect(booksSoFar("dune", {}, null)).toEqual([]);
-    const found = { titles: [biography], everything: [trilogy, moonPalace] };
-    expect(booksSoFar("paul auster", found, null)).toEqual(
-      rankBooks("paul auster", found)
-    );
+  it("shows nothing before any answers", () => {
+    expect(booksSoFar("dune", {}, [])).toEqual([]);
+  });
+
+  it("goes on to the next search's books when the first has none", () => {
+    const dune = book("Dune", "Frank Herbert", 156);
+    const found = { catalog: [], titles: [dune] };
+    expect(booksSoFar("dune", found, ["catalog", "titles"])).toEqual([dune]);
+  });
+
+  it("keeps the catalog's books on top while and after the others answer", () => {
+    const dune = book("Dune", "Frank Herbert", 40);
+    const other = book("Dune", "Someone Else", 90);
+    const early = { catalog: [dune], titles: [other] };
+    expect(booksSoFar("dune", early, ["catalog", "titles"])).toEqual([dune]);
+    const all = { ...early, everything: [other] };
+    expect(
+      booksSoFar("dune", all, ["catalog", "titles", "everything"])
+    ).toEqual([dune, other]);
   });
 });

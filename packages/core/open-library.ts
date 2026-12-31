@@ -9,6 +9,7 @@ import {
   normalize,
   rankBooks,
   unfinishedWord,
+  type BookSearch,
   type Rankable,
 } from "./book-ranking";
 import { cachedInit } from "./cached-fetch";
@@ -171,7 +172,7 @@ function titleSearch(words: string): string {
  * - `everything` uses Open Library's relevance over titles, authors and
  *   edition titles, which finds title + author queries and translated works.
  */
-export type BookSearchKind = "titles" | "everything";
+export type OpenLibrarySearch = Exclude<BookSearch, "catalog">;
 
 /**
  * What one of the two searches finds, unranked, for `rankBooks`. Throws a
@@ -181,7 +182,7 @@ export type BookSearchKind = "titles" | "everything";
  */
 export async function findCandidates(
   query: string,
-  kind: BookSearchKind
+  kind: OpenLibrarySearch
 ): Promise<BookCandidate[]> {
   const words = searchWords(query);
   if (!normalize(words)) return [];
@@ -247,14 +248,19 @@ async function addEditions(
 /**
  * Search for books; returns up to five works (one per book, not per edition),
  * once both searches have answered. If one fails, the other's books are the
- * answer; if it has none, throws the UserError from findCandidates.
+ * answer; if it has none, throws the UserError from findCandidates. `catalog`
+ * is what our own catalog has for the query.
  */
-export async function searchBooks(query: string): Promise<BookSearchResult[]> {
+export async function searchBooks(
+  query: string,
+  catalog: BookCandidate[] = []
+): Promise<BookSearchResult[]> {
   const [titles, everything] = await Promise.allSettled([
     findCandidates(query, "titles"),
     findCandidates(query, "everything"),
   ]);
   const books = rankBooks(query, {
+    catalog,
     titles: titles.status === "fulfilled" ? titles.value : [],
     everything: everything.status === "fulfilled" ? everything.value : [],
   });
@@ -336,6 +342,9 @@ export async function getWorkDescription(
   return work ? extractDescription(work) : undefined;
 }
 
+export const coverUrl = (coverId: number) =>
+  `${OPEN_LIBRARY_COVERS}/${coverId}-M.jpg`;
+
 /** Convert a search result into our internal format. */
 function formatOpenLibraryWork(
   doc: OpenLibrarySearchDoc,
@@ -349,9 +358,7 @@ function formatOpenLibraryWork(
     // May be an English edition title for translated works.
     title,
     author: doc.author_name?.join(", ") || "Unknown Author",
-    coverUrl: doc.cover_i
-      ? `${OPEN_LIBRARY_COVERS}/${doc.cover_i}-M.jpg`
-      : undefined,
+    coverUrl: doc.cover_i ? coverUrl(doc.cover_i) : undefined,
     publishedYear: doc.first_publish_year,
     pageCount: doc.number_of_pages_median,
     isbn: doc.isbn?.[0],

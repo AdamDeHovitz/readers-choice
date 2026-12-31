@@ -1,11 +1,27 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { executeOperation } from "../operation";
 import type { Viewer } from "../viewer";
 import * as books from "./books";
 import { mcpOperations } from "./index";
 
+const findInCatalog = vi.hoisted(() => vi.fn());
+vi.mock("../book-catalog", () => ({ findInCatalog }));
+
+beforeEach(() => findInCatalog.mockReset().mockResolvedValue([]));
 afterEach(() => vi.unstubAllGlobals());
+
+const emma = {
+  id: "OL9W",
+  externalId: "OL9W",
+  externalSource: "open_library",
+  title: "Emma",
+  subtitle: null,
+  author: "Jane Austen",
+  authors: ["Jane Austen"],
+  editionTitles: [],
+  editionCount: 900,
+};
 
 describe("findCandidates", () => {
   const viewer: Viewer = { userId: "me", name: "Me", db: fakeDb([]).db };
@@ -62,6 +78,21 @@ describe("findCandidates", () => {
     });
   });
 
+  it("asks only our own catalog for its books", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    findInCatalog.mockResolvedValue([emma]);
+    const { result } = await executeOperation(books.findCandidates, viewer, {
+      query: "emma",
+      kind: "catalog",
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: { books: [{ externalId: "OL9W", editionCount: 900 }] },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("isn't offered to AI apps, which have books.search", () => {
     const names = mcpOperations.map(({ contract }) => contract.name);
     expect(names).toContain("books.search");
@@ -92,5 +123,21 @@ describe("searchBooks", () => {
       data: { books: [{ externalId: "OL1W" }, { externalId: "OL2W" }] },
     });
     expect(JSON.stringify(result)).not.toContain("editionCount");
+  });
+
+  it("still finds the catalog's books when Open Library fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({}, { status: 503 }))
+    );
+    findInCatalog.mockResolvedValue([emma]);
+    const { result } = await executeOperation(books.searchBooks, viewer, {
+      query: "emma",
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: { books: [{ externalId: "OL9W" }] },
+    });
   });
 });
