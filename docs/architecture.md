@@ -153,8 +153,8 @@ Books are often listed under their original title ("L'amica geniale"). The title
 
 Every request goes through `request` in `open-library.ts`, which follows [their rules](https://openlibrary.org/developers/api): it names the app and our contact address (3 requests a second instead of 1), and searches are cached for a day. `searchWords` drops punctuation that is query syntax to them. Failures are logged with their status, so look for 429s in Vercel's logs. `/works/_autocomplete` is no faster: it runs the same general search.
 
-- **The website and AI apps** call `books.search`, which waits for both.
-- **The iPhone app** calls `books.candidates` once for each and ranks them itself with `booksSoFar`. The first answer shows only the books that are plainly right. The rest go underneath, so nothing moves as someone taps. The website doesn't, because Next.js runs server actions one at a time.
+- **The website and the iPhone app** call `books.candidates` once for each and rank them with `booksSoFar`. The first answer shows only the books that are plainly right. The rest go underneath, so nothing moves as someone taps. The website uses `/api/v1` for this (`apps/web/hooks/use-book-search.ts`), because Next.js runs server actions one at a time.
+- **AI apps** call `books.search`, which waits for both.
 
 ## Theme deck
 

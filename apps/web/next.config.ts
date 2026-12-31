@@ -6,6 +6,8 @@ import type { NextConfig } from "next";
 const workspaceRoot = path.join(__dirname, "../..");
 
 const nextConfig: NextConfig = {
+  // `next dev` would write its own AGENTS.md here; ours is at the root.
+  agentRules: false,
   turbopack: {
     root: workspaceRoot,
   },

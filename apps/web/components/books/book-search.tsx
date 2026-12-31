@@ -2,21 +2,13 @@
 
 import { useState, type ReactNode } from "react";
 import { SearchIcon } from "lucide-react";
-import { searchBooks } from "@/app/actions/books";
-import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { useBookSearch } from "@/hooks/use-book-search";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { FoundBook } from "@readers-choice/contract/schemas";
-import type { ActionResult } from "@readers-choice/contract/result";
 import { BookCard } from "./book-card";
-
-/** One stable function, as useDebouncedSearch needs. */
-async function findBooks(query: string): Promise<ActionResult<FoundBook[]>> {
-  const result = await searchBooks({ query });
-  return result.success ? { ...result, data: result.data.books } : result;
-}
 
 interface BookSearchProps {
   selectedBook: FoundBook | null;
@@ -45,11 +37,7 @@ export function BookSearch({
   children,
 }: BookSearchProps) {
   const [query, setQuery] = useState("");
-  const {
-    results,
-    error,
-    searching: isSearching,
-  } = useDebouncedSearch(query, findBooks, { delayMs: 250 });
+  const { books, searching, error, foundNothing } = useBookSearch(query);
 
   if (selectedBook) {
     return (
@@ -94,15 +82,9 @@ export function BookSearch({
         />
       </div>
 
-      {isSearching && (
-        <p className="text-dark-500 text-sm" aria-live="polite">
-          Searching…
-        </p>
-      )}
-
-      {results.length > 0 && (
+      {books.length > 0 && (
         <ul aria-label="Search results" className="space-y-2">
-          {results.map((book) => {
+          {books.map((book) => {
             const reason = unavailableReason?.(book) ?? null;
             return (
               <li key={book.externalId}>
@@ -122,16 +104,20 @@ export function BookSearch({
         </ul>
       )}
 
+      {/* Under the books, so they don't move when it goes. */}
+      {searching && (
+        <p className="text-dark-500 text-sm" aria-live="polite">
+          {books.length > 0 ? "Looking for more…" : "Searching…"}
+        </p>
+      )}
+
       {error && <Alert variant="destructive">{error}</Alert>}
 
-      {query.trim().length >= 2 &&
-        results.length === 0 &&
-        !isSearching &&
-        !error && (
-          <p className="text-dark-500 py-6 text-center text-sm">
-            No books found. Try a different search.
-          </p>
-        )}
+      {foundNothing && (
+        <p className="text-dark-500 py-6 text-center text-sm">
+          No books found. Try a different search.
+        </p>
+      )}
     </div>
   );
 }

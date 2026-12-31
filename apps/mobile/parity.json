@@ -1,7 +1,7 @@
 {
   "missing": {},
   "webOnly": {
-    "books.search": "The app runs its two halves itself (books.candidates), to show books sooner; installed apps still call it",
+    "books.search": "For AI apps, and installed apps that still call it; the website and the app run its two halves (books.candidates), to show books sooner",
     "themes.toggleUpvote": "Replaced by themes.setVote; kept for installed apps that still call it",
     "clubs.delete": "Site moderation, for super admins only",
     "moderation.reports": "Site moderation, for super admins only",
