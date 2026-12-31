@@ -114,6 +114,10 @@ profile must include Associated Domains. EAS turns that on in a build where
 you're signed in to Apple; if a build fails on that entitlement, turn it on for
 the App ID in Apple's developer portal and build again.
 
+In Safari, every page of the website also shows Apple's Smart App Banner, which
+offers the app or opens it (`apps/web/lib/app-banner.ts`). On an invite, and on
+the sign-in page an invite leads to, it opens that invite.
+
 The same pairing lets iOS suggest and save passwords for the website in the app
 (`webcredentials`).
 

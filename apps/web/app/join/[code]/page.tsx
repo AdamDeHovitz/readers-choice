@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isMember } from "@/server/authz";
@@ -8,13 +9,21 @@ import { getViewer } from "@/server/viewer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { JoinBookClubButton } from "@/components/book-clubs/join-book-club-button";
+import { appBanner } from "@/lib/app-banner";
 import Link from "next/link";
 
-export default async function JoinPage({
-  params,
-}: {
+interface JoinPageProps {
   params: Promise<{ code: string }>;
-}) {
+}
+
+export async function generateMetadata({
+  params,
+}: JoinPageProps): Promise<Metadata> {
+  const { code } = await params;
+  return { itunes: appBanner(`/join/${code}`) };
+}
+
+export default async function JoinPage({ params }: JoinPageProps) {
   const [viewer, { code }] = await Promise.all([getViewer(), params]);
   const db = viewer?.db ?? createAdminClient();
   const allowed = await allowInviteLookup(db, await headers());
