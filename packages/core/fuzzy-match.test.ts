@@ -108,7 +108,8 @@ describe("isSameThemeName", () => {
     ["Set in one dya", "Set in one day"],
     ["Non-fiction", "Nonfiction"],
     ["Cafes of Paris", "Cafés of  Paris"],
-    ["Island", "Islands"],
+    ["Set in one day", "Set in one days"],
+    ["A ghost story", "A ghost stories"],
   ])("takes %j to %j for a fix", (before, after) => {
     expect(isSameThemeName(before, after)).toBe(true);
     expect(isSameThemeName(after, before)).toBe(true);

@@ -1,34 +1,43 @@
 import XCTest
 
-/// Carol suggests a theme, rewords it and deletes it, so seed data ends as it
-/// started. Meanwhile the screen picks up what another member adds: run
-/// scripts/api-as.sh beside it to see that.
+/// Carol rewords her theme in Seed Club and puts it back. One letter keeps
+/// everyone's answers; a different name warns that it would clear them.
 final class EditTheme: AppTestCase {
   func testEdit() {
     signIn("carol@example.test")
     tap("Seed Club")
     tap("Themes")
-    tap("Suggest a theme")
-    type("Heist narators", into: app.textFields["Theme"])
-    tap("Suggest theme")
-    tap("Edit Heist narators")
-    shot("edit")
-    rename("Heist narators", to: "Heist narrators")
-    tap("Save")
-    expect("Edit Heist narrators")
-    shot("renamed")
 
-    tap("Delete Heist narrators")
-    app.alerts.buttons["Delete"].tap()
-    XCTAssertTrue(element("Edit Heist narrators").waitForNonExistence(timeout: 10))
+    typeAtEnd("s", of: "Books Set in One Day")
+    XCTAssertFalse(element("That's a different theme").exists)
+    save()
+
+    typeAtEnd(" on Mars", of: "Books Set in One Days")
+    expect("That's a different theme, so the 1 answer from other members")
+    shot("warning")
+    closeSheet(showing: "Edit theme")
+    shot("list")
+
+    typeAtEnd(XCUIKeyboardKey.delete.rawValue, of: "Books Set in One Days")
+    save()
+    expect("Edit Books Set in One Day")
+    XCTAssertFalse(element("Edit Books Set in One Days").exists)
   }
 
-  private func rename(_ from: String, to name: String) {
+  /// Open a theme's edit sheet and type after its name.
+  private func typeAtEnd(_ text: String, of theme: String) {
+    tap("Edit \(theme)")
     let field = app.textFields["Theme"]
-    XCTAssertEqual(field.value as? String, from)
+    XCTAssertTrue(field.waitForExistence(timeout: 10))
+    XCTAssertEqual(field.value as? String, theme)
+    sleep(1) // the sheet is still sliding up
     field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: from.count))
-    field.typeText(name)
-    XCTAssertEqual(field.value as? String, name)
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+    field.typeText(text)
+  }
+
+  private func save() {
+    tap("Save")
+    XCTAssertTrue(element("Edit theme").waitForNonExistence(timeout: 10))
   }
 }

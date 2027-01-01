@@ -127,7 +127,7 @@ function plainWords(name: string): string[] {
 
 /**
  * Whether an edited theme name still names the same theme: only case, spacing
- * or punctuation changed, or one typo in one word. Stricter than
+ * or punctuation changed, or one word got a typo fixed or a plural. Stricter than
  * `areThemesFuzzyMatch`, which takes "Books set in Spain" for "Books set in
  * Japan": fine for spotting a duplicate, not for keeping people's answers.
  */
@@ -143,7 +143,8 @@ export function isSameThemeName(before: string, after: string): boolean {
   const [[was, is]] = changed;
   return (
     // "1960s" isn't a typo for "1980s".
-    !/\p{N}/u.test(was + is) && isOneTypoApart(was, is)
+    !/\p{N}/u.test(was + is) &&
+    (isPluralOf(was, is) || isPluralOf(is, was) || isOneTypoApart(was, is))
   );
 }
 
