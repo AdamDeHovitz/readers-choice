@@ -7,6 +7,7 @@ import {
 import {
   getMeetingPhase,
   isVotingClosed,
+  noNominationsNote,
 } from "@readers-choice/core/meeting-schedule";
 import { descriptionToPlainText } from "@readers-choice/core/sanitize-description";
 import { useOperationQuery } from "@/api/queries";
@@ -44,13 +45,8 @@ function bookCount(meeting: Meeting): string {
   return count(meeting.nominations.length, "book");
 }
 
-function NoNominations() {
-  return (
-    <EmptyState
-      title="No books nominated"
-      description="Nothing was nominated for this meeting."
-    />
-  );
+function NoNominations({ meeting }: { meeting: Meeting }) {
+  return <EmptyState {...noNominationsNote(meeting.canManage)} />;
 }
 
 /** The books, opening their history once the vote is over. */
@@ -105,7 +101,8 @@ function Nominating({ meeting }: { meeting: Meeting }) {
 }
 
 function Voting({ meeting }: { meeting: Meeting }) {
-  if (meeting.nominations.length === 0) return <NoNominations />;
+  if (meeting.nominations.length === 0)
+    return <NoNominations meeting={meeting} />;
   return (
     <>
       <Section title="Vote for a book" description={bookCount(meeting)}>
@@ -136,7 +133,8 @@ function AwaitingPick({ meeting }: { meeting: Meeting }) {
     meetingId: meeting.id,
   });
   const results = query.data?.results;
-  if (meeting.nominations.length === 0) return <NoNominations />;
+  if (meeting.nominations.length === 0)
+    return <NoNominations meeting={meeting} />;
   return (
     <>
       <Section title="Voting results">

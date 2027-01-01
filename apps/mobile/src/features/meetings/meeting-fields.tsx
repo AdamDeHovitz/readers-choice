@@ -117,7 +117,7 @@ export function MeetingFields({
           <DateTimeField
             label="Voting deadline"
             hint="(optional)"
-            description="Usually set to the meeting time."
+            description="Leave time to read the book."
             value={values.votingDeadline}
             onChange={setField("votingDeadline")}
             start={values.meetingDate || firstDate}
