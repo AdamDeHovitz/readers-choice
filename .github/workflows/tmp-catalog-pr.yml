@@ -1,0 +1,23 @@
+name: TEMPORARY catalog PR test
+on:
+  push:
+    branches: [feat/catalog-refresh]
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+jobs:
+  pr:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/53161183389
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: book-catalog
+          path: ${{ runner.temp }}/out
+          run-id: 53161183389
+          github-token: ${{ github.token }}
+      - run: scripts/catalog-pr.sh "$RUNNER_TEMP/out"

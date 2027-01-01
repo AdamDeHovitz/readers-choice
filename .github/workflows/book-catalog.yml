@@ -9,8 +9,6 @@ on:
   schedule:
     - cron: "0 6 5 * *" # the 5th; a month's dump appears around the 1st
   workflow_dispatch:
-  push:
-    branches: [feat/catalog-refresh] # TEMPORARY, for testing
 
 permissions:
   contents: read
@@ -46,7 +44,8 @@ jobs:
       - name: Compare with the current one
         id: compare
         run: |
-          if git diff --quiet -- "$CATALOG"; then
+          # The contents: Node versions compress the same text differently.
+          if cmp -s <(gunzip -c "$RUNNER_TEMP/before.tsv.gz") <(gunzip -c "$CATALOG"); then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Nothing changed since the last rebuild." >> "$GITHUB_STEP_SUMMARY"
             exit 0
