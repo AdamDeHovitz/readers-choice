@@ -6,7 +6,7 @@ import {
   useQueryClient,
   type QueryKey,
 } from "@tanstack/react-query";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback } from "react";
 import type {
   InputOf,
@@ -56,6 +56,9 @@ async function run<C extends OperationContract>(
   return response;
 }
 
+/** How often a `live` query looks for other members' changes. */
+const LIVE_MS = 30_000;
+
 /**
  * Read through a query operation, cached under its contract's key. Refetches
  * stale data when its screen comes back into view: tabs and the screens under
@@ -69,11 +72,14 @@ export function useOperationQuery<C extends OperationContract>(
     enabled?: boolean;
     /** Show the last input's answer while a new one loads. */
     keepPrevious?: boolean;
+    /** Ask again every 30 seconds while the screen is in view. */
+    live?: boolean;
   } = {}
 ) {
   const queryClient = useQueryClient();
   const queryKey = queryKeyFor(contract, input);
   const queryHash = hashKey(queryKey);
+  const isFocused = useIsFocused();
   useFocusEffect(
     useCallback(() => {
       void queryClient.refetchQueries(
@@ -86,6 +92,8 @@ export function useOperationQuery<C extends OperationContract>(
     queryKey,
     queryFn: async () => (await run(contract, input)).data,
     enabled: options.enabled,
+    // Pauses by itself while the app is in the background.
+    refetchInterval: options.live && isFocused ? LIVE_MS : false,
     placeholderData: options.keepPrevious ? keepPreviousData : undefined,
   });
 }

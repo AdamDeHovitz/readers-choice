@@ -20,7 +20,9 @@ export function SuspendedAccounts({
           <li key={account.id} className="flex items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{account.name}</p>
-              <p className="text-dark-500 truncate text-xs">{account.email}</p>
+              <p className="text-subtle-foreground truncate text-xs">
+                {account.email}
+              </p>
             </div>
             <Button
               variant="outline"

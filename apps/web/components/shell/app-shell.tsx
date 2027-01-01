@@ -91,7 +91,8 @@ function AccountLink({ name }: { name: string }) {
   return (
     <Link
       href="/settings"
-      aria-label="Account and settings"
+      // Includes what's on it, for people who control the screen by voice.
+      aria-label={`Account and settings, ${initials(name)}`}
       title={name}
       className="bg-cream-50/80 text-dark-900 hover:bg-cream-50 ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold transition-colors"
     >

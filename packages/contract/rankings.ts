@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { keys } from "./keys";
 import { defineContract } from "./operation";
-import { pickYear, rowId } from "./schemas";
+import { bookReader, pickYear, rowId } from "./schemas";
 
 const yearBook = z.object({
   id: z.string(),
@@ -85,14 +85,6 @@ export const getClubRanking = defineContract({
     keys.clubRankingsView(bookClubId, "club", year),
 });
 export type ClubRanking = z.output<typeof getClubRanking.output>;
-
-const bookReader = z.object({
-  userId: z.string(),
-  name: z.string(),
-  avatarUrl: z.string().nullable(),
-  rank: z.number().int(),
-});
-export type BookReader = z.output<typeof bookReader>;
 
 export const getBookReaders = defineContract({
   name: "rankings.book",

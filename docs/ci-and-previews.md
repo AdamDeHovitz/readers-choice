@@ -27,6 +27,14 @@ To add a check, make it an npm script, then add its name to `scripts/check.sh` a
 
 Merging to `main` deploys to production (https://readers-choice.dehovitz.com; the old readers-choice.vercel.app address redirects there, see `apps/web/vercel.json`). Deploys never run migrations. Vercel preview URLs are behind SSO.
 
+## Dependencies
+
+Dependabot opens PRs for security fixes only. Update everything else by hand, in small groups.
+
+- **Update with npm 10, or 11.18 and later.** npm 11.2 to 11.17 drops `overrides` for anything the mobile app brings in, because of how it follows workspace links. `npm ci` then fails, saying the lockfile is out of sync. Check yours with `npm -v`; `npx npm@10 update <package>` works from any version.
+- **`minimatch` under `@expo/fingerprint` is overridden** because Expo asks for `^10.2.6`, which has known flaws and no fixed 10.x release. Dependabot resolves versions with an npm that has the same bug, so its `minimatch` run fails with "still resolves it to 10.2.6". Update it yourself with `npx npm@10 update minimatch`. Drop the override when Expo moves to 11.
+- **Expo and React Native packages** follow `npm run doctor -w @readers-choice/mobile`. Run `scripts/mobile-update.sh check` before and after: if the native fingerprint changes, app updates stop reaching installed phones until there's a new build.
+
 ## Preview database (staging)
 
 Vercel previews use a shared **staging** Supabase project, never production. Staging also hosts wedding-map and root-registry in their own schemas (`wedding_map`, `root_registry`). Readers-choice owns `public`, and the reset only touches `public`.

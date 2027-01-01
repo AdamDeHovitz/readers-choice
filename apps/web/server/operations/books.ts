@@ -6,7 +6,9 @@ import {
   searchBooks as searchOpenLibrary,
   type BookSearchResult,
 } from "@readers-choice/core/open-library";
+import { loadForMember } from "../authz";
 import { findInCatalog } from "../book-catalog";
+import * as history from "../book-history";
 import { implement } from "../operation";
 
 const UNAVAILABLE = "Book search is unavailable right now";
@@ -47,4 +49,30 @@ export const findCandidates = implement(
       editionCount: book.editionCount,
     })),
   })
+);
+
+/** What a club did with one book (members only). */
+export const getBookHistory = implement(
+  contract.getBookHistory,
+  "Failed to load the book",
+  async (ctx, { bookClubId, bookId }) => {
+    const { membership, data: forMember } = await loadForMember(
+      ctx,
+      bookClubId,
+      () => history.loadBookHistory(ctx.viewer, bookClubId, bookId)
+    );
+    return forMember(membership);
+  }
+);
+
+/** Books nominated more than once (members only). */
+export const listRepeatNominations = implement(
+  contract.listRepeatNominations,
+  "Failed to load nominations",
+  async (ctx, { bookClubId }) => {
+    const { data: books } = await loadForMember(ctx, bookClubId, () =>
+      history.getRepeatNominations(ctx.db, bookClubId)
+    );
+    return { books };
+  }
 );

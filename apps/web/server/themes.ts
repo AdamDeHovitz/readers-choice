@@ -1,7 +1,10 @@
 import "server-only";
 import { cache } from "react";
 import type { ClubTheme } from "@readers-choice/contract/themes";
-import { findFuzzyMatch } from "@readers-choice/core/fuzzy-match";
+import {
+  findFuzzyMatch,
+  isSameThemeName,
+} from "@readers-choice/core/fuzzy-match";
 import type { ThemeRef } from "@readers-choice/core/theme-deck";
 import {
   isClubTheme,
@@ -47,7 +50,7 @@ async function findThemeId(
  * the club doesn't have one by that exact name. Blank names mean "no theme".
  *
  * Themes are shared club-wide (other meetings and votes reference them), so
- * they're matched by name and never renamed.
+ * they're matched by name. Only `editTheme` renames one.
  */
 export async function findOrCreateTheme(
   db: Db,
@@ -82,6 +85,48 @@ export async function findOrCreateTheme(
 }
 
 /**
+ * Refuse a theme name too like one the club already has. A starter others
+ * turned down isn't on the club's list, so "already exists" would make no
+ * sense: it's returned instead, for the new theme to replace.
+ */
+async function refuseSimilarName(
+  db: Db,
+  bookClubId: string,
+  name: string,
+  userId: string,
+  /** The theme being renamed, which may be like itself. */
+  exceptId?: string
+): Promise<{ id: string; starterKey: string | null } | null> {
+  const { data, error } = await db
+    .from("themes")
+    .select(
+      "id, name, starter_key, submitted_by, theme_votes (interested), meetings (id)"
+    )
+    .eq("book_club_id", bookClubId);
+  if (error) throw error;
+
+  const themes = data.filter((theme) => theme.id !== exceptId);
+  const similar = findFuzzyMatch(name, themes);
+  const existing = themes.find((theme) => theme.id === similar?.id);
+  if (!existing) return null;
+
+  const isListed = isClubTheme({
+    isStarter: isStarter(existing),
+    upvoteCount: existing.theme_votes.filter((v) => v.interested).length,
+    timesUsed: existing.meetings.length,
+  });
+  if (!isListed) return { id: existing.id, starterKey: existing.starter_key };
+
+  const blocked = await getBlockedIds({ db, userId });
+  if (existing.submitted_by && blocked.has(existing.submitted_by)) {
+    throw new UserError("The club already has a theme like that");
+  }
+  throw new UserError(
+    `Theme "${existing.name}" already exists (similar to "${name}")`
+  );
+}
+
+/**
  * Create a suggested theme unless the club has one with a similar name, and
  * count its suggester as interested. A blank pitch is stored as none.
  */
@@ -95,46 +140,24 @@ export async function suggestTheme(
   if (!trimmed) throw new UserError("Theme name is required");
   refuseObjectionable("club", trimmed, pitch);
 
-  const { data: themes, error } = await db
-    .from("themes")
-    .select(
-      "id, name, starter_key, submitted_by, theme_votes (interested), meetings (id)"
-    )
-    .eq("book_club_id", bookClubId);
-  if (error) throw error;
-
-  const similar = findFuzzyMatch(trimmed, themes);
-  const existing = themes.find((theme) => theme.id === similar?.id);
-  const hiddenStarter =
-    existing &&
-    !isClubTheme({
-      isStarter: isStarter(existing),
-      upvoteCount: existing.theme_votes.filter((v) => v.interested).length,
-      timesUsed: existing.meetings.length,
-    });
-  if (existing && !hiddenStarter) {
-    const blocked = await getBlockedIds({ db, userId: submittedBy });
-    if (existing.submitted_by && blocked.has(existing.submitted_by)) {
-      throw new UserError("The club already has a theme like that");
-    }
-    throw new UserError(
-      `Theme "${existing.name}" already exists (similar to "${trimmed}")`
-    );
-  }
-
+  const declined = await refuseSimilarName(
+    db,
+    bookClubId,
+    trimmed,
+    submittedBy
+  );
   const suggestion = {
     name: trimmed,
     description: pitch?.trim() || null,
     submitted_by: submittedBy,
   };
-  // A starter others turned down isn't on the club's list, so "already
-  // exists" would make no sense: it becomes this member's suggestion.
+  // A starter others turned down becomes this member's suggestion.
   const { data, error: writeError } = await (
-    existing
+    declined
       ? db
           .from("themes")
           .update(suggestion)
-          .eq("id", existing.id)
+          .eq("id", declined.id)
           .is("submitted_by", null)
       : db.from("themes").insert({ ...suggestion, book_club_id: bookClubId })
   )
@@ -142,7 +165,7 @@ export async function suggestTheme(
     .single();
   if (writeError) throw writeError;
 
-  if (existing) {
+  if (declined) {
     // Those noes were to the bare idea. Members get asked about this pitch.
     const { error: resetError } = await db
       .from("theme_votes")
@@ -200,8 +223,8 @@ export async function getThemeSuggestions(
     .map((theme) => theme.name);
 }
 
-/** A theme row for the operations: `canDelete` depends on the member. */
-export type ThemeRecord = Omit<ClubTheme, "canDelete"> & {
+/** A theme row for the operations: `canDelete` and `canEdit` depend on the member. */
+export type ThemeRecord = Omit<ClubTheme, "canDelete" | "canEdit"> & {
   starterKey: string | null;
   /** Someone the viewer blocked suggested it. Never show it to them. */
   isHidden: boolean;
@@ -287,6 +310,8 @@ export const getBookClubThemes = cache(async function getBookClubThemes(
 export interface ThemeContext {
   id: string;
   bookClubId: string;
+  name: string;
+  pitch: string | null;
   submittedBy: string | null;
   isStarter: boolean;
   timesUsed: number;
@@ -299,7 +324,9 @@ export async function getThemeContext(
 ): Promise<ThemeContext> {
   const { data, error } = await db
     .from("themes")
-    .select("id, book_club_id, submitted_by, starter_key, meetings (id)")
+    .select(
+      "id, book_club_id, name, description, submitted_by, starter_key, meetings (id)"
+    )
     .eq("id", themeId)
     .maybeSingle();
   if (error) throw error;
@@ -307,6 +334,8 @@ export async function getThemeContext(
   return {
     id: data.id,
     bookClubId: data.book_club_id,
+    name: data.name,
+    pitch: data.description,
     submittedBy: data.submitted_by,
     isStarter: isStarter(data),
     timesUsed: data.meetings.length,
@@ -414,6 +443,74 @@ export async function resolveTheme(
   }
   if (error) throw error;
   return data.id;
+}
+
+/**
+ * Change a theme's name or pitch, whichever is given, and return how many
+ * answers that cleared. Answers are to the name, so unless only a typo was
+ * fixed (`isSameThemeName`), other members' are deleted and they're asked
+ * again. The editor's own stays.
+ */
+export async function editTheme(
+  db: Db,
+  theme: ThemeContext,
+  { name = theme.name, pitch }: { name?: string; pitch?: string },
+  userId: string
+): Promise<number> {
+  const renamed = name !== theme.name;
+  const changes: { name: string; description?: string | null } = { name };
+  if (pitch !== undefined) changes.description = pitch.trim() || null;
+  refuseObjectionable(
+    "club",
+    renamed ? name : null,
+    changes.description === theme.pitch ? null : changes.description
+  );
+
+  const declined =
+    renamed &&
+    (await refuseSimilarName(db, theme.bookClubId, name, userId, theme.id));
+  const isNewTheme = !isSameThemeName(theme.name, name);
+  if (declined) {
+    const { error } = await db
+      .from("themes")
+      .delete()
+      .eq("id", declined.id)
+      .is("submitted_by", null);
+    if (error) throw error;
+  }
+
+  // Before the rename: if that fails, members are only asked again. The other
+  // way round, a retry would see no new name and keep answers to the old one.
+  let answersCleared = 0;
+  if (isNewTheme) {
+    const { data, error } = await db
+      .from("theme_votes")
+      .delete()
+      .eq("theme_id", theme.id)
+      .neq("user_id", userId)
+      .select("id");
+    if (error) throw error;
+    answersCleared = data.length;
+  }
+
+  const { data, error } = await db
+    .from("themes")
+    .update({
+      ...changes,
+      // The starter it replaces isn't offered as well. One it no longer is,
+      // is offered again.
+      ...(declined && { starter_key: declined.starterKey }),
+      ...(!declined && isNewTheme && { starter_key: null }),
+    })
+    .eq("id", theme.id)
+    .select("id")
+    .maybeSingle();
+  if (isUniqueViolation(error)) {
+    throw new UserError("The club already has a theme like that");
+  }
+  if (error) throw error;
+  if (!data) throw new UserError("Theme not found");
+  return answersCleared;
 }
 
 /** Delete a theme no meeting uses; its votes cascade. */

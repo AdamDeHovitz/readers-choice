@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   actOnTopCard,
+  answeredThemes,
   cardKey,
   returnCard,
   startDeck,
@@ -172,12 +173,43 @@ describe("a sitting with the deck", () => {
     expect(names(synced.queue)).toEqual(["s:1", "new", "s:2", "s:3"]);
   });
 
-  it("drops a card answered elsewhere or deleted, even from the top", () => {
-    expect(names(syncDeck(start, [card("b")]).queue)).toEqual(["b"]);
+  it("drops a card answered elsewhere or deleted, but not from the top", () => {
+    expect(names(syncDeck(start, [card("b")]).queue)).toEqual(["a", "b"]);
     const skipped = actOnTopCard(start, "skip");
     const synced = syncDeck(skipped, [card("b"), card("c")]);
     expect(names(synced.queue)).toEqual(["b", "c"]);
     expect(synced.history).toEqual([]);
+  });
+
+  it("drops the top card if the member answered it in the club's list", () => {
+    const synced = syncDeck(start, [card("b"), card("c")], ["a"]);
+    expect(names(synced.queue)).toEqual(["b", "c"]);
+  });
+
+  it("drops a deleted top card once the server refuses its answer", () => {
+    const kept = syncDeck(start, [card("b")]);
+    const refused = returnCard(actOnTopCard(kept, "interested"), card("a"));
+    expect(names(syncDeck(refused, [card("b")]).queue)).toEqual(["b"]);
+    // Still offered: only the connection failed, so it's safe on top again.
+    const retried = syncDeck(refused, [card("a"), card("b")]);
+    expect(names(syncDeck(retried, [card("b")]).queue)).toEqual(["a", "b"]);
+  });
+
+  it("shows a card's latest name and pitch, in the same place", () => {
+    const edited = { ...card("b"), name: "B, reworded", pitch: "Try it" };
+    const synced = syncDeck(start, [card("c"), edited, card("a")]);
+    expect(names(synced.queue)).toEqual(["a", "B, reworded", "c"]);
+    expect(synced.queue[1].pitch).toBe("Try it");
+  });
+
+  it("knows which themes the member answered", () => {
+    expect(
+      answeredThemes([
+        { name: "yes", userVote: "interested" },
+        { name: "no", userVote: "not_interested" },
+        { name: "waiting", userVote: null },
+      ])
+    ).toEqual(["yes", "no"]);
   });
 
   it("deals a card again once its confirmed answer is taken back", () => {
@@ -195,7 +227,7 @@ describe("a sitting with the deck", () => {
     const early = syncDeck(undone, [card("b"), card("c")]);
     expect(names(early.queue)).toEqual(["a", "b", "c"]);
     const caughtUp = syncDeck(early, [card("a"), card("b"), card("c")]);
-    expect(names(syncDeck(caughtUp, [card("b")]).queue)).toEqual(["b"]);
+    expect(caughtUp.returned).toEqual([]);
   });
 
   it("counts only the club's suggestions as waiting", () => {

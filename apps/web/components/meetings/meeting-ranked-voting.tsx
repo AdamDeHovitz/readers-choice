@@ -66,7 +66,7 @@ export function MeetingRankedVoting({
             <h4 className="font-inria text-dark-900 text-sm font-semibold">
               Your Ranking
               {rankedBooks.length > 0 && (
-                <span className="text-dark-500 ml-2 text-xs font-normal">
+                <span className="text-subtle-foreground ml-2 text-xs font-normal">
                   ({count(rankedBooks.length, "book")})
                 </span>
               )}
@@ -91,7 +91,7 @@ export function MeetingRankedVoting({
                     Drag books here to rank them, or click &quot;Add to
                     Ranking&quot; below.
                   </p>
-                  <p className="text-dark-500 mt-1 text-xs">
+                  <p className="text-subtle-foreground mt-1 text-xs">
                     Your #1 choice gets the most weight in determining the
                     winner.
                   </p>
@@ -118,11 +118,11 @@ export function MeetingRankedVoting({
           <div>
             <h4 className="font-inria text-dark-900 mb-3 text-sm font-semibold">
               Not Ranked
-              <span className="text-dark-500 ml-2 text-xs font-normal">
+              <span className="text-subtle-foreground ml-2 text-xs font-normal">
                 ({count(unrankedBooks.length, "book")})
               </span>
             </h4>
-            <p className="text-dark-500 mb-2 text-xs">
+            <p className="text-subtle-foreground mb-2 text-xs">
               These books will receive 0 points from your ballot.
             </p>
             <SortableContext

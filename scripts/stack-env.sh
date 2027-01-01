@@ -7,6 +7,13 @@
 # The Supabase CLI reads SUPABASE_* variables over config.toml. Values already
 # set win, so `PORT=3100 npm run dev:local` still works.
 
+# Other shells (macOS's zsh) don't set BASH_SOURCE, so a worktree would get the
+# main checkout's database, and a `db:reset` after it would wipe that one.
+if [ -z "${BASH_SOURCE:-}" ]; then
+  echo "Source scripts/stack-env.sh from bash, or run it to see the settings." >&2
+  return 1
+fi
+
 # Start of the project ids of this repo's worktrees. The checksum keeps another
 # clone's `db:prune` away from them. The CLI cuts ids at 40 characters.
 _stack_prefix() {

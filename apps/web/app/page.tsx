@@ -44,7 +44,7 @@ export default async function Home() {
         <ul className="mt-10 space-y-5">
           {FEATURES.map((feature) => (
             <li key={feature.title} className="flex gap-4">
-              <div className="bg-sage-200 text-sage-800 flex size-11 shrink-0 items-center justify-center rounded-xl">
+              <div className="bg-sage-200 text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-xl">
                 <feature.icon className="size-5" aria-hidden />
               </div>
               <div>

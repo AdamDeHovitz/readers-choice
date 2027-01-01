@@ -55,8 +55,12 @@ const oauthError = (error: string, description: string, status = 400) =>
 
 const rule = (scope: string, limit: number, windowSeconds: number) =>
   ({ scope, limit, windowSeconds }) satisfies RateLimitRule;
-const TOKEN_LIMIT = rule("oauth-token:ip", 120, 15 * 60);
-const REGISTER_LIMIT = rule("oauth-register:ip", 10, 60 * 60);
+// Hosted AI apps (Claude, ChatGPT) call for all their users from a few shared
+// addresses, so these only stop floods. Guessing is hopeless anyway: codes and
+// refresh tokens are 256 random bits. Not per client_id: it's public, so anyone
+// could use up a whole app's limit. Registering stores a row, hence the lower one.
+const TOKEN_LIMIT = rule("oauth-token:ip", 1200, 15 * 60);
+const REGISTER_LIMIT = rule("oauth-register:ip", 60, 60 * 60);
 
 /** GET /.well-known/oauth-authorization-server (RFC 8414). */
 export function authorizationServerMetadata(request: Request): Response {

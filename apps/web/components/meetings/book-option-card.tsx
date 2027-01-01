@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { BookCover } from "@/components/books/book-cover";
+import { BookLink } from "@/components/books/book-link";
 import { BookMeta } from "@/components/books/book-meta";
 import { NominationNote } from "@/components/nominations/nomination-note";
 import type { Nomination } from "@readers-choice/contract/meetings";
@@ -15,6 +16,8 @@ interface BookOptionCardProps {
   option: Nomination;
   isWinner: boolean;
   currentUserIsAdmin: boolean;
+  /** Opens the book's page; left out while voting, when a tap is a vote. */
+  bookClubId?: string;
   /** Library availability for this book, rendered on the server. */
   availability?: ReactNode;
   /** Buttons under the book. */
@@ -26,6 +29,7 @@ export function BookOptionCard({
   option,
   isWinner,
   currentUserIsAdmin,
+  bookClubId,
   availability,
   children,
 }: BookOptionCardProps) {
@@ -40,20 +44,37 @@ export function BookOptionCard({
       <CardContent className="p-4">
         <div className="flex gap-4">
           <div className="flex-shrink-0">
-            <BookCover coverUrl={book.coverUrl} title={book.title} size="md" />
+            <BookLink
+              bookClubId={bookClubId}
+              bookId={book.id}
+              tabIndex={-1}
+              aria-hidden
+            >
+              <BookCover
+                coverUrl={book.coverUrl}
+                title={book.title}
+                size="md"
+              />
+            </BookLink>
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="mb-2 flex items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
                 <h3 className="font-inria text-dark-900 mb-1 font-semibold">
-                  {book.title}
+                  <BookLink
+                    bookClubId={bookClubId}
+                    bookId={book.id}
+                    className="hover:underline"
+                  >
+                    {book.title}
+                  </BookLink>
                 </h3>
                 <p className="text-dark-600 mb-1 text-sm">by {book.author}</p>
                 <BookMeta
                   pageCount={book.pageCount}
                   publishedYear={book.publishedYear}
-                  className="text-dark-500 text-xs"
+                  className="text-subtle-foreground text-xs"
                 />
               </div>
 

@@ -3,6 +3,7 @@ import {
   clubHomeMeetings,
   otherMeetingAction,
   getMeetingPhase,
+  isMeetingMoved,
   isNominationClosed,
   isVotingClosed,
   splitMeetingTimeline,
@@ -31,6 +32,25 @@ describe("isNominationClosed", () => {
     const meeting = { isFinalized: false, nominationDeadline: at };
     expect(isNominationClosed(meeting, now)).toBe(false);
     expect(isNominationClosed(meeting, new Date(now.getTime() + 1))).toBe(true);
+  });
+});
+
+describe("isMeetingMoved", () => {
+  it.each([
+    ["to another day", "2026-05-03T12:00:00Z", "2026-05-04T12:00:00Z", true],
+    ["by minutes", "2026-05-03T12:00:00Z", "2026-05-03T12:30:00Z", true],
+    ["while under way", "2026-05-01T11:00:00Z", "2026-05-03T12:00:00Z", true],
+    [
+      "only in zone",
+      "2026-05-03T12:00:00Z",
+      "2026-05-03T08:00:00-04:00",
+      false,
+    ],
+    ["only in seconds", "2026-05-03T12:00:42Z", "2026-05-03T12:00:00Z", false],
+    ["once over", "2026-05-01T10:00:00Z", "2026-05-03T12:00:00Z", false],
+    ["into the past", "2026-05-03T12:00:00Z", "2026-04-03T12:00:00Z", false],
+  ])("%s", (_, from, to, moved) => {
+    expect(isMeetingMoved(from, to, now)).toBe(moved);
   });
 });
 

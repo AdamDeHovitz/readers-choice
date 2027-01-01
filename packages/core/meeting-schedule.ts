@@ -20,10 +20,7 @@ export interface MeetingSchedule {
  * - `finalized`: a book was selected
  */
 export type MeetingPhase =
-  | "nominating"
-  | "voting"
-  | "awaiting_finalization"
-  | "finalized";
+  "nominating" | "voting" | "awaiting_finalization" | "finalized";
 
 function hasPassed(deadline: string | null, now: Date): boolean {
   return deadline !== null && now.getTime() > new Date(deadline).getTime();
@@ -74,6 +71,19 @@ export const UP_NEXT_ACTIONS: Record<MeetingPhase, string> = {
 };
 
 /**
+ * Shown by a meeting whose nominations closed with no book: nothing to vote
+ * on, until an admin reopens them.
+ */
+export function noNominationsNote(canManage: boolean) {
+  return {
+    title: "No books nominated",
+    description: canManage
+      ? "To reopen nominations, edit the meeting and move its deadlines."
+      : "Nominations closed before anyone put a book forward.",
+  };
+}
+
+/**
  * The next step's deadline for the club home: when nominations or voting
  * close (`at`, to format in the viewer's time zone), or that the club is
  * waiting on an admin. Null when there's nothing to wait for.
@@ -108,6 +118,23 @@ export function isMeetingOver(
 ): boolean {
   const start = new Date(meetingDate).getTime();
   return start + MEETING_DURATION_MINUTES * 60_000 <= now.getTime();
+}
+
+/**
+ * Whether an edit moves a meeting that was still ahead to another time that
+ * is. Compared to the minute, since the forms drop seconds.
+ */
+export function isMeetingMoved(
+  from: string,
+  to: string,
+  now: Date = new Date()
+): boolean {
+  const minute = (date: string) => Math.floor(Date.parse(date) / 60_000);
+  return (
+    minute(from) !== minute(to) &&
+    !isMeetingOver({ meetingDate: from }, now) &&
+    !isMeetingOver({ meetingDate: to }, now)
+  );
 }
 
 /**

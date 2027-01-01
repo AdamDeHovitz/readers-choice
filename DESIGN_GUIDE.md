@@ -60,10 +60,13 @@ Defined once in `packages/tokens` (`@readers-choice/tokens`), which the mobile a
 | `card`                       | cream-50 `#fdfcf7`   | Cards, inputs, sheets' content      |
 | `foreground`                 | dark-900 `#1d1a05`   | Primary text                        |
 | `muted` / `muted-foreground` | cream-200 / dark-600 | Quiet fills, secondary text         |
+| `subtle-foreground`          | `#6c6959`            | Dates, counts and other small print |
 | `primary`                    | rust-600 `#994636`   | The one main action, active tab     |
 | `accent`                     | sage-600 `#949f7f`   | Highlights, "needs you now" states  |
 | `border`                     | dark-900 at 12%      | Card and divider lines              |
 | `destructive`                | `#b42318`            | Errors and destructive actions only |
+
+**Changing anything in `packages/tokens` needs a new iPhone build.** The app's native config reads that file, so an edit changes the native fingerprint and app updates stop reaching phones. That's why `subtle-foreground` is only in `globals.css`, while the app still uses `dark-500` (too light, at 3:1). Move it to `packages/tokens` just before the next build.
 
 Palettes: `rust-50…800`, `sage-50…800`, `cream-50…200`, `dark-500…900`.
 
@@ -89,7 +92,7 @@ Meeting phases always render through `MeetingStatusBadge`, which asks `getMeetin
 | Section (h2)    | `text-xl font-bold`                           |
 | Card title      | `text-lg font-bold`                           |
 | Body            | `text-base` / `text-sm text-muted-foreground` |
-| Meta            | `text-xs text-dark-500`                       |
+| Meta            | `text-xs text-subtle-foreground`              |
 | Eyebrow         | `text-xs font-bold uppercase tracking-wide`   |
 
 Inputs use 16px text on phones so iOS Safari doesn't zoom on focus.
@@ -111,6 +114,8 @@ Inputs use 16px text on phones so iOS Safari doesn't zoom on focus.
 - Assume intelligent users. Don't explain how a feature works in subheadings or helper text, and use a familiar icon alone where it's clear (an X and a heart). Keep the words in `aria-label` or `accessibilityLabel`.
 - Touch targets at least 44×44px on phones. Small icon buttons get `aria-label`.
 - Toggles expose state with `aria-pressed` (vote, upvote, filters); current nav items with `aria-current="page"`.
+- Text needs 4.5:1 contrast with what's behind it. The lightest text that reaches it is `text-subtle-foreground` on the page or a card, and `text-muted-foreground` on `sage-200`. Mute text with `text-muted-foreground`, never with `opacity-*`.
+- An `aria-label` replaces what's written on a control, so it must include those words. To add to them, use `sr-only` text.
 - Focus is visible everywhere (global `:focus-visible` ring in `--ring`).
 - A swipe or drag always has a button that does the same, and on the web a key (arrow keys, as in the theme deck). Show the main keys beside the buttons where there's a keyboard (`pointer-fine:`), and the rest in tooltips.
 - Motion is short (≤220ms) and disabled under `prefers-reduced-motion`.

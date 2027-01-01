@@ -112,7 +112,7 @@ export function LogPastMeetingDialog({
                 onChange={setThemeName}
                 id="pastThemeName"
               />
-              <p className="text-dark-500 text-xs">
+              <p className="text-subtle-foreground text-xs">
                 Popular unused themes shown first
               </p>
             </div>
@@ -126,7 +126,7 @@ export function LogPastMeetingDialog({
                 onChange={(e) => setDetails(e.target.value)}
                 rows={3}
               />
-              <p className="text-dark-500 text-xs">
+              <p className="text-subtle-foreground text-xs">
                 Add any additional details or instructions for this meeting
               </p>
             </div>

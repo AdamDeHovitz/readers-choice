@@ -72,10 +72,10 @@ export const deleteTheme = serverAction(themes.deleteTheme);
 
 The web signs in with NextAuth (session cookie). The mobile app signs in at `POST /api/v1/auth/{password,register,forgot-password,google,apple,refresh,sign-out}` (`apps/web/app/_operations/auth-http.ts`; request schemas and the `Session` shape in `packages/contract/auth.ts`) and calls operations with `Authorization: Bearer <accessToken>`.
 
-- The app's side is `apps/mobile/src/auth/session.ts`: the refresh token in the keychain, the access token in memory, one refresh at a time (the server revokes a session when a replaced refresh token is replayed), one retry after `unauthenticated`.
+- The app's side is `apps/mobile/src/auth/session.ts`: the refresh token in the keychain, the access token in memory, one refresh at a time (the server ends a session when an old refresh token comes back), one retry after `unauthenticated`.
 - `/api/v1` answers CORS preflights with `Access-Control-Allow-Origin: *` and never allows credentials (`apps/web/app/_operations/cors.ts`). Bearer requests may come from any origin, since they never use the cookie. Cookie requests must still be same-origin JSON, which is what stops request forgery.
 - `getRequestViewer` (`apps/web/server/viewer.ts`) resolves `/api/v1` callers: a bearer token if one is sent (a bad one is never "rescued" by a cookie), else the cookie. Operations don't know or care which.
-- Access tokens are 15-minute HS256 JWTs signed with a key HKDF-derived from `AUTH_SECRET` (`derivedKey` in `apps/web/server/tokens.ts`; audience `readers-choice-mobile`), not checked against the database, so revocation takes effect within 15 minutes. Refresh tokens are random, stored only as SHA-256 hashes in `mobile_sessions`, replaced on every refresh, and dead after 90 days without one (`apps/web/server/mobile-sessions.ts`). Replaying a replaced token revokes the session, except within 60 seconds, which covers the app's own concurrent refreshes.
+- Access tokens are 15-minute HS256 JWTs signed with a key HKDF-derived from `AUTH_SECRET` (`derivedKey` in `apps/web/server/tokens.ts`; audience `readers-choice-mobile`), not checked against the database, so revocation takes effect within 15 minutes. Refresh tokens are random, stored only as SHA-256 hashes in `mobile_sessions`, replaced on every refresh, and dead after 90 days without one (`apps/web/server/mobile-sessions.ts`). The token just replaced works until its replacement is used, so a phone that never got the response (dropped connection, app killed) tries again instead of being signed out. Every token names its session and is signed, so any other token we ever issued is recognized when it comes back, and revokes the session: after a theft, the phone and the thief can't both go on.
 - Google: the app sends the ID token from native Google Sign-In. `verifyGoogleIdToken` checks it against Google's keys and the client IDs in `GOOGLE_MOBILE_CLIENT_IDS`, and the account is linked exactly as on the web (`upsertGoogleAccount`).
 - Apple (`apps/web/server/apple/`): the app sends the one-time code from native Sign in with Apple, and the server trades it with Apple for the person's identity. The website uses NextAuth's Apple provider. Both end in `signInWithApple`, which matches accounts by Apple's id and uses the email only to link the first time. Apple requires us to end the link when an account is deleted, so `apple_tokens` keeps one refresh token per client (app, website) and `account.delete` revokes them. It's off until `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` are set.
 - Password sign-in, web and mobile alike, goes through `checkPasswordSignIn` (`apps/web/server/password-sign-in.ts`): rate-limited per IP and per email (one email bucket for both clients), one message for every failure, and a bcrypt comparison even for unknown accounts so timing doesn't reveal them.
@@ -93,8 +93,11 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 - Discovery: `/.well-known/oauth-protected-resource/api/mcp` (RFC 9728) names the issuer, the site's origin; `/.well-known/oauth-authorization-server` (RFC 8414) lists the endpoints. A request without a valid token gets 401 with a `WWW-Authenticate` challenge pointing there. Everything derives from the request's origin (`siteOrigin`), so each deployment issues tokens only for itself.
 - Clients are public (no secrets; PKCE S256 is required). They register through Client ID Metadata Documents (the client_id is an HTTPS URL we fetch through an SSRF-guarded client, `client-metadata.ts`) or Dynamic Client Registration (`POST /api/oauth/register`, open and rate-limited, so a registered name proves nothing). Redirect URIs must be HTTPS or loopback; loopback ones may change port (RFC 8252).
 - Consent: `/oauth/authorize` (signed-in users only; the proxy keeps the query through login) shows where approving sends access and lets the user withhold `write`. Its Allow/Cancel is a server action, not an operation, so a token holder can't approve apps without the screen. The page can't be framed.
-- Tokens: codes live 5 minutes, single use, hashed; reusing one revokes what it granted. Access tokens are 1-hour HS256 JWTs with a key HKDF-derived from `AUTH_SECRET` for this purpose alone, audience the deployment's MCP URL, and the grant is checked on every request, so disconnecting in Settings takes effect immediately. Refresh tokens rotate exactly like mobile sessions, bound to their client and resource. Neither token kind verifies as the other or as a mobile token.
+- Tokens: codes live 5 minutes, single use, hashed; reusing one revokes what it granted. Access tokens are 1-hour HS256 JWTs with a key HKDF-derived from `AUTH_SECRET` for this purpose alone, audience the deployment's MCP URL, and the grant is checked on every request, so disconnecting in Settings takes effect immediately. Refresh tokens rotate on every use, bound to their client and resource, and replaying the one just replaced revokes the grant. Neither token kind verifies as the other or as a mobile token.
+- Limits: `/api/mcp` allows each connection 300 requests per 5 minutes, then answers 429 with `Retry-After`. The token and register endpoints are limited per address, generously, since a hosted AI app's users share its addresses.
 - Scopes: `read` (always granted), `write` and `admin`. Mutations need `write`; without it the tool call fails with a message saying so. Without `admin`, which the consent screen leaves unticked, every tool call runs inside `withoutAdminPowers` (`apps/web/server/authz.ts`): `getMembership` and `isSuperAdmin` report an ordinary member, so the app acts as the user minus their club-admin and super-admin powers. Any new admin check must go through those two functions. `clubs.delete` is never offered over MCP, admin or not.
+
+**Cleanup:** credentials that stopped working are deleted daily by a database function, `delete_expired_credentials`, which Supabase Cron calls (set up by hand in production: `supabase/cleanup-cron.sql`). Mobile sessions and grants go 30 days after they end, codes and rate-limit counts after a day, and clients when they're a week old and have no grant or code left. An app that remembers a deleted client has to be added again.
 
 ## Demo club
 
@@ -116,7 +119,7 @@ The App Store requires a filter, a way to report things, blocking and a contact 
 
 ## Notifications
 
-The iPhone app gets a push notification when a meeting is scheduled or its book is picked (everyone in the club), when someone asks to join (its admins), when someone is let in (that person), and when a deadline or a meeting is near (see Reminders). They go through Expo's push service, which passes them to Apple. The website has none, and neither does Android yet.
+The iPhone app gets a push notification when a meeting is scheduled or moved or its book is picked (everyone in the club), when someone asks to join (its admins), when someone is let in (that person), and when a deadline or a meeting is near (see Reminders). They go through Expo's push service, which passes them to Apple. The website has none, and neither does Android yet.
 
 - **Say what happened:** an operation calls `ctx.notify({ kind: "bookPicked", meetingId })`. If it succeeds, `notifyAfterResponse` (`apps/web/server/notifications/`) does the rest after the response, so a slow or failed send never affects the person who acted. Failures are only logged.
 - **Who and what:** `describeEvent` (`events.ts`) returns the people concerned and the text. Past meetings, the demo club and a repeated request to join say nothing. Text shows on lock screens and passes through Expo and Apple, so keep notes and email addresses out of it.
@@ -125,7 +128,8 @@ The iPhone app gets a push notification when a meeting is scheduled or its book 
 - **Undelivered:** Apple's answer reaches Expo some minutes later. `push_receipts` keeps each message's id until the reminder job asks what became of it, and forgets phones that no longer have the app.
 - **A new kind:** add it to `NOTIFICATION_KINDS` (`packages/core/notifications.ts`) under the category that mutes it. A new category goes in `NOTIFICATION_CATEGORIES`, which Settings lists, and in the `notifications.preferences` output. No migration.
 - **Book picked:** goes out when an admin confirms the book, not when voting closes. They can turn **Notify the club** off as they do (`notifyClub`; apps from before the switch leave it out, which means yes). Changing a book that was already picked tells nobody.
-- **Taps:** a message carries only ids (`pushData`, `packages/contract/push-data.ts`). The app picks the screen (`pushTarget`), and opens the club for a kind it doesn't know.
+- **Meeting moved:** goes out when an admin changes an upcoming meeting's date or time (`isMeetingMoved`), with the same switch and default. Correcting a meeting that's over, or moving one into the past, tells nobody. A club that turned off meeting reminders isn't told, so the forms hide the switch (`notifiesMoves`). Setting the first book in the same edit sends both messages: people mute them separately.
+- **Taps:** a message carries only ids (`pushData`, `packages/contract/push-data.ts`). The app picks the screen (`pushTarget`), and opens the meeting, or else the club, for a kind it doesn't know.
 - **Permission:** iOS asks once, ever. The app offers first, under My clubs and after a request to join, and asks only when someone says yes. Settings has the switches.
 - **Locally:** only production sends to Expo. `npm run push:fake` stands in for it (a token with "gone" or "deleted" in it acts like a phone without the app): it prints each message and shows it in the Simulator.
 
@@ -143,7 +147,7 @@ The iPhone app gets a push notification when a meeting is scheduled or its book 
 - **The job:** every 5 minutes Supabase Cron calls `POST /api/reminders`, which needs `REMINDERS_SECRET`. Vercel's free crons run once a day. It's set up by hand in production (`supabase/reminders-cron.sql`), so no other database calls the live site. Locally: `npm run reminders:send`.
 - **Once each:** `sendDueReminders` claims a row per person in `sent_reminders` before sending, so overlapping runs can't both send. The key includes the date it's about: move a deadline and people hear about the new one. Move it back and they don't hear again: that date was already claimed. If Expo is down past its retries, that reminder is lost rather than repeated.
 - **6pm where?** By the time zone of the phone someone used last. If it isn't known, exactly 7 days and 1 day before the meeting starts.
-- **Switches:** a club's admins can turn off nominations, voting or meeting reminders for everyone, under Members (`book_clubs.notify_*`). Nominations includes "Nominations are open" for a new meeting. The admins' own notice always goes out, unless they mute it. Each person's switches in Settings always win.
+- **Switches:** a club's admins can turn off nominations, voting or meeting reminders for everyone, under Members (`book_clubs.notify_*`). Nominations includes "Nominations are open" for a new meeting, and meeting reminders includes a moved meeting. The admins' own notice always goes out, unless they mute it. Each person's switches in Settings always win.
 
 ## Book search
 
@@ -158,12 +162,22 @@ Every request goes through `request` in `open-library.ts`, which follows [their 
 - **The website and the iPhone app** call `books.candidates` once for each of the three (`BOOK_SEARCHES`) and rank them with `booksSoFar`. The first with any shows only the books that are plainly right (for the catalog, any titled exactly what was typed). The rest go underneath, so nothing moves as someone taps. The website uses `/api/v1` for this (`apps/web/hooks/use-book-search.ts`), because Next.js runs server actions one at a time.
 - **AI apps** call `books.search`, which waits for all three.
 
+## Book history
+
+A book's page (`/book-clubs/[id]/books/[bookId]`, and the same screen in the app) shows what one club did with it, from `books.history` (`apps/web/server/book-history.ts`). `books.repeatNominations` lists the books nominated more than once.
+
+- **Only closed votes count**, as in the year in review. A book that's only in an open vote has no page, so nothing about a vote in progress can leak. Votes are counted by `countMeetingVotes` (`packages/core/meeting-ballots.ts`), like a meeting's own results.
+- **One book, several rows:** `books` can hold a book twice under different Open Library ids. The history matches them by title and author (`isSameBook`). Rankings and awards match by id.
+- **Links:** use `BookLink` (web) or `BookHistoryLink` (app) wherever a book is something to read about, but not on ballots, where a tap is a vote.
+
 ## Theme deck
 
 Members answer themes one card at a time, "interested" or "not for me". `theme_votes.interested` holds each answer, and themes rank by yes minus no (`themeScore`, `packages/core/themes.ts`).
 
 - **Cards:** `themes.deck` returns what a member hasn't answered, ordered by `themeDeck` (`packages/core/theme-deck.ts`): members' suggestions, then starters. That function is the place to order by taste later. It never affects the club's ranking.
 - **Starters:** `apps/web/server/starter-themes.json` lists themes offered to every club. A starter gets a `themes` row (with `starter_key`) when the first member answers it, and joins the club's list once someone is interested (`isClubTheme`). If a member suggests it, it becomes theirs and keeps the key. Each has tags, unused so far, that say what liking it means.
+- **Editing:** whoever suggested a theme can reword it until a meeting uses it (`themeEditBlocker`). Answers are to the name, so a different one clears other members' answers and deals them the card again. Fixing a typo (`isSameThemeName`) or changing the pitch keeps them.
+- **Staying current:** both apps ask again every 30 seconds while the screen is in view, and when it comes back into view (`useLiveRefresh` on the web, `live: true` on a mobile `useOperationQuery`). `syncDeck` never takes away the top card because of someone else's change. On the web that's one `themes.list` call, and the page re-renders only if the answer changed.
 - **Privacy:** the API sends totals and the viewer's own answer, never anyone else's.
 - **Clients:** both apps keep a sitting's state (queue, undo) with the `DeckState` functions. Installed apps older than the deck still call `themes.toggleUpvote`.
 
@@ -217,4 +231,4 @@ To stop a pattern from coming back, add the helper, replace every copy, then add
 
 - Unit tests sit next to the code (`*.test.ts`) and run offline with `npm run test:run`. `apps/web/server/` tests use the chainable fake in `apps/web/test/fake-db.ts`.
 - `*.integration.test.ts` hit live APIs (`npm run test:integration`).
-- `apps/web/e2e/` holds Playwright smoke specs that only read seed data.
+- `apps/web/e2e/` holds Playwright smoke specs that only read seed data. `accessibility.spec.ts` runs axe (WCAG 2.2 A and AA) on each main page and some dialogs; add a new page or dialog to its list.

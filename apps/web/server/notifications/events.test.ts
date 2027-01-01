@@ -11,6 +11,7 @@ const club = {
   name: "Seed Club",
   is_demo: false,
   notify_nominations: true,
+  notify_meetings: true,
   members,
 };
 const meeting = {
@@ -33,7 +34,7 @@ afterEach(() => {
 
 describe("meetings", () => {
   const describeMeeting = (
-    kind: "meetingScheduled" | "bookPicked",
+    kind: "meetingScheduled" | "bookPicked" | "meetingMoved",
     row: object | null
   ) =>
     describeEvent(fakeDb([{ data: row }]).db, "alice", {
@@ -99,12 +100,38 @@ describe("meetings", () => {
     );
   });
 
+  it("gives a moved meeting's new date", async () => {
+    const moved = await describeMeeting("meetingMoved", meeting);
+    expect(moved).toMatchObject({
+      kind: "meetingMoved",
+      userIds: ["alice", "bob"],
+      data: { kind: "meetingMoved", bookClubId: "c1", meetingId: "m1" },
+    });
+    expect(moved!.body("America/New_York")).toBe(
+      "Meeting moved to Tuesday, January 5 at 7:00 PM. We're reading Dune."
+    );
+    expect(moved!.body("Europe/Paris")).toBe(
+      "Meeting moved to Wednesday, January 6 at 1:00 AM. We're reading Dune."
+    );
+    expect(moved!.body(null)).toBe("A meeting has moved. We're reading Dune.");
+  });
+
+  it("keeps quiet about a move if the club turned meeting reminders off", async () => {
+    const quiet = {
+      ...meeting,
+      book_clubs: { ...club, notify_meetings: false },
+    };
+    expect(await describeMeeting("meetingMoved", quiet)).toBeNull();
+    expect(await describeMeeting("bookPicked", quiet)).not.toBeNull();
+  });
+
   it.each([
     ["in the past", { ...meeting, meeting_date: "2026-12-01T00:00:00Z" }],
     ["deleted since", null],
     ["the demo club's", { ...meeting, book_clubs: { ...club, is_demo: true } }],
   ])("says nothing about one that's %s", async (_, row) => {
     expect(await describeMeeting("bookPicked", row)).toBeNull();
+    expect(await describeMeeting("meetingMoved", row)).toBeNull();
   });
 });
 

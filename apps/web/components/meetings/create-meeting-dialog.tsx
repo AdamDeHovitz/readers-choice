@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createMeeting } from "@/app/actions/meetings";
 import { fromDateTimeInput } from "@readers-choice/core/datetime-input";
 import {
   DEFAULT_MEETING_TIME,
   suggestMeetingSchedule,
+  withMeetingDate,
   type PastMeetingSchedule,
 } from "@readers-choice/core/meeting-defaults";
 import { useAction } from "@/hooks/use-action";
@@ -30,15 +31,19 @@ interface CreateMeetingDialogProps {
   bookClubId: string;
   /** The club's meetings, newest first, to suggest the next one from. */
   pastMeetings: PastMeetingSchedule[];
+  /** What opens it, instead of a "Schedule meeting" button. */
+  trigger?: ReactNode;
 }
 
 export function CreateMeetingDialog({
   bookClubId,
   pastMeetings,
+  trigger,
 }: CreateMeetingDialogProps) {
   const [open, setOpen] = useState(false);
   // Suggested on open, in the browser, so dates are in the user's time zone.
   const [values, setValues] = useState<MeetingFormValues | null>(null);
+  const [openedAt, setOpenedAt] = useState(() => new Date());
   const [bookDecided, setBookDecided] = useState(false);
   const [book, setBook] = useState<FoundBook | null>(null);
   const [defaultTime, setDefaultTime] = useState(DEFAULT_MEETING_TIME);
@@ -57,7 +62,12 @@ export function CreateMeetingDialog({
 
   function handleOpenChange(newOpen: boolean) {
     if (newOpen) {
-      const { meetingTime, ...dates } = suggestMeetingSchedule(pastMeetings);
+      const now = new Date();
+      const { meetingTime, ...dates } = suggestMeetingSchedule(
+        pastMeetings,
+        now
+      );
+      setOpenedAt(now);
       // What was typed before closing without saving is still there.
       setValues((now) => ({
         ...dates,
@@ -92,10 +102,12 @@ export function CreateMeetingDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button>
-          <PlusIcon aria-hidden />
-          Schedule meeting
-        </Button>
+        {trigger ?? (
+          <Button>
+            <PlusIcon aria-hidden />
+            Schedule meeting
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
@@ -130,7 +142,11 @@ export function CreateMeetingDialog({
               idPrefix="new"
               values={values}
               onValueChange={(field, value) =>
-                setValues({ ...values, [field]: value })
+                setValues(
+                  field === "meetingDate"
+                    ? withMeetingDate(values, value, pastMeetings, openedAt)
+                    : { ...values, [field]: value }
+                )
               }
               defaultTime={defaultTime}
               bookDecided={bookDecided}

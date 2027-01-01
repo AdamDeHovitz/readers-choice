@@ -17,17 +17,19 @@ import type { Viewer } from "./viewer";
 export interface MeetingContext extends MeetingSchedule {
   id: string;
   bookClubId: string;
+  meetingDate: string;
 }
 
 export const MEETING_NOT_FOUND = "Meeting not found";
 const OPTION_NOT_FOUND = "Book option not found";
 
 export const MEETING_CONTEXT_COLUMNS =
-  "id, book_club_id, is_finalized, nomination_deadline, voting_deadline" as const;
+  "id, book_club_id, meeting_date, is_finalized, nomination_deadline, voting_deadline" as const;
 
 export function toMeetingContext(row: {
   id: string;
   book_club_id: string | null;
+  meeting_date: string;
   is_finalized: boolean | null;
   nomination_deadline: string | null;
   voting_deadline: string | null;
@@ -37,6 +39,7 @@ export function toMeetingContext(row: {
   return {
     id: row.id,
     bookClubId: row.book_club_id,
+    meetingDate: row.meeting_date,
     isFinalized: row.is_finalized,
     nominationDeadline: row.nomination_deadline,
     votingDeadline: row.voting_deadline,
@@ -167,7 +170,8 @@ export async function getBookClubMeetings(
        themes (id, name),
        selected_book:books!meetings_selected_book_id_fkey (
          id, title, author, cover_url, description, page_count, published_year
-       )`
+       ),
+       book_options (count)`
     )
     .eq("book_club_id", bookClubId)
     .order("meeting_date", { ascending: false });
@@ -182,6 +186,7 @@ export async function getBookClubMeetings(
     details: meeting.details,
     theme: meeting.themes,
     selectedBook: meeting.selected_book ? toBook(meeting.selected_book) : null,
+    nominationCount: meeting.book_options[0]?.count ?? 0,
   }));
 }
 
@@ -202,7 +207,7 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
     .select(
       `id, meeting_date, nomination_deadline, voting_deadline, is_finalized,
        details,
-       book_clubs!inner (id, name),
+       book_clubs!inner (id, name, notify_meetings),
        themes (id, name),
        selected_book:books!meetings_selected_book_id_fkey (
          id, title, author, cover_url, description, page_count, published_year
@@ -242,10 +247,12 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
   const votesVisible =
     phase === "awaiting_finalization" || phase === "finalized";
 
+  const { notify_meetings: notifiesMoves, ...club } = meeting.book_clubs;
+
   return {
     ...schedule,
     id: meeting.id,
-    club: meeting.book_clubs,
+    club,
     meetingDate: meeting.meeting_date,
     selectedBook: meeting.selected_book ? toBook(meeting.selected_book) : null,
     details: meeting.details,
@@ -271,6 +278,7 @@ export const getMeetingDetails = cache(async function getMeetingDetails(
           : option.nomination_note,
     })),
     canManage: membership.isAdmin,
+    notifiesMoves,
   };
 });
 

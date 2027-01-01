@@ -4,6 +4,7 @@ import {
   BookAvailabilityFallback,
 } from "@/components/libraries/book-availability";
 import { BookCover } from "@/components/books/book-cover";
+import { BookLink } from "@/components/books/book-link";
 import { BookMeta } from "@/components/books/book-meta";
 import { Card, CardContent } from "@/components/ui/card";
 import { Section } from "@/components/ui/page-header";
@@ -58,7 +59,7 @@ export function ResultsSection({
 }) {
   return (
     <Section title="Voting results" description={bookCount(meeting)}>
-      <VotingResultsDisplay results={results} />
+      <VotingResultsDisplay results={results} bookClubId={meeting.club.id} />
       {meeting.canManage && <AdminFinalizeSection meeting={meeting} />}
     </Section>
   );
@@ -74,7 +75,7 @@ export function FinalizedSection({ meeting }: { meeting: Meeting }) {
     <>
       {setByAdmin && (
         <Section title="The book">
-          <SelectedBookCard book={selectedBook} />
+          <SelectedBookCard book={selectedBook} bookClubId={meeting.club.id} />
         </Section>
       )}
       {nominations.length > 0 && <FinalizedOptions meeting={meeting} />}
@@ -84,24 +85,39 @@ export function FinalizedSection({ meeting }: { meeting: Meeting }) {
 
 function SelectedBookCard({
   book,
+  bookClubId,
 }: {
   book: NonNullable<Meeting["selectedBook"]>;
+  bookClubId: string;
 }) {
   return (
     <Card className="py-0">
       <CardContent className="flex gap-4 p-4">
         <div className="shrink-0">
-          <BookCover coverUrl={book.coverUrl} title={book.title} size="md" />
+          <BookLink
+            bookClubId={bookClubId}
+            bookId={book.id}
+            tabIndex={-1}
+            aria-hidden
+          >
+            <BookCover coverUrl={book.coverUrl} title={book.title} size="md" />
+          </BookLink>
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="font-inria text-dark-900 mb-1 font-semibold">
-            {book.title}
+            <BookLink
+              bookClubId={bookClubId}
+              bookId={book.id}
+              className="hover:underline"
+            >
+              {book.title}
+            </BookLink>
           </h3>
           <p className="text-dark-600 mb-1 text-sm">by {book.author}</p>
           <BookMeta
             pageCount={book.pageCount}
             publishedYear={book.publishedYear}
-            className="text-dark-500 mb-3 text-xs"
+            className="text-subtle-foreground mb-3 text-xs"
           />
           {book.description && <BookDescription html={book.description} />}
         </div>
@@ -126,9 +142,13 @@ function FinalizedOptions({ meeting }: { meeting: Meeting }) {
             option={option}
             isWinner={isWinner(option)}
             currentUserIsAdmin={meeting.canManage}
+            bookClubId={meeting.club.id}
           />
         ))}
-        <VotingResultsDropdown meetingId={meeting.id} />
+        <VotingResultsDropdown
+          meetingId={meeting.id}
+          bookClubId={meeting.club.id}
+        />
       </div>
     </Section>
   );

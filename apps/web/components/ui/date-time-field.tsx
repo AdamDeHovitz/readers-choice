@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CalendarIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import {
   TIME_SLOTS,
@@ -42,6 +42,7 @@ export function DateTimeField({
   disabled,
 }: DateTimeFieldProps) {
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const dateButton = useRef<HTMLButtonElement>(null);
   // The time chosen before any date, so it isn't lost.
   const [pendingTime, setPendingTime] = useState(defaultTime);
   const parts = splitDateTimeInput(value);
@@ -53,10 +54,17 @@ export function DateTimeField({
     ? TIME_SLOTS
     : [...TIME_SLOTS, time].sort();
 
+  // What was pressed goes away, and keyboard focus would go with it.
+  function closeCalendar() {
+    setCalendarOpen(false);
+    dateButton.current?.focus();
+  }
+
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
         <button
+          ref={dateButton}
           id={id}
           type="button"
           aria-expanded={calendarOpen}
@@ -69,7 +77,10 @@ export function DateTimeField({
             !selected && "text-muted-foreground"
           )}
         >
-          <CalendarIcon className="text-dark-500 size-4 shrink-0" aria-hidden />
+          <CalendarIcon
+            className="text-subtle-foreground size-4 shrink-0"
+            aria-hidden
+          />
           <span className="truncate">
             {selected
               ? selected.toLocaleDateString(undefined, {
@@ -105,7 +116,7 @@ export function DateTimeField({
             ))}
           </select>
           <ChevronDownIcon
-            className="text-dark-500 pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
+            className="text-subtle-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2"
             aria-hidden
           />
         </div>
@@ -117,9 +128,9 @@ export function DateTimeField({
             disabled={disabled}
             onClick={() => {
               onChange("");
-              setCalendarOpen(false);
+              closeCalendar();
             }}
-            className="text-dark-500 hover:bg-muted inline-flex size-11 shrink-0 items-center justify-center rounded-xl sm:size-10"
+            className="text-subtle-foreground hover:bg-muted inline-flex size-11 shrink-0 items-center justify-center rounded-xl sm:size-10"
           >
             <XIcon className="size-4" aria-hidden />
           </button>
@@ -136,7 +147,7 @@ export function DateTimeField({
             onSelect={(date) => {
               if (!date) return;
               onChange(joinDateTimeInput(toDateInput(date), time));
-              setCalendarOpen(false);
+              closeCalendar();
             }}
           />
         </div>

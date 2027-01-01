@@ -6,6 +6,7 @@ import {
 } from "@readers-choice/contract/clubs";
 import { listClubMeetings } from "@readers-choice/contract/meetings";
 import { getThemeDeck } from "@readers-choice/contract/themes";
+import { clubSetup } from "@readers-choice/core/club-setup";
 import {
   clubHomeMeetings,
   getMeetingPhase,
@@ -18,6 +19,7 @@ import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
 import { LinkRow } from "@/components/link-row";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
+import { ClubSetupCard } from "@/features/clubs/club-setup-card";
 import { AboutBook } from "@/features/meetings/about-book";
 import { LastRead } from "@/features/meetings/last-read";
 import { OtherMeetingRow } from "@/features/meetings/other-meeting-row";
@@ -37,6 +39,12 @@ export default function ClubHome() {
   const data = query.data;
 
   const { next, others, lastRead } = clubHomeMeetings(data?.meetings ?? []);
+  const setup = data?.canSchedule
+    ? clubSetup({
+        memberCount: data.club.memberCount,
+        meetings: data.meetings,
+      })
+    : null;
 
   return (
     <>
@@ -50,34 +58,39 @@ export default function ClubHome() {
         <QueryStatus query={query} loading="Loading the club…" />
         {data && (
           <>
-            <UpNextCard
-              meeting={next}
-              action={
-                next ? (
-                  <Button
-                    title={UP_NEXT_ACTIONS[getMeetingPhase(next)]}
-                    variant="secondary"
-                    onPress={() =>
-                      router.push({
-                        pathname: "/meetings/[id]",
-                        params: { id: next.id },
-                      })
-                    }
-                  />
-                ) : (
-                  <Button
-                    title="Suggest a theme"
-                    variant="secondary"
-                    onPress={() =>
-                      router.push({
-                        pathname: "/clubs/[id]/themes",
-                        params: { id },
-                      })
-                    }
-                  />
-                )
-              }
-            />
+            {setup && <ClubSetupCard bookClubId={id} setup={setup} />}
+            {(next ?? !setup) && (
+              <UpNextCard
+                bookClubId={id}
+                meeting={next}
+                hasMeetings={data.meetings.length > 0}
+                action={
+                  next ? (
+                    <Button
+                      title={UP_NEXT_ACTIONS[getMeetingPhase(next)]}
+                      variant="secondary"
+                      onPress={() =>
+                        router.push({
+                          pathname: "/meetings/[id]",
+                          params: { id: next.id },
+                        })
+                      }
+                    />
+                  ) : (
+                    <Button
+                      title="Suggest a theme"
+                      variant="secondary"
+                      onPress={() =>
+                        router.push({
+                          pathname: "/clubs/[id]/themes",
+                          params: { id },
+                        })
+                      }
+                    />
+                  )
+                }
+              />
+            )}
             {others.length > 0 && (
               <View style={styles.links}>
                 {others.map((meeting) => (
@@ -87,7 +100,11 @@ export default function ClubHome() {
             )}
             {next?.selectedBook && <AboutBook book={next.selectedBook} />}
             {lastRead?.selectedBook && (
-              <LastRead meeting={lastRead} book={lastRead.selectedBook} />
+              <LastRead
+                bookClubId={id}
+                meeting={lastRead}
+                book={lastRead.selectedBook}
+              />
             )}
             <View style={styles.links}>
               <LinkRow

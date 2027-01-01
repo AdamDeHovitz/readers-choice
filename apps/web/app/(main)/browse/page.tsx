@@ -64,7 +64,7 @@ export default async function BrowsePage() {
                       {club.description}
                     </p>
                   )}
-                  <div className="text-dark-500 mt-2 flex flex-wrap items-center gap-3 text-xs">
+                  <div className="text-subtle-foreground mt-2 flex flex-wrap items-center gap-3 text-xs">
                     <span className="flex items-center gap-1">
                       <UsersIcon className="size-3.5" aria-hidden />
                       {count(club.memberCount, "member")}
@@ -73,7 +73,7 @@ export default async function BrowsePage() {
                   </div>
                 </div>
                 <ChevronRightIcon
-                  className="text-dark-500 size-5 shrink-0"
+                  className="text-subtle-foreground size-5 shrink-0"
                   aria-hidden
                 />
               </Link>

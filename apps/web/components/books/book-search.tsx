@@ -68,7 +68,7 @@ export function BookSearch({
     <div className="space-y-3">
       <div className="relative">
         <SearchIcon
-          className="text-dark-500 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
           aria-hidden
         />
         <Input
@@ -106,7 +106,7 @@ export function BookSearch({
 
       {/* Under the books, so they don't move when it goes. */}
       {searching && (
-        <p className="text-dark-500 text-sm" aria-live="polite">
+        <p className="text-subtle-foreground text-sm" aria-live="polite">
           {books.length > 0 ? "Looking for more…" : "Searching…"}
         </p>
       )}
@@ -114,7 +114,7 @@ export function BookSearch({
       {error && <Alert variant="destructive">{error}</Alert>}
 
       {foundNothing && (
-        <p className="text-dark-500 py-6 text-center text-sm">
+        <p className="text-subtle-foreground py-6 text-center text-sm">
           No books found. Try a different search.
         </p>
       )}

@@ -34,7 +34,7 @@ export function JoinPolicySetting({
   return (
     <div className="space-y-3">
       {error && <Alert variant="destructive">{error}</Alert>}
-      <ul
+      <div
         role="radiogroup"
         aria-label="Who can join"
         className="bg-card border-border divide-border divide-y overflow-hidden rounded-2xl border shadow-xs"
@@ -46,44 +46,43 @@ export function JoinPolicySetting({
             !selected &&
             openAdmitsWaiting(pendingRequestCount);
           return (
-            <li key={policy}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={pending}
-                onClick={() => choose(policy)}
-                className="active:bg-muted flex min-h-11 w-full items-center gap-3 p-3 text-left disabled:opacity-60 sm:p-4"
+            <button
+              key={policy}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={pending}
+              onClick={() => choose(policy)}
+              className="active:bg-muted flex min-h-11 w-full items-center gap-3 p-3 text-left disabled:opacity-60 sm:p-4"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="font-inria text-foreground block font-bold">
+                  {JOIN_POLICY_COPY[policy].label}
+                </span>
+                <span className="text-muted-foreground block text-sm">
+                  {JOIN_POLICY_COPY[policy].description}
+                </span>
+                {admits && (
+                  <span className="text-subtle-foreground mt-1 block text-xs">
+                    {admits}
+                  </span>
+                )}
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center rounded-full border",
+                  selected
+                    ? "bg-primary border-primary text-primary-foreground"
+                    : "border-dark-900/20"
+                )}
               >
-                <span className="min-w-0 flex-1">
-                  <span className="font-inria text-foreground block font-bold">
-                    {JOIN_POLICY_COPY[policy].label}
-                  </span>
-                  <span className="text-muted-foreground block text-sm">
-                    {JOIN_POLICY_COPY[policy].description}
-                  </span>
-                  {admits && (
-                    <span className="text-dark-500 mt-1 block text-xs">
-                      {admits}
-                    </span>
-                  )}
-                </span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    "flex size-6 shrink-0 items-center justify-center rounded-full border",
-                    selected
-                      ? "bg-primary border-primary text-primary-foreground"
-                      : "border-dark-900/20"
-                  )}
-                >
-                  {selected && <CheckIcon className="size-4" />}
-                </span>
-              </button>
-            </li>
+                {selected && <CheckIcon className="size-4" />}
+              </span>
+            </button>
           );
         })}
-      </ul>
+      </div>
     </div>
   );
 }

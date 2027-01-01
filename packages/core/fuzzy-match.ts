@@ -97,6 +97,58 @@ export function areThemesFuzzyMatch(theme1: string, theme2: string): boolean {
 }
 
 /**
+ * Whether one typo turns one word into the other: two neighboring letters
+ * swapped, or in a longer word, a letter added, dropped or changed. In a short
+ * one that's usually another word ("cats", "bats").
+ */
+function isOneTypoApart(a: string, b: string): boolean {
+  let start = 0;
+  while (start < a.length && a[start] === b[start]) start++;
+  const [restA, restB] = [a.slice(start), b.slice(start)];
+  const swapped =
+    restA[0] === restB[1] &&
+    restA[1] === restB[0] &&
+    restA.slice(2) === restB.slice(2);
+  const length = Math.max(a.length, b.length);
+  if (swapped) return length >= 3;
+  return (
+    length >= 5 &&
+    (restA.slice(1) === restB ||
+      restA === restB.slice(1) ||
+      restA.slice(1) === restB.slice(1))
+  );
+}
+
+/** A name's words without case, accents or punctuation: "Café, 1920s" is "cafe", "1920s". */
+function plainWords(name: string): string[] {
+  const plain = name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+  return plain.match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+/**
+ * Whether an edited theme name still names the same theme: only case, spacing
+ * or punctuation changed, or one word got a typo fixed or a plural. Stricter than
+ * `areThemesFuzzyMatch`, which takes "Books set in Spain" for "Books set in
+ * Japan": fine for spotting a duplicate, not for keeping people's answers.
+ */
+export function isSameThemeName(before: string, after: string): boolean {
+  const [a, b] = [plainWords(before), plainWords(after)];
+  // A name of only symbols has no words to compare.
+  if (a.length === 0 || b.length === 0) return before.trim() === after.trim();
+  if (a.join("") === b.join("")) return true;
+  if (a.length !== b.length) return false;
+
+  const changed = a.flatMap((word, i) => (word === b[i] ? [] : [[word, b[i]]]));
+  if (changed.length !== 1) return false;
+  const [[was, is]] = changed;
+  return (
+    // "1960s" isn't a typo for "1980s".
+    !/\p{N}/u.test(was + is) &&
+    (isPluralOf(was, is) || isPluralOf(is, was) || isOneTypoApart(was, is))
+  );
+}
+
+/**
  * Find a fuzzy match for a theme name from a list of existing themes
  * Returns the matching theme or null if no match found.
  * An exact (case/whitespace-insensitive) match wins over a fuzzy one.

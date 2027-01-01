@@ -62,7 +62,7 @@ export function BookClubCard({
         )}
       </div>
       <ChevronRightIcon
-        className="text-dark-500 size-5 shrink-0 transition-transform group-hover:translate-x-0.5"
+        className="text-subtle-foreground size-5 shrink-0 transition-transform group-hover:translate-x-0.5"
         aria-hidden
       />
     </Link>

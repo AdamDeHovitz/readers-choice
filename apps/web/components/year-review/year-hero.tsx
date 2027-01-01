@@ -1,6 +1,5 @@
 import type { YearReviewAward } from "@readers-choice/contract/year-review";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import { AwardControls } from "./award-controls";
 
 /**
@@ -77,9 +76,7 @@ function Numbers({ award }: { award: YearReviewAward }) {
         </p>
       )}
       {outcome.status === "ready" ? (
-        <dl
-          className={cn("mt-5 grid grid-cols-2 gap-3", hidden && "opacity-60")}
-        >
+        <dl className="mt-5 grid grid-cols-2 gap-3">
           {outcome.winners.map((entry, i) => (
             <div key={i} className="bg-rust-700/60 rounded-2xl p-3">
               <dt className="font-display text-xl leading-tight break-words sm:text-2xl">

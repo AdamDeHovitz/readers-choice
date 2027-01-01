@@ -11,7 +11,7 @@ const badgeVariants = cva(
         /** Neutral metadata: "Admin", "Past". */
         default: "bg-muted text-muted-foreground",
         /** Needs the reader's action now: nominating, voting. */
-        active: "bg-sage-200 text-sage-800",
+        active: "bg-sage-200 text-muted-foreground",
         /** Settled: finalized, selected. */
         primary: "bg-rust-600 text-primary-foreground",
         outline: "border border-border text-muted-foreground",

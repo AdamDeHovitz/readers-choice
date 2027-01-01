@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  answersLostByRenaming,
+  renamingWarning,
+  themeEditBlocker,
   inFirstSeenOrder,
   isClubTheme,
   leadingThemeId,
@@ -38,6 +41,43 @@ describe("themeDeletionBlocker", () => {
     expect(themeDeletionBlocker(used, admin)).toBe(
       "Cannot delete theme that has been used in meetings"
     );
+  });
+});
+
+describe("themeEditBlocker", () => {
+  it("lets only the submitter edit, and only an unused theme", () => {
+    expect(themeEditBlocker(unused("me"), "me")).toBeNull();
+    expect(themeEditBlocker(unused("someone-else"), "me")).toMatch(
+      /you suggested/
+    );
+    expect(themeEditBlocker({ ...unused("me"), timesUsed: 1 }, "me")).toBe(
+      "A meeting uses this theme, so you can't edit it"
+    );
+    expect(
+      themeEditBlocker({ ...unused(null), isStarter: true }, "me")
+    ).not.toBeNull();
+  });
+});
+
+describe("answersLostByRenaming", () => {
+  const theme = {
+    name: "Unreliable Narators",
+    voteCount: 3,
+    userVote: "interested" as const,
+  };
+
+  it("counts other members' answers, for a different name only", () => {
+    expect(answersLostByRenaming(theme, "Unreliable Narrators")).toBe(0);
+    expect(answersLostByRenaming(theme, "Heists")).toBe(2);
+    expect(answersLostByRenaming({ ...theme, userVote: null }, "Heists")).toBe(
+      3
+    );
+    expect(answersLostByRenaming(theme, "  ")).toBe(0);
+  });
+
+  it("says so", () => {
+    expect(renamingWarning(1)).toMatch(/the 1 answer from/);
+    expect(renamingWarning(2)).toMatch(/the 2 answers from/);
   });
 });
 

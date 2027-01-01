@@ -73,7 +73,11 @@ function navItems(section: NavSection): NavItem[] {
       label: "Rankings",
       href: `${base}/rankings`,
       icon: TrophyIcon,
-      matches: [`${base}/global-rankings`, `${base}/year-review`],
+      matches: [
+        `${base}/global-rankings`,
+        `${base}/year-review`,
+        `${base}/books`,
+      ],
     },
     {
       key: "themes",
@@ -158,7 +162,7 @@ export function NavTabs({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors",
-                  active ? "text-primary" : "text-dark-500"
+                  active ? "text-primary" : "text-subtle-foreground"
                 )}
               >
                 <span

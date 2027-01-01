@@ -6,9 +6,8 @@ import { OAuthTokenError } from "./errors";
 
 /**
  * Grants: a user's standing permission for one OAuth client, carried by a
- * rotating refresh token. Rotation follows mobile-sessions.ts (a refresh
- * replaces the token by compare-and-swap), but any replay of a replaced
- * token revokes the grant. A grant ends after GRANT_IDLE_DAYS unused, or
+ * rotating refresh token. A refresh replaces the token by compare-and-swap,
+ * and replaying the one just replaced revokes the grant. A grant ends after GRANT_IDLE_DAYS unused, or
  * GRANT_MAX_DAYS after the user approved it, whichever comes first.
  */
 
@@ -112,10 +111,9 @@ export async function rotateGrant(
     .eq("previous_token_hash", presented)
     .maybeSingle();
   if (replayError) throw replayError;
-  // Unlike mobile sessions there's no grace period: whichever of a thief and
-  // the real client refreshes second would otherwise be refused while the
-  // first kept the grant. Revoking means both have to start over, and the
-  // user sees the app disconnected.
+  // Unlike a phone's, a replaced token never works again. Revoking means a
+  // thief and the real client both have to start over, and the user sees the
+  // app disconnected.
   if (replayed && !replayed.revoked_at) {
     await revokeGrantById(db, replayed.id, now);
   }

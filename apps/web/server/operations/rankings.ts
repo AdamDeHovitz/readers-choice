@@ -37,6 +37,7 @@ export const saveMyRanking = implement(
     // Some awards are worked out from rankings.
     ctx.invalidate(
       keys.clubRankings(bookClubId),
+      keys.clubBooks(bookClubId),
       keys.clubYearReview(bookClubId, year)
     );
   }
@@ -57,9 +58,9 @@ export const getBookReaders = implement(
   contract.getBookReaders,
   "Failed to load rankings",
   async (ctx, { bookClubId, bookId, year }) => {
-    const { data: readers } = await loadForMember(ctx, bookClubId, () =>
-      rankings.getIndividualBookRankings(ctx.db, bookClubId, bookId, year)
+    const { data: years } = await loadForMember(ctx, bookClubId, () =>
+      rankings.getBookRankings(ctx.db, bookClubId, [bookId], year)
     );
-    return { readers };
+    return { readers: years.at(0)?.readers ?? [] };
   }
 );

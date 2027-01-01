@@ -11,6 +11,8 @@ import { VotingResultsDisplay } from "./voting-results";
 
 interface VotingResultsDropdownProps {
   meetingId: string;
+  /** To open the winner's page; left out while voting is open. */
+  bookClubId?: string;
   /** Live: the admin-only tally while voting is open. Otherwise the final one. */
   live?: boolean;
 }
@@ -21,6 +23,7 @@ interface VotingResultsDropdownProps {
  */
 export function VotingResultsDropdown({
   meetingId,
+  bookClubId,
   live = false,
 }: VotingResultsDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -46,7 +49,7 @@ export function VotingResultsDropdown({
         type="button"
         onClick={toggle}
         aria-expanded={isOpen}
-        className="text-sage-700 hover:text-sage-800 flex items-center gap-2 text-sm font-medium"
+        className="text-sage-800 hover:text-dark-900 flex items-center gap-2 text-sm font-medium"
       >
         <ChevronRightIcon
           className={cn("size-4 transition-transform", isOpen && "rotate-90")}
@@ -63,7 +66,7 @@ export function VotingResultsDropdown({
             </p>
           )}
           {load.pending && (
-            <p className="text-dark-500 py-4 text-center text-sm">
+            <p className="text-subtle-foreground py-4 text-center text-sm">
               Calculating results...
             </p>
           )}
@@ -75,6 +78,7 @@ export function VotingResultsDropdown({
           {results && (
             <VotingResultsDisplay
               results={results}
+              bookClubId={bookClubId}
               winnerLabel={live ? "Currently leading" : "Vote winner"}
             />
           )}

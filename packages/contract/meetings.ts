@@ -15,6 +15,8 @@ const clubMeeting = z.object({
   details: z.string().nullable(),
   theme: z.object({ id: z.string(), name: z.string() }).nullable(),
   selectedBook: book.nullable(),
+  /** Books put forward so far. */
+  nominationCount: z.number().int(),
 });
 export type ClubMeeting = z.output<typeof clubMeeting>;
 
@@ -26,10 +28,14 @@ export const listClubMeetings = defineContract({
   name: "meetings.list",
   kind: "query",
   description:
-    "List a club's meetings, newest first, with dates, deadlines, theme, the chosen book and whether each is finalized. Club members only.",
+    "List a club's meetings, newest first, with dates, deadlines, theme, the chosen book, how many books are nominated and whether each is finalized, and how many members the club has. Club members only.",
   input: z.object({ bookClubId: rowId }),
   output: z.object({
-    club: z.object({ id: z.string(), name: z.string() }),
+    club: z.object({
+      id: z.string(),
+      name: z.string(),
+      memberCount: z.number().int(),
+    }),
     canSchedule: z.boolean(),
     meetings: z.array(clubMeeting),
   }),
@@ -95,8 +101,8 @@ export const logPastMeeting = defineContract({
 });
 
 /**
- * Whether picking a book tells members' phones. Apps from before the choice
- * leave it out, which means yes.
+ * Whether picking a book, or moving the meeting, tells members' phones. Apps
+ * from before the choice leave it out, which means yes.
  */
 const notifyClub = z.boolean().default(true);
 
@@ -104,7 +110,7 @@ export const updateMeeting = defineContract({
   name: "meetings.update",
   kind: "mutation",
   description:
-    "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, a voting deadline needs a nomination deadline: with null, the meeting keeps the one it has if that's before the voting deadline, or else gets one about halfway to it. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
+    "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, a voting deadline needs a nomination deadline: with null, the meeting keeps the one it has if that's before the voting deadline, or else gets one about halfway to it. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting. Setting the first book, or moving an upcoming meeting, notifies the club unless notifyClub is false. Club admins only.",
   // Every field is required, so leaving one out can't silently clear it.
   input: z.object({
     meetingId: rowId,
@@ -202,6 +208,8 @@ export const getMeeting = defineContract({
     }),
     /** Whether the viewer may edit, delete and pick the book. */
     canManage: z.boolean(),
+    /** Whether the club hears when a meeting moves: its admins can turn it off. */
+    notifiesMoves: z.boolean(),
   }),
   cacheKey: ({ meetingId }) => keys.meeting(meetingId),
 });

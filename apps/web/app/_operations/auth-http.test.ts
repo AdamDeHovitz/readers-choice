@@ -105,7 +105,7 @@ describe("passwordSignIn", () => {
     expect(await verifyAccessToken(body.data.accessToken)).toEqual({
       userId: "user-1",
       name: "Bob",
-      sessionId: "session-1",
+      sessionId: expect.any(String),
     });
     expect(calls[2]).toContain('eq("email", "bob@example.test")');
   });
@@ -308,6 +308,7 @@ describe("googleSignIn", () => {
       allowed,
       bob(), // upsertGoogleAccount: existing password account
       {}, // drop the password
+      {}, // drop approvals on their way to apps
       {}, // revoke mobile sessions
       {}, // revoke connected apps
       {}, // ...linked
@@ -322,10 +323,10 @@ describe("googleSignIn", () => {
     expect(body.data.user.id).toBe("user-1");
     // The pre-registered password's sessions and grants end on linking.
     expect(calls[2].join(" ")).toContain('"password_hash":null');
-    expect(calls[3].join(" ")).toContain('from("mobile_sessions")');
-    expect(calls[3].join(" ")).toContain('eq("user_id", "user-1")');
-    expect(calls[4].join(" ")).toContain('from("oauth_grants")');
-    expect(calls[5].join(" ")).toContain('"google_id":"g-1"');
+    expect(calls[4].join(" ")).toContain('from("mobile_sessions")');
+    expect(calls[4].join(" ")).toContain('eq("user_id", "user-1")');
+    expect(calls[5].join(" ")).toContain('from("oauth_grants")');
+    expect(calls[6].join(" ")).toContain('"google_id":"g-1"');
   });
 
   it("refuses an email already linked to a different Google account", async () => {

@@ -102,7 +102,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
                   onClick={() => remove(library)}
                   disabled={saving}
                   aria-label={`Remove ${library.name}`}
-                  className="text-dark-500 hover:text-rust-600 h-8 px-2"
+                  className="text-subtle-foreground hover:text-rust-600 h-8 px-2"
                 >
                   <XIcon className="size-4" aria-hidden />
                 </Button>
@@ -110,14 +110,14 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
             ))}
           </ul>
         ) : (
-          <p className="border-dark-900/15 text-dark-500 bg-card mt-2 rounded-lg border border-dashed px-3 py-4 text-center text-sm">
+          <p className="border-dark-900/15 text-subtle-foreground bg-card mt-2 rounded-lg border border-dashed px-3 py-4 text-center text-sm">
             No libraries yet. Search below to add one.
           </p>
         )}
       </div>
 
       {full ? (
-        <p className="text-dark-500 text-xs">
+        <p className="text-subtle-foreground text-xs">
           You can add up to {MAX_LIBRARIES} libraries. Remove one to add
           another.
         </p>
@@ -128,7 +128,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
           </Label>
           <div className="relative mt-2">
             <SearchIcon
-              className="text-dark-500 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
               aria-hidden
             />
             <Input
@@ -143,7 +143,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
             />
           </div>
           {searching && (
-            <p className="text-dark-500 mt-2 text-xs" role="status">
+            <p className="text-subtle-foreground mt-2 text-xs" role="status">
               Searching…
             </p>
           )}
@@ -165,7 +165,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
                       <p className="text-dark-900 truncate text-sm">
                         {result.name}
                       </p>
-                      <p className="text-dark-500 truncate text-xs">
+                      <p className="text-subtle-foreground truncate text-xs">
                         {[result.type, result.location]
                           .filter(Boolean)
                           .join(" · ")}
@@ -189,7 +189,7 @@ export function LibraryPicker({ initialLibraries }: LibraryPickerProps) {
             trimmed.length >= 2 &&
             visibleResults.length === 0 &&
             !error && (
-              <p className="text-dark-500 mt-2 text-xs">
+              <p className="text-subtle-foreground mt-2 text-xs">
                 No libraries found. Try a city or ZIP code.
               </p>
             )}

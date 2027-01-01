@@ -4,7 +4,11 @@ import {
   getMeetingResults,
   type Meeting,
 } from "@readers-choice/contract/meetings";
-import { getMeetingPhase } from "@readers-choice/core/meeting-schedule";
+import {
+  getMeetingPhase,
+  isVotingClosed,
+  noNominationsNote,
+} from "@readers-choice/core/meeting-schedule";
 import { descriptionToPlainText } from "@readers-choice/core/sanitize-description";
 import { useOperationQuery } from "@/api/queries";
 import { Button } from "@/components/button";
@@ -16,10 +20,10 @@ import { RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { ReportLink } from "@/components/report-link";
 import { Text } from "@/components/text";
-import { BookHeading } from "@/features/books/book-heading";
+import { BookHeadingLink } from "@/features/books/book-history-link";
 import { colors, radius, space } from "@/theme";
 import { Ballot } from "./ballot";
-import { NominationRow } from "./nomination-row";
+import { NominationRow, PastNominationRow } from "./nomination-row";
 import { VoteWinner } from "./results";
 import { count } from "@readers-choice/core/plural";
 
@@ -41,25 +45,30 @@ function bookCount(meeting: Meeting): string {
   return count(meeting.nominations.length, "book");
 }
 
-function NoNominations() {
-  return (
-    <EmptyState
-      title="No books nominated"
-      description="Nothing was nominated for this meeting."
-    />
-  );
+function NoNominations({ meeting }: { meeting: Meeting }) {
+  return <EmptyState {...noNominationsNote(meeting.canManage)} />;
 }
 
+/** The books, opening their history once the vote is over. */
 function Nominations({ meeting }: { meeting: Meeting }) {
+  const over = isVotingClosed(meeting);
   return (
     <RowGroup>
-      {meeting.nominations.map((nomination) => (
-        <NominationRow
-          key={nomination.id}
-          meetingId={meeting.id}
-          nomination={nomination}
-        />
-      ))}
+      {meeting.nominations.map((nomination) =>
+        over ? (
+          <PastNominationRow
+            key={nomination.id}
+            meeting={meeting}
+            nomination={nomination}
+          />
+        ) : (
+          <NominationRow
+            key={nomination.id}
+            meetingId={meeting.id}
+            nomination={nomination}
+          />
+        )
+      )}
     </RowGroup>
   );
 }
@@ -92,7 +101,8 @@ function Nominating({ meeting }: { meeting: Meeting }) {
 }
 
 function Voting({ meeting }: { meeting: Meeting }) {
-  if (meeting.nominations.length === 0) return <NoNominations />;
+  if (meeting.nominations.length === 0)
+    return <NoNominations meeting={meeting} />;
   return (
     <>
       <Section title="Vote for a book" description={bookCount(meeting)}>
@@ -123,14 +133,15 @@ function AwaitingPick({ meeting }: { meeting: Meeting }) {
     meetingId: meeting.id,
   });
   const results = query.data?.results;
-  if (meeting.nominations.length === 0) return <NoNominations />;
+  if (meeting.nominations.length === 0)
+    return <NoNominations meeting={meeting} />;
   return (
     <>
       <Section title="Voting results">
         <QueryStatus query={query} loading="Counting the votes…" />
         {results && (
           <>
-            <VoteWinner results={results} />
+            <VoteWinner results={results} bookClubId={meeting.club.id} />
             {results.rounds.length > 0 && <ResultsLink meeting={meeting} />}
           </>
         )}
@@ -157,7 +168,7 @@ function Finalized({ meeting }: { meeting: Meeting }) {
       {book && (
         <Section title="The book">
           <View style={styles.chosen}>
-            <BookHeading book={book} />
+            <BookHeadingLink bookClubId={meeting.club.id} book={book} />
             {nomination?.nominationNote && (
               <Text style={styles.note}>{nomination.nominationNote}</Text>
             )}

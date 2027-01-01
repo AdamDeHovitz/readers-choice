@@ -3,6 +3,7 @@ import {
   DEFAULT_MEETING_TIME,
   nominationDeadlineFor,
   suggestMeetingSchedule,
+  withMeetingDate,
   withNominationDeadline,
   type PastMeetingSchedule,
 } from "./meeting-defaults";
@@ -104,7 +105,7 @@ describe("suggestMeetingSchedule", () => {
     expect(result.votingDeadline).toBe("2026-11-29T19:00");
   });
 
-  it("drops both deadlines once voting would have closed", () => {
+  it("starts over with both deadlines once voting would have closed", () => {
     const result = suggestMeetingSchedule(
       [
         meeting(at(2026, 11, 3), at(2026, 10, 1), at(2026, 10, 9)),
@@ -114,8 +115,20 @@ describe("suggestMeetingSchedule", () => {
     );
     expect(result).toMatchObject({
       meetingDate: "2026-12-01T19:00",
-      nominationDeadline: "",
-      votingDeadline: "",
+      nominationDeadline: "2026-11-15T21:00",
+      votingDeadline: "2026-11-17T21:00",
+    });
+  });
+
+  it("suggests deadlines to a club that never set any", () => {
+    const result = suggestMeetingSchedule(
+      [meeting(at(2026, 11, 3)), meeting(at(2026, 10, 6))],
+      now
+    );
+    expect(result).toMatchObject({
+      meetingDate: "2026-12-01T19:00",
+      nominationDeadline: "2026-11-15T21:00",
+      votingDeadline: "2026-11-17T21:00",
     });
   });
 
@@ -126,6 +139,92 @@ describe("suggestMeetingSchedule", () => {
     );
     expect(result.meetingDate).toBe("");
     expect(result.meetingTime).toBe("19:00");
+  });
+});
+
+describe("withMeetingDate", () => {
+  const now = new Date(2026, 10, 10, 12); // Tue Nov 10 2026, noon
+  const blank = {
+    meetingDate: "",
+    nominationDeadline: "",
+    votingDeadline: "",
+    details: "Bring snacks",
+  };
+  const pick = (
+    meetingDate: string,
+    form = blank,
+    past: PastMeetingSchedule[] = []
+  ) => withMeetingDate(form, meetingDate, past, now);
+
+  it.each([
+    ["today", "2026-11-10T19:00", "", ""],
+    ["in 2 days", "2026-11-12T19:00", "", ""],
+    ["in 3 days", "2026-11-13T19:00", "2026-11-11T21:00", "2026-11-12T21:00"],
+    ["in a week", "2026-11-17T19:00", "2026-11-11T21:00", "2026-11-12T21:00"],
+    ["in 2 weeks", "2026-11-24T19:00", "2026-11-13T21:00", "2026-11-15T21:00"],
+    ["in 30 days", "2026-12-10T19:00", "2026-11-17T21:00", "2026-11-20T21:00"],
+    ["in 3 months", "2027-02-10T19:00", "2026-11-19T21:00", "2026-11-24T21:00"],
+  ])(
+    "suggests deadlines for a first meeting %s",
+    (_, meetingDate, nominationDeadline, votingDeadline) => {
+      expect(pick(meetingDate)).toEqual({
+        ...blank,
+        meetingDate,
+        nominationDeadline,
+        votingDeadline,
+      });
+    }
+  );
+
+  it("always leaves a day to nominate, a day to vote, and one to read", () => {
+    for (let days = 3; days <= 120; days++) {
+      const date = toDateTimeInput(at(2026, 11, 10 + days));
+      const form = pick(date);
+      const day = (value: string) => value.slice(0, 10);
+      expect(day(form.nominationDeadline) > "2026-11-10").toBe(true);
+      expect(day(form.votingDeadline) > day(form.nominationDeadline)).toBe(
+        true
+      );
+      expect(day(date) > day(form.votingDeadline)).toBe(true);
+    }
+  });
+
+  it("moves suggested deadlines with the date", () => {
+    const moved = pick("2026-12-10T19:00", pick("2026-11-24T19:00"));
+    expect(moved).toEqual(pick("2026-12-10T19:00"));
+  });
+
+  it.each([
+    ["changed", "2026-11-14T21:00"],
+    ["cleared", ""],
+  ])("leaves deadlines alone once one is %s", (_, nominationDeadline) => {
+    const form = { ...pick("2026-11-24T19:00"), nominationDeadline };
+    expect(pick("2026-12-10T19:00", form)).toEqual({
+      ...form,
+      meetingDate: "2026-12-10T19:00",
+    });
+  });
+
+  it("keeps both cleared", () => {
+    const form = {
+      ...pick("2026-11-24T19:00"),
+      nominationDeadline: "",
+      votingDeadline: "",
+    };
+    expect(pick("2026-12-10T19:00", form)).toMatchObject({
+      nominationDeadline: "",
+      votingDeadline: "",
+    });
+  });
+
+  it("follows the club's last vote when there is one", () => {
+    const past = [
+      meeting(at(2026, 11, 3), at(2026, 10, 9, 23, 59), at(2026, 10, 12, 21)),
+    ];
+    expect(pick("2026-12-10T19:00", blank, past)).toMatchObject({
+      nominationDeadline: "2026-11-15T23:59",
+      votingDeadline: "2026-11-18T21:00",
+    });
   });
 });
 

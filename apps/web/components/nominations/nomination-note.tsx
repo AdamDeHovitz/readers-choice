@@ -26,7 +26,9 @@ export function NominationNote({
   if (!note && !nominatorName) return null;
 
   const attribution = nominatorName && (
-    <span className="text-dark-500 text-xs">Nominated by {nominatorName}</span>
+    <span className="text-subtle-foreground text-xs">
+      Nominated by {nominatorName}
+    </span>
   );
 
   if (!note) return <p className={className}>{attribution}</p>;

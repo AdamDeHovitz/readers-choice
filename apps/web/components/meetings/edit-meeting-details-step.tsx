@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
@@ -13,6 +14,8 @@ interface EditMeetingDetailsStepProps {
   isFinalized: boolean;
   changeBook: boolean;
   onChangeBookToggle: (changeBook: boolean) => void;
+  /** The "Notify the club" switch, when there's something to tell. */
+  notifySwitch: ReactNode;
   error: string | null;
   isSubmitting: boolean;
   onCancel: () => void;
@@ -29,6 +32,7 @@ export function EditMeetingDetailsStep({
   isFinalized,
   changeBook,
   onChangeBookToggle,
+  notifySwitch,
   error,
   isSubmitting,
   onCancel,
@@ -75,11 +79,14 @@ export function EditMeetingDetailsStep({
           </Label>
         </div>
         {!currentBook && changeBook && (
-          <p className="text-dark-500 text-xs">
+          <p className="text-subtle-foreground text-xs">
             This closes nominations and voting.
           </p>
         )}
       </div>
+
+      {/* With a book to choose, it's on that step, beside Save. */}
+      {!changeBook && notifySwitch}
 
       {error && <Alert variant="destructive">{error}</Alert>}
 

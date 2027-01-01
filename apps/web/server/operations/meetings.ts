@@ -1,6 +1,7 @@
 import "server-only";
 import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/meetings";
+import { isMeetingMoved } from "@readers-choice/core/meeting-schedule";
 import { descriptionToPlainText } from "@readers-choice/core/sanitize-description";
 import { UserError } from "@readers-choice/core/user-error";
 import { loadForMember, requireAdmin } from "../authz";
@@ -34,14 +35,14 @@ export const listClubMeetings = implement(
     );
     if (!club) throw new UserError("Book club not found");
     return {
-      club: { id: club.id, name: club.name },
+      club: { id: club.id, name: club.name, memberCount: club.memberCount },
       canSchedule: membership.isAdmin,
       meetings: list,
     };
   }
 );
 
-/** Themes show the meetings that used them; rankings and awards, their picks. */
+/** Themes show the meetings that used them; books, rankings and awards, their picks. */
 function invalidateMeetings(
   ctx: OperationContext,
   bookClubId: string,
@@ -50,6 +51,7 @@ function invalidateMeetings(
   ctx.invalidate(
     keys.clubMeetings(bookClubId),
     keys.clubThemes(bookClubId),
+    keys.clubBooks(bookClubId),
     keys.clubRankings(bookClubId),
     keys.clubYearReviews(bookClubId)
   );
@@ -156,6 +158,9 @@ export const updateMeeting = implement(
     if (bookId && !meeting.isFinalized && notifyClub) {
       ctx.notify({ kind: "bookPicked", meetingId });
     }
+    if (notifyClub && isMeetingMoved(meeting.meetingDate, dates.meetingDate)) {
+      ctx.notify({ kind: "meetingMoved", meetingId });
+    }
     invalidateMeetings(ctx, bookClubId, meetingId);
   }
 );
@@ -209,6 +214,7 @@ export const updateBookOption = implement(
     );
     ctx.invalidate(
       keys.clubMeetings(meeting.bookClubId),
+      keys.clubBooks(meeting.bookClubId),
       keys.meeting(meeting.id)
     );
   }
@@ -319,7 +325,11 @@ export const nominateBook = implement(
       ctx.userId,
       note ?? null
     );
-    ctx.invalidate(keys.meeting(meetingId));
+    // The club's meetings say how many books each has.
+    ctx.invalidate(
+      keys.meeting(meetingId),
+      keys.clubMeetings(meeting.bookClubId)
+    );
   }
 );
 

@@ -9,6 +9,8 @@ export interface AwardEntry {
   stat: string;
   detail: string | null;
   coverUrl: string | null;
+  /** The book an award for books went to. */
+  bookId: string | null;
 }
 
 export type AwardOutcome =
@@ -110,15 +112,22 @@ export function entry(
   stat: string,
   detail: string | null = null
 ): AwardEntry {
-  return { place: 1, name, stat, detail, coverUrl: null };
+  return { place: 1, name, stat, detail, coverUrl: null, bookId: null };
 }
 
 export function book(
-  o: { title: string; coverUrl: string | null },
+  o: { bookId: string; title: string; coverUrl: string | null },
   stat: string,
   detail: string | null
 ): AwardEntry {
-  return { place: 1, name: o.title, stat, detail, coverUrl: o.coverUrl };
+  return {
+    place: 1,
+    name: o.title,
+    stat,
+    detail,
+    coverUrl: o.coverUrl,
+    bookId: o.bookId,
+  };
 }
 
 export function memberName(s: YearStats, userId: string): string {
