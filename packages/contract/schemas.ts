@@ -45,3 +45,12 @@ export const pickedBook = z.object({
   title: z.string(),
 });
 export type PickedBook = z.output<typeof pickedBook>;
+
+/** A member who ranked a book, and where they put it. */
+export const bookReader = z.object({
+  userId: z.string(),
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  rank: z.number().int(),
+});
+export type BookReader = z.output<typeof bookReader>;

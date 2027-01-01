@@ -240,6 +240,7 @@ describe("computeYearReview", () => {
         stat: "3 winning picks",
         detail: "Book 1A, Book 2A, Book 3B",
         coverUrl: null,
+        bookId: null,
       },
     ]);
     expect(award.outcome.status === "ready" && award.outcome.runnersUp).toEqual(
@@ -250,6 +251,7 @@ describe("computeYearReview", () => {
           stat: "1 winning pick",
           detail: "Book 4A",
           coverUrl: null,
+          bookId: null,
         },
       ]
     );
@@ -283,6 +285,7 @@ describe("computeYearReview", () => {
         stat: "read this year",
         detail: null,
         coverUrl: null,
+        bookId: null,
       },
       {
         place: 1,
@@ -290,6 +293,7 @@ describe("computeYearReview", () => {
         stat: "across the books we read",
         detail: null,
         coverUrl: null,
+        bookId: null,
       },
     ]);
     expect(winners(award)[3].stat).toBe("cast by 5 members in 4 votes");
@@ -580,6 +584,7 @@ describe("computeYearReview", () => {
         stat: "won with Book 3B in March",
         detail: "after losing with Book 1B in January",
         coverUrl: null,
+        bookId: "book-3-b",
       },
     ]);
   });

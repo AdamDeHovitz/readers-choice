@@ -1,10 +1,10 @@
 import "server-only";
 import type {
-  BookReader,
   ClubRanking,
   ClubRankingBook,
   YearBook,
 } from "@readers-choice/contract/rankings";
+import type { BookReader } from "@readers-choice/contract/schemas";
 import { validateYearRankings } from "@readers-choice/core/ballot-validation";
 import { computeClubRanking } from "@readers-choice/core/club-ranking";
 import { UserError } from "@readers-choice/core/user-error";
@@ -228,36 +228,43 @@ export async function getClubRanking(
   return { year, years, ...ranking };
 }
 
-/** How each member ranked one book in a year, best rank first. */
-export async function getIndividualBookRankings(
+/**
+ * How each member ranked a book, by year: latest year first, best rank
+ * first. `bookIds` is every id the book goes by; a member who ranked it under
+ * two in one year shows once, at the better rank.
+ */
+export async function getBookRankings(
   db: Db,
   bookClubId: string,
-  bookId: string,
-  year: number
-): Promise<BookReader[]> {
-  const { data, error } = await db
+  bookIds: readonly string[],
+  onlyYear?: number
+): Promise<{ year: number; readers: BookReader[] }[]> {
+  let query = db
     .from("personal_rankings")
-    .select("user_id, rank, users (name, avatar_url)")
+    .select("user_id, year, rank, users (name, avatar_url)")
     .eq("book_club_id", bookClubId)
-    .eq("book_id", bookId)
-    .eq("year", year)
+    .in("book_id", bookIds)
     .not("rank", "is", null);
+  if (onlyYear !== undefined) query = query.eq("year", onlyYear);
+  const { data, error } = await query.order("rank", { ascending: true });
   if (error) throw error;
 
-  return data
-    .flatMap(({ user_id, rank, users }) =>
-      user_id && rank !== null
-        ? [
-            {
-              userId: user_id,
-              name: users?.name || "Unknown User",
-              avatarUrl: users?.avatar_url || null,
-              rank,
-            },
-          ]
-        : []
-    )
-    .sort(byRankNullsLast);
+  const years = new Map<number, Map<string, BookReader>>();
+  for (const { user_id, year, rank, users } of data) {
+    if (!user_id || rank === null) continue;
+    const readers = years.get(year) ?? new Map<string, BookReader>();
+    years.set(year, readers);
+    if (readers.has(user_id)) continue;
+    readers.set(user_id, {
+      userId: user_id,
+      name: users?.name || "Unknown User",
+      avatarUrl: users?.avatar_url || null,
+      rank,
+    });
+  }
+  return [...years]
+    .map(([year, readers]) => ({ year, readers: [...readers.values()] }))
+    .sort((a, b) => b.year - a.year);
 }
 
 /**

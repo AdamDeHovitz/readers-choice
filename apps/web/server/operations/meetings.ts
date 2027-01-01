@@ -41,7 +41,7 @@ export const listClubMeetings = implement(
   }
 );
 
-/** Themes show the meetings that used them; rankings and awards, their picks. */
+/** Themes show the meetings that used them; books, rankings and awards, their picks. */
 function invalidateMeetings(
   ctx: OperationContext,
   bookClubId: string,
@@ -50,6 +50,7 @@ function invalidateMeetings(
   ctx.invalidate(
     keys.clubMeetings(bookClubId),
     keys.clubThemes(bookClubId),
+    keys.clubBooks(bookClubId),
     keys.clubRankings(bookClubId),
     keys.clubYearReviews(bookClubId)
   );
@@ -209,6 +210,7 @@ export const updateBookOption = implement(
     );
     ctx.invalidate(
       keys.clubMeetings(meeting.bookClubId),
+      keys.clubBooks(meeting.bookClubId),
       keys.meeting(meeting.id)
     );
   }

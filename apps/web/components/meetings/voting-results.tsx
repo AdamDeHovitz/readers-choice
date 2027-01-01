@@ -5,6 +5,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { plural } from "@readers-choice/core/plural";
 import { voteCountLabel } from "@readers-choice/core/voting-results-text";
+import { BookLink } from "@/components/books/book-link";
 import type { VotingResults } from "@readers-choice/contract/meetings";
 import { VotingRounds } from "./voting-rounds";
 
@@ -12,14 +13,20 @@ interface VotingResultsDisplayProps {
   results: VotingResults;
   /** Heading for the winner box; finalized meetings may have picked a different book. */
   winnerLabel?: string;
+  /** To open the winner's page; left out while voting is open. */
+  bookClubId?: string;
 }
 
 export function VotingResultsDisplay({
   results,
   winnerLabel = "Winner",
+  bookClubId,
 }: VotingResultsDisplayProps) {
   const [showDetails, setShowDetails] = useState(false);
   const { winner, rounds } = results;
+  const winnerBook = results.bookDetails.find(
+    (b) => b.bookOptionId === winner?.bookOptionId
+  );
   const { totalVoters, approvalVoters, rankedVoters } = results.voterBreakdown;
 
   if (!winner && rounds.length === 0) {
@@ -40,7 +47,19 @@ export function VotingResultsDisplay({
               {winnerLabel}
             </h3>
           </div>
-          <p className="text-dark-900 font-semibold">{winner.bookTitle}</p>
+          <p className="text-dark-900 font-semibold">
+            {winnerBook ? (
+              <BookLink
+                bookClubId={bookClubId}
+                bookId={winnerBook.bookId}
+                className="hover:underline"
+              >
+                {winner.bookTitle}
+              </BookLink>
+            ) : (
+              winner.bookTitle
+            )}
+          </p>
           <p className="text-dark-600 mt-1 text-sm">
             Reached a majority in round {winner.wonInRound} with{" "}
             {voteCountLabel(winner.finalSupport)}

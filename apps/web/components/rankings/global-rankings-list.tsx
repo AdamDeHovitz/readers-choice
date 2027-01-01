@@ -1,52 +1,31 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
 import { TrophyIcon, UsersIcon } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
+import { bookHref } from "@/components/books/book-link";
+import { RepeatNominations } from "@/components/books/repeat-nominations";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getBookReaders } from "@/app/actions/rankings";
-import { useAction } from "@/hooks/use-action";
 import { Section } from "@/components/ui/page-header";
 import {
   clubScore,
   explainClubRanking,
 } from "@readers-choice/core/club-ranking";
-import type { ActionResult } from "@readers-choice/contract/result";
+import type { RepeatNomination } from "@readers-choice/contract/books";
 import type {
-  BookReader,
   ClubRanking,
   ClubRankingBook,
 } from "@readers-choice/contract/rankings";
-import { BookReadersDialog } from "./book-readers-dialog";
 
 interface GlobalRankingsListProps {
   bookClubId: string;
   ranking: ClubRanking;
+  repeats: RepeatNomination[];
 }
 
 export function GlobalRankingsList({
   bookClubId,
   ranking,
+  repeats,
 }: GlobalRankingsListProps) {
-  const [selectedBook, setSelectedBook] = useState<ClubRankingBook | null>(
-    null
-  );
-  // By book id, so a slow answer or failure never shows under another book.
-  const [answers, setAnswers] = useState<
-    Partial<Record<string, ActionResult<{ readers: BookReader[] }>>>
-  >({});
-  const { run: load } = useAction(getBookReaders, { refresh: false });
-
-  async function showReaders(book: ClubRankingBook) {
-    const { bookId } = book;
-    setSelectedBook(book);
-    setAnswers((all) => ({ ...all, [bookId]: undefined }));
-    const answer = await load({ bookClubId, bookId, year: ranking.year });
-    setAnswers((all) => ({ ...all, [bookId]: answer }));
-  }
-
-  const answer = selectedBook && answers[selectedBook.bookId];
-
   const { placed, tooFewReaders, members, minReaders } = ranking;
 
   return (
@@ -65,7 +44,7 @@ export function GlobalRankingsList({
               book={book}
               place={index + 1}
               members={members}
-              onClick={() => void showReaders(book)}
+              bookClubId={bookClubId}
             />
           ))}
         </div>
@@ -82,7 +61,7 @@ export function GlobalRankingsList({
                 key={book.bookId}
                 book={book}
                 members={members}
-                onClick={() => void showReaders(book)}
+                bookClubId={bookClubId}
               />
             ))}
           </div>
@@ -99,12 +78,7 @@ export function GlobalRankingsList({
         </p>
       </div>
 
-      <BookReadersDialog
-        book={selectedBook}
-        readers={answer?.success ? answer.data.readers : null}
-        error={answer?.success === false ? answer.error : null}
-        onClose={() => setSelectedBook(null)}
-      />
+      <RepeatNominations bookClubId={bookClubId} books={repeats} />
     </div>
   );
 }
@@ -113,18 +87,18 @@ function RankingRow({
   book,
   place,
   members,
-  onClick,
+  bookClubId,
 }: {
   book: ClubRankingBook;
   /** Omitted for books with too few readers to place. */
   place?: number;
   members: number;
-  onClick: () => void;
+  bookClubId: string;
 }) {
   return (
-    <button
-      onClick={onClick}
-      className="border-border bg-card hover:border-dark-900/25 active:bg-muted flex w-full cursor-pointer items-center gap-3 rounded-2xl border p-3 text-left shadow-xs transition-colors sm:gap-4 sm:p-4"
+    <Link
+      href={bookHref(bookClubId, book.bookId)}
+      className="border-border bg-card hover:border-dark-900/25 active:bg-muted flex w-full items-center gap-3 rounded-2xl border p-3 text-left shadow-xs transition-colors sm:gap-4 sm:p-4"
     >
       <div
         className={`font-inria flex size-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${place ? getMedalColor(place) : "text-dark-500"}`}
@@ -165,7 +139,7 @@ function RankingRow({
           </div>
         </div>
       </div>
-    </button>
+    </Link>
   );
 }
 

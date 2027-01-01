@@ -54,6 +54,12 @@ export function pathsFor(key: InvalidationKey): string[] {
         case "themes":
           // The club home says how many themes are waiting for an answer.
           return [`/book-clubs/${key[1]}`];
+        case "books":
+          // The Club ranking page lists the ones nominated again and again.
+          return [
+            `/book-clubs/${key[1]}/books`,
+            `/book-clubs/${key[1]}/global-rankings`,
+          ];
         case "rankings":
           return [
             `/book-clubs/${key[1]}/rankings`,

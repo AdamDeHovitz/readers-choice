@@ -182,6 +182,7 @@ describe("saveMyRanking", () => {
       result: { success: true, data: undefined },
       invalidated: [
         ["club", CLUB, "rankings"],
+        ["club", CLUB, "books"],
         ["club", CLUB, "yearReview", "2026"],
       ],
     });

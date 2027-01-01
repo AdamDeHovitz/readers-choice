@@ -161,6 +161,14 @@ Every request goes through `request` in `open-library.ts`, which follows [their 
 - **The website and the iPhone app** call `books.candidates` once for each of the three (`BOOK_SEARCHES`) and rank them with `booksSoFar`. The first with any shows only the books that are plainly right (for the catalog, any titled exactly what was typed). The rest go underneath, so nothing moves as someone taps. The website uses `/api/v1` for this (`apps/web/hooks/use-book-search.ts`), because Next.js runs server actions one at a time.
 - **AI apps** call `books.search`, which waits for all three.
 
+## Book history
+
+A book's page (`/book-clubs/[id]/books/[bookId]`, and the same screen in the app) shows what one club did with it, from `books.history` (`apps/web/server/book-history.ts`). `books.repeatNominations` lists the books nominated more than once.
+
+- **Only closed votes count**, as in the year in review. A book that's only in an open vote has no page, so nothing about a vote in progress can leak. Votes are counted by `countMeetingVotes` (`packages/core/meeting-ballots.ts`), like a meeting's own results.
+- **One book, several rows:** `books` can hold a book twice under different Open Library ids. The history matches them by title and author (`isSameBook`). Rankings and awards match by id.
+- **Links:** use `BookLink` (web) or `BookHistoryLink` (app) wherever a book is something to read about, but not on ballots, where a tap is a vote.
+
 ## Theme deck
 
 Members answer themes one card at a time, "interested" or "not for me". `theme_votes.interested` holds each answer, and themes rank by yes minus no (`themeScore`, `packages/core/themes.ts`).

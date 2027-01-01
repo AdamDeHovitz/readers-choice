@@ -7,8 +7,10 @@ import {
   WINNER_TIEBREAKS,
 } from "@readers-choice/core/voting-results-text";
 import { EmptyState } from "@/components/empty-state";
+import { Icon } from "@/components/icon";
 import { Section } from "@/components/section";
 import { Text } from "@/components/text";
+import { BookHistoryLink } from "@/features/books/book-history-link";
 import { BookLine } from "@/features/books/book-line";
 import { colors, palette, radius, space } from "@/theme";
 import { count } from "@readers-choice/core/plural";
@@ -18,9 +20,12 @@ type Round = VotingResults["rounds"][number];
 /** Who won the vote, and how many voted. */
 export function VoteWinner({
   results,
+  bookClubId,
   label = "Winner",
 }: {
   results: VotingResults;
+  /** To open the book's history; left out while voting is open. */
+  bookClubId?: string;
   /** "Currently leading" while voting is open. */
   label?: string;
 }) {
@@ -41,7 +46,27 @@ export function VoteWinner({
       <Text variant="eyebrow" style={styles.winnerLabel}>
         {label}
       </Text>
-      {book && <BookLine book={book} />}
+      {book &&
+        (bookClubId ? (
+          <BookHistoryLink
+            bookClubId={bookClubId}
+            bookId={book.bookId}
+            label={`${book.title} by ${book.author}`}
+          >
+            <BookLine
+              book={book}
+              trailing={
+                <Icon
+                  name="chevron-forward"
+                  size={18}
+                  color={colors.mutedForeground}
+                />
+              }
+            />
+          </BookHistoryLink>
+        ) : (
+          <BookLine book={book} />
+        ))}
       <Text variant="caption">
         Reached a majority in round {winner.wonInRound} with{" "}
         {voteCountLabel(winner.finalSupport)}.{" "}

@@ -10,6 +10,7 @@ import { formatDate } from "@readers-choice/core/date-format";
 import { useOperationMutation } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { Text } from "@/components/text";
+import { BookHistoryLink } from "@/features/books/book-history-link";
 import { BookLine } from "@/features/books/book-line";
 import { RankBooks } from "@/features/books/rank-books";
 import { space } from "@/theme";
@@ -83,17 +84,24 @@ export function MyRanking({
         removeLabel={(title) => `Mark ${title} as not read`}
         renderBook={(book, action) => (
           <View style={styles.book}>
-            <BookLine
-              book={{
-                ...book,
-                // The month jogs the memory; a ranked row has no room for it.
-                author:
-                  book.rank === null
-                    ? `${book.author} · ${formatDate(book.meetingDate, "shortMonthYear")}`
-                    : book.author,
-              }}
-              trailing={action}
-            />
+            <BookHistoryLink
+              bookClubId={bookClubId}
+              bookId={book.id}
+              label={`${book.title} by ${book.author}`}
+              style={styles.fill}
+            >
+              <BookLine
+                book={{
+                  ...book,
+                  // The month jogs the memory; a ranked row has no room for it.
+                  author:
+                    book.rank === null
+                      ? `${book.author} · ${formatDate(book.meetingDate, "shortMonthYear")}`
+                      : book.author,
+                }}
+              />
+            </BookHistoryLink>
+            {action}
           </View>
         )}
         onChange={(ranking) =>
@@ -113,5 +121,11 @@ export function MyRanking({
 
 const styles = StyleSheet.create({
   page: { gap: space[3] },
-  book: { padding: space[3] },
+  book: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    padding: space[3],
+  },
+  fill: { flex: 1 },
 });

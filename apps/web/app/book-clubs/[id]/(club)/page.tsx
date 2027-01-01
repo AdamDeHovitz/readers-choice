@@ -83,7 +83,7 @@ export default async function BookClubPage({
       )}
       <ThemesWaitingLink bookClubId={id} cards={cards} />
       {next?.selectedBook && <AboutBook book={next.selectedBook} />}
-      {lastRead && <LastRead meeting={lastRead} />}
+      {lastRead && <LastRead bookClubId={id} meeting={lastRead} />}
     </div>
   );
 }

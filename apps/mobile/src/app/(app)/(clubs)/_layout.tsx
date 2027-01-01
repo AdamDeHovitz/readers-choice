@@ -35,8 +35,8 @@ export default function ClubsStack() {
         options={{ title: "Rankings" }}
       />
       <Stack.Screen
-        name="clubs/[id]/rankings/[bookId]"
-        options={sheetOptions}
+        name="clubs/[id]/books/[bookId]"
+        options={{ title: "Book" }}
       />
       <Stack.Screen
         name="clubs/[id]/year-review/index"

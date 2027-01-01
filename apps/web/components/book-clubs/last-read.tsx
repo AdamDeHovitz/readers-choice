@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
+import { BookLink } from "@/components/books/book-link";
 import { BookMeta } from "@/components/books/book-meta";
 import { Section } from "@/components/ui/page-header";
 import { LocalDate } from "@/components/ui/local-date";
@@ -8,7 +9,13 @@ import { sanitizeDescription } from "@readers-choice/core/sanitize-description";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
 
 /** The last book the club met about, while the next one isn't picked. */
-export function LastRead({ meeting }: { meeting: ClubMeeting }) {
+export function LastRead({
+  bookClubId,
+  meeting,
+}: {
+  bookClubId: string;
+  meeting: ClubMeeting;
+}) {
   const book = meeting.selectedBook;
   if (!book) return null;
 
@@ -23,7 +30,11 @@ export function LastRead({ meeting }: { meeting: ClubMeeting }) {
       }
     >
       <article className="bg-card border-border overflow-hidden rounded-2xl border shadow-xs">
-        <div className="flex gap-4 p-4 sm:gap-6 sm:p-6">
+        <BookLink
+          bookClubId={bookClubId}
+          bookId={book.id}
+          className="hover:bg-muted/50 active:bg-muted flex gap-4 p-4 sm:gap-6 sm:p-6"
+        >
           <div className="shrink-0">
             <BookCover coverUrl={book.coverUrl} title={book.title} size="md" />
           </div>
@@ -38,7 +49,11 @@ export function LastRead({ meeting }: { meeting: ClubMeeting }) {
               className="text-dark-500 mt-2 text-sm"
             />
           </div>
-        </div>
+          <ChevronRightIcon
+            className="text-dark-500 size-5 shrink-0 self-center"
+            aria-hidden
+          />
+        </BookLink>
 
         {book.description && (
           <div

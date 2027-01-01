@@ -11,11 +11,12 @@ import { EmptyState } from "@/components/empty-state";
 import { ExpandableText } from "@/components/expandable-text";
 import { Icon } from "@/components/icon";
 import { PlaceMark } from "@/components/place-mark";
-import { PressableLink } from "@/components/pressable-link";
 import { RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { Text } from "@/components/text";
+import { BookHistoryLink } from "@/features/books/book-history-link";
 import { BookLine } from "@/features/books/book-line";
+import { RepeatNominations } from "@/features/books/repeat-nominations";
 import { colors, space } from "@/theme";
 
 /** Everyone's rankings of a year's books combined, best first. */
@@ -29,10 +30,13 @@ export function ClubRanking({
   const { year, placed, tooFewReaders, members, minReaders } = data;
   if (placed.length === 0 && tooFewReaders.length === 0) {
     return (
-      <EmptyState
-        title={`No rankings yet for ${year}`}
-        description="The club's ranking appears once members rank the books they read."
-      />
+      <View style={styles.page}>
+        <EmptyState
+          title={`No rankings yet for ${year}`}
+          description="The club's ranking appears once members rank the books they read."
+        />
+        <RepeatNominations bookClubId={bookClubId} />
+      </View>
     );
   }
 
@@ -42,7 +46,6 @@ export function ClubRanking({
         <ClubRankingRow
           key={book.bookId}
           bookClubId={bookClubId}
-          year={year}
           book={book}
           place={hasPlaces ? index + 1 : null}
           members={members}
@@ -55,8 +58,7 @@ export function ClubRanking({
     <View style={styles.page}>
       <View style={styles.list}>
         <Text variant="caption" muted>
-          Everyone&apos;s {year} rankings combined. Tap a book to see how each
-          member ranked it.
+          Everyone&apos;s {year} rankings combined.
         </Text>
         {placed.length > 0 && rows(placed, true)}
       </View>
@@ -71,19 +73,18 @@ export function ClubRanking({
       <Section title="How it works">
         <ExpandableText>{explainClubRanking(minReaders)}</ExpandableText>
       </Section>
+      <RepeatNominations bookClubId={bookClubId} />
     </View>
   );
 }
 
 function ClubRankingRow({
   bookClubId,
-  year,
   book,
   place,
   members,
 }: {
   bookClubId: string;
-  year: number;
   book: ClubRankingBook;
   place: number | null;
   members: number;
@@ -95,19 +96,16 @@ function ClubRankingRow({
     .filter(Boolean)
     .join(" · ");
   return (
-    <PressableLink
-      href={{
-        pathname: "/clubs/[id]/rankings/[bookId]",
-        params: { id: bookClubId, bookId: book.bookId, year },
-      }}
-      accessibilityLabel={[
+    <BookHistoryLink
+      bookClubId={bookClubId}
+      bookId={book.bookId}
+      label={[
         place !== null && `Number ${place}`,
         `${book.title} by ${book.author}`,
         detail,
       ]
         .filter(Boolean)
         .join(", ")}
-      accessibilityHint="Shows how each member ranked it"
       style={styles.row}
     >
       {place !== null && <PlaceMark place={place} />}
@@ -115,7 +113,7 @@ function ClubRankingRow({
         <BookLine book={book} detail={detail} />
       </View>
       <Icon name="chevron-forward" color={colors.mutedForeground} />
-    </PressableLink>
+    </BookHistoryLink>
   );
 }
 

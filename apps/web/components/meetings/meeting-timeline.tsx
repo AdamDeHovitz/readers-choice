@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarDaysIcon, ChevronRightIcon } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
+import { BookLink } from "@/components/books/book-link";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/page-header";
 import { LocalDate } from "@/components/ui/local-date";
@@ -11,9 +12,11 @@ import { MeetingStatusBadge } from "./meeting-status-badge";
 
 /** The club's meetings, split into upcoming (soonest first) and past. */
 export function MeetingTimeline({
+  bookClubId,
   meetings,
   now = new Date(),
 }: {
+  bookClubId: string;
   meetings: ClubMeeting[];
   now?: Date;
 }) {
@@ -33,12 +36,12 @@ export function MeetingTimeline({
     <div className="space-y-8">
       {upcoming.length > 0 && (
         <Section title="Upcoming">
-          <MeetingList meetings={upcoming} highlight />
+          <MeetingList bookClubId={bookClubId} meetings={upcoming} highlight />
         </Section>
       )}
       {past.length > 0 && (
         <Section title="Past">
-          <MeetingList meetings={past} />
+          <MeetingList bookClubId={bookClubId} meetings={past} />
         </Section>
       )}
     </div>
@@ -46,9 +49,11 @@ export function MeetingTimeline({
 }
 
 function MeetingList({
+  bookClubId,
   meetings,
   highlight = false,
 }: {
+  bookClubId: string;
   meetings: ClubMeeting[];
   highlight?: boolean;
 }) {
@@ -57,10 +62,10 @@ function MeetingList({
       {meetings.map((meeting) => {
         const book = meeting.selectedBook;
         return (
-          <li key={meeting.id}>
+          <li key={meeting.id} className="flex">
             <Link
               href={`/meetings/${meeting.id}`}
-              className="hover:bg-muted/50 active:bg-muted flex items-center gap-3 p-3 sm:p-4"
+              className="hover:bg-muted/50 active:bg-muted flex min-w-0 flex-1 items-center gap-3 p-3 sm:p-4"
             >
               <div
                 className={cn(
@@ -94,18 +99,25 @@ function MeetingList({
                 )}
               </div>
 
-              {book && (
-                <BookCover
-                  coverUrl={book.coverUrl}
-                  title={book.title}
-                  size="xs"
-                />
-              )}
               <ChevronRightIcon
                 className="text-dark-500 size-5 shrink-0"
                 aria-hidden
               />
             </Link>
+            {book && (
+              <BookLink
+                bookClubId={bookClubId}
+                bookId={book.id}
+                aria-label={`About ${book.title}`}
+                className="hover:bg-muted/50 active:bg-muted border-border flex items-center border-l px-3 sm:px-4"
+              >
+                <BookCover
+                  coverUrl={book.coverUrl}
+                  title={book.title}
+                  size="xs"
+                />
+              </BookLink>
+            )}
           </li>
         );
       })}

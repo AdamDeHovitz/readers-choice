@@ -215,6 +215,7 @@ export const BOOK_AWARDS: AwardDefinition[] = [
             stat: `won with ${winner.title} in ${month(m)}`,
             detail: `after losing with ${loss.o.title} in ${month(loss.m)}`,
             coverUrl: winner.coverUrl,
+            bookId: winner.bookId,
           });
         }
         for (const o of m.options) {

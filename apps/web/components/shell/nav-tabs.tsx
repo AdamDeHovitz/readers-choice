@@ -73,7 +73,11 @@ function navItems(section: NavSection): NavItem[] {
       label: "Rankings",
       href: `${base}/rankings`,
       icon: TrophyIcon,
-      matches: [`${base}/global-rankings`, `${base}/year-review`],
+      matches: [
+        `${base}/global-rankings`,
+        `${base}/year-review`,
+        `${base}/books`,
+      ],
     },
     {
       key: "themes",
