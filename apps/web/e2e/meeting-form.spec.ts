@@ -1,31 +1,36 @@
 import { expect, test } from "@playwright/test";
 import { clubs, logIn, users } from "./seed";
 
-test("a voting deadline needs a nomination deadline", async ({ page }) => {
+test("a new meeting suggests deadlines, which can be cleared", async ({
+  page,
+}) => {
   await logIn(page, users.dave);
   // Other Club has too few meetings to suggest dates, so they start blank.
   await page.goto(`/book-clubs/${clubs.other}/schedule`);
   await page.getByRole("button", { name: "Schedule meeting" }).click();
 
   const form = page.getByRole("dialog");
-  const pickToday = async (label: string) => {
-    await form.getByLabel(label).click();
-    await form.getByRole("button", { name: /^Today/ }).click();
-  };
-  const pickNextMonth = async (label: string) => {
-    await form.getByLabel(label).click();
-    await form.getByRole("button", { name: /next month/i }).click();
-    await form.getByRole("button", { name: / 15th,/ }).click();
-  };
+  const nominations = form.getByLabel(/^Nomination Deadline/);
+  const voting = form.getByLabel(/^Voting Deadline/);
   const create = form.getByRole("button", { name: "Create Meeting" });
   const message = form.getByText("Add a nomination deadline.");
+  const clear = form.getByRole("button", { name: "Clear" });
+  await expect(voting).toHaveText("Pick a date");
 
-  await pickNextMonth("Meeting Date & Time");
+  // Picking a date suggests both deadlines.
+  await form.getByLabel("Meeting Date & Time").click();
+  await form.getByRole("button", { name: /next month/i }).click();
+  await form.getByRole("button", { name: / 15th,/ }).click();
+  await expect(nominations).not.toHaveText("Pick a date");
+  await expect(voting).not.toHaveText("Pick a date");
   await expect(create).toBeEnabled();
-  await pickNextMonth("Voting Deadline (Optional)");
+
+  await clear.first().click();
   await expect(message).toBeVisible();
   await expect(create).toBeDisabled();
-  await pickToday("Nomination Deadline");
+
+  // Neither is fine too.
+  await clear.click();
   await expect(message).toBeHidden();
   await expect(create).toBeEnabled();
 });

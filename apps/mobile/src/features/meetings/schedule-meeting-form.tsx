@@ -8,7 +8,10 @@ import {
   fromDateTimeInput,
   joinDateTimeInput,
 } from "@readers-choice/core/datetime-input";
-import { suggestMeetingSchedule } from "@readers-choice/core/meeting-defaults";
+import {
+  suggestMeetingSchedule,
+  withMeetingDate,
+} from "@readers-choice/core/meeting-defaults";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
@@ -31,7 +34,10 @@ export function ScheduleMeetingForm({
   /** Called once the meeting is created, or on Cancel. */
   onDone: () => void;
 }) {
-  const [suggested] = useState(() => suggestMeetingSchedule(meetings));
+  const [openedAt] = useState(() => new Date());
+  const [suggested] = useState(() =>
+    suggestMeetingSchedule(meetings, openedAt)
+  );
   const [values, setValues] = useState<MeetingValues>({
     meetingDate: suggested.meetingDate,
     nominationDeadline: suggested.nominationDeadline,
@@ -42,6 +48,14 @@ export function ScheduleMeetingForm({
   const [choice, setChoice] = useState(NO_BOOK_CHOICE);
   const create = useOperationMutation(createMeeting);
   const pending = create.isPending;
+
+  function handleChange(next: MeetingValues) {
+    setValues(
+      next.meetingDate === values.meetingDate
+        ? next
+        : withMeetingDate(values, next.meetingDate, meetings, openedAt)
+    );
+  }
 
   function handleSubmit() {
     const meetingDate = fromDateTimeInput(values.meetingDate);
@@ -76,7 +90,7 @@ export function ScheduleMeetingForm({
       <MeetingFields
         bookClubId={bookClubId}
         values={values}
-        onChange={setValues}
+        onChange={handleChange}
         firstDate={joinDateTimeInput(
           shiftDay(new Date(), 1),
           suggested.meetingTime

@@ -6,6 +6,7 @@ import { fromDateTimeInput } from "@readers-choice/core/datetime-input";
 import {
   DEFAULT_MEETING_TIME,
   suggestMeetingSchedule,
+  withMeetingDate,
   type PastMeetingSchedule,
 } from "@readers-choice/core/meeting-defaults";
 import { useAction } from "@/hooks/use-action";
@@ -39,6 +40,7 @@ export function CreateMeetingDialog({
   const [open, setOpen] = useState(false);
   // Suggested on open, in the browser, so dates are in the user's time zone.
   const [values, setValues] = useState<MeetingFormValues | null>(null);
+  const [openedAt, setOpenedAt] = useState(() => new Date());
   const [bookDecided, setBookDecided] = useState(false);
   const [book, setBook] = useState<FoundBook | null>(null);
   const [defaultTime, setDefaultTime] = useState(DEFAULT_MEETING_TIME);
@@ -57,7 +59,12 @@ export function CreateMeetingDialog({
 
   function handleOpenChange(newOpen: boolean) {
     if (newOpen) {
-      const { meetingTime, ...dates } = suggestMeetingSchedule(pastMeetings);
+      const now = new Date();
+      const { meetingTime, ...dates } = suggestMeetingSchedule(
+        pastMeetings,
+        now
+      );
+      setOpenedAt(now);
       // What was typed before closing without saving is still there.
       setValues((now) => ({
         ...dates,
@@ -130,7 +137,11 @@ export function CreateMeetingDialog({
               idPrefix="new"
               values={values}
               onValueChange={(field, value) =>
-                setValues({ ...values, [field]: value })
+                setValues(
+                  field === "meetingDate"
+                    ? withMeetingDate(values, value, pastMeetings, openedAt)
+                    : { ...values, [field]: value }
+                )
               }
               defaultTime={defaultTime}
               bookDecided={bookDecided}

@@ -1,8 +1,9 @@
 /**
  * Suggested values for a new meeting's form, from the club's history: the
  * next meeting at the club's usual cadence and time, with deadlines the same
- * number of days before it as the last time there were any. Works in local time, so call it in
- * the browser.
+ * number of days before it as the last time there were any. A club without
+ * that history gets deadlines once its meeting has a date. Works in local
+ * time, so call it in the browser.
  */
 import {
   splitDateTimeInput,
@@ -17,10 +18,13 @@ export interface PastMeetingSchedule {
 }
 
 /** Form values as local "YYYY-MM-DDTHH:mm" strings; blank when unknown. */
-export interface MeetingScheduleDefaults {
-  meetingDate: string;
+interface Deadlines {
   nominationDeadline: string;
   votingDeadline: string;
+}
+
+export interface MeetingScheduleDefaults extends Deadlines {
+  meetingDate: string;
   /** "HH:mm" to use when someone picks a meeting date. */
   meetingTime: string;
 }
@@ -97,6 +101,104 @@ export function withNominationDeadline<
   };
 }
 
+const NO_DEADLINES: Deadlines = { nominationDeadline: "", votingDeadline: "" };
+
+/** Reminders go out a day and an hour before a deadline, so not at midnight. */
+const DEADLINE_TIME = "21:00";
+
+/** Closer than this, there's no time to nominate, vote and read. */
+const MIN_VOTE_LEAD_DAYS = 3;
+/** However far off the meeting is, the vote stays close enough to matter. */
+const MAX_VOTING_DAYS = 14;
+
+/**
+ * Deadlines for a club that hasn't set any before: about a third of the time
+ * until the meeting to choose the book, and the rest to read it. Two thirds
+ * of the choosing is for nominations.
+ */
+function firstDeadlines(meetingDate: Date, now: Date): Deadlines {
+  const days = calendarDaysBetween(now, meetingDate);
+  if (days < MIN_VOTE_LEAD_DAYS) return NO_DEADLINES;
+  const votingDays = Math.min(
+    Math.max(Math.round(days / 3), 2),
+    MAX_VOTING_DAYS
+  );
+  const nominationDays = Math.round((votingDays * 2) / 3);
+  const inDays = (n: number) =>
+    `${toDateInput(shiftDays(now, n))}T${DEADLINE_TIME}`;
+  return {
+    // Two days in all leaves one for each.
+    nominationDeadline: inDays(Math.min(nominationDays, votingDays - 1)),
+    votingDeadline: inDays(votingDays),
+  };
+}
+
+/**
+ * Deadlines the same number of days before the meeting as the club's last
+ * vote, at the same times. Null without one, or if they'd have passed.
+ */
+function usualDeadlines(
+  meetingDate: Date,
+  meetings: readonly PastMeetingSchedule[],
+  now: Date
+): Deadlines | null {
+  // Meetings without a vote, whose book was already decided, have none.
+  const voted = meetings.find((m) => m.nominationDeadline ?? m.votingDeadline);
+  if (!voted) return null;
+  const deadline = (iso: string | null): string => {
+    if (!iso) return "";
+    const last = new Date(iso);
+    const daysBefore = calendarDaysBetween(last, new Date(voted.meetingDate));
+    const shifted = shiftDays(meetingDate, -daysBefore, last);
+    return shifted > now ? toDateTimeInput(shifted.toISOString()) : "";
+  };
+
+  const votingDeadline = deadline(voted.votingDeadline);
+  if (voted.votingDeadline && !votingDeadline) return null;
+  const nominationDeadline =
+    deadline(voted.nominationDeadline) ||
+    (votingDeadline &&
+      toDateTimeInput(nominationDeadlineFor(votingDeadline, now)));
+  return nominationDeadline ? { nominationDeadline, votingDeadline } : null;
+}
+
+/**
+ * Deadlines to suggest for a meeting on `meetingDate` (local, or blank for
+ * none yet). Without any, a meeting sends no reminders and never opens voting.
+ */
+function suggestDeadlines(
+  meetingDate: string,
+  meetings: readonly PastMeetingSchedule[],
+  now: Date
+): Deadlines {
+  if (!meetingDate) return NO_DEADLINES;
+  const date = new Date(meetingDate);
+  return usualDeadlines(date, meetings, now) ?? firstDeadlines(date, now);
+}
+
+/**
+ * A new meeting's form with its date changed. Deadlines follow the date until
+ * someone changes or clears one; from then on both stay as they are.
+ *
+ * @param now when the form opened: the suggestions it has are from then.
+ */
+export function withMeetingDate<T extends Deadlines & { meetingDate: string }>(
+  form: T,
+  meetingDate: string,
+  meetings: readonly PastMeetingSchedule[],
+  now: Date
+): T {
+  const suggested = suggestDeadlines(form.meetingDate, meetings, now);
+  const untouched =
+    form.nominationDeadline === suggested.nominationDeadline &&
+    form.votingDeadline === suggested.votingDeadline;
+  return {
+    ...form,
+    meetingDate,
+    ...(untouched && suggestDeadlines(meetingDate, meetings, now)),
+  };
+}
+
 /**
  * @param meetings the club's meetings, newest first
  */
@@ -104,11 +206,7 @@ export function suggestMeetingSchedule(
   meetings: readonly PastMeetingSchedule[],
   now: Date = new Date()
 ): MeetingScheduleDefaults {
-  const blank = {
-    meetingDate: "",
-    nominationDeadline: "",
-    votingDeadline: "",
-  };
+  const blank = { meetingDate: "", ...NO_DEADLINES };
   const [latest, previous] = meetings;
   if (!latest) return { ...blank, meetingTime: DEFAULT_MEETING_TIME };
 
@@ -134,27 +232,10 @@ export function suggestMeetingSchedule(
   let next = shiftDays(latestDate, periods * cadence);
   if (next <= now) next = shiftDays(next, cadence);
 
-  // A deadline the same number of days before as last time, at the same time.
-  // Meetings without a vote, whose book was already decided, have none.
-  const voted = meetings.find((m) => m.nominationDeadline ?? m.votingDeadline);
-  const deadline = (iso: string | null | undefined): string => {
-    if (!voted || !iso) return "";
-    const last = new Date(iso);
-    const daysBefore = calendarDaysBetween(last, new Date(voted.meetingDate));
-    const shifted = shiftDays(next, -daysBefore, last);
-    return shifted > now ? toDateTimeInput(shifted.toISOString()) : "";
-  };
-
-  const votingDeadline = deadline(voted?.votingDeadline);
-  const nominationDeadline =
-    deadline(voted?.nominationDeadline) ||
-    (votingDeadline &&
-      toDateTimeInput(nominationDeadlineFor(votingDeadline, now)));
-
+  const meetingDate = `${toDateInput(next)}T${meetingTime}`;
   return {
-    meetingDate: `${toDateInput(next)}T${meetingTime}`,
-    nominationDeadline,
-    votingDeadline,
+    meetingDate,
+    ...suggestDeadlines(meetingDate, meetings, now),
     meetingTime,
   };
 }

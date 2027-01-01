@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { BookOpenIcon } from "lucide-react";
 import { MeetingHeader } from "@/components/meetings/meeting-header";
 import {
   FinalizedSection,
@@ -6,8 +7,12 @@ import {
   VotingSection,
 } from "@/components/meetings/meeting-options";
 import { NominationForm } from "@/components/nominations/nomination-form";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/page-header";
-import { getMeetingPhase } from "@readers-choice/core/meeting-schedule";
+import {
+  getMeetingPhase,
+  noNominationsNote,
+} from "@readers-choice/core/meeting-schedule";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getMyLibraries } from "@/server/libraries";
 import { getViewer } from "@/server/viewer";
@@ -38,10 +43,13 @@ export default async function MeetingPage({
   // Same deadline rules the server actions enforce.
   const phase = getMeetingPhase(meeting);
   const hasNominations = meeting.nominations.length > 0;
+  const closedEmpty =
+    !hasNominations &&
+    (phase === "voting" || phase === "awaiting_finalization");
 
   // Once voting closes, show results until an admin finalizes.
   const results =
-    phase === "awaiting_finalization"
+    phase === "awaiting_finalization" && hasNominations
       ? await calculateMeetingResults(viewer.db, id, viewer.userId)
       : null;
 
@@ -62,6 +70,12 @@ export default async function MeetingPage({
       )}
       {phase === "voting" && hasNominations && (
         <VotingSection meeting={meeting} libraries={myLibraries} />
+      )}
+      {closedEmpty && (
+        <EmptyState
+          icon={<BookOpenIcon />}
+          {...noNominationsNote(meeting.canManage)}
+        />
       )}
       {results && <ResultsSection meeting={meeting} results={results} />}
       {phase === "finalized" && <FinalizedSection meeting={meeting} />}

@@ -109,7 +109,7 @@ export function MeetingFields({
           <Field
             id={field("votingDeadline").id}
             label="Voting Deadline (Optional)"
-            hint="When should voting close? Usually set to meeting time."
+            hint="When should voting close? Leave time to read the book."
           >
             <DateTimeField
               {...field("votingDeadline")}

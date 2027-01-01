@@ -71,6 +71,19 @@ export const UP_NEXT_ACTIONS: Record<MeetingPhase, string> = {
 };
 
 /**
+ * Shown by a meeting whose nominations closed with no book: nothing to vote
+ * on, until an admin reopens them.
+ */
+export function noNominationsNote(canManage: boolean) {
+  return {
+    title: "No books nominated",
+    description: canManage
+      ? "To reopen nominations, edit the meeting and move its deadlines."
+      : "Nominations closed before anyone put a book forward.",
+  };
+}
+
+/**
  * The next step's deadline for the club home: when nominations or voting
  * close (`at`, to format in the viewer's time zone), or that the club is
  * waiting on an admin. Null when there's nothing to wait for.
