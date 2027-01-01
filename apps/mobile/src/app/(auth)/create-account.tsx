@@ -79,6 +79,8 @@ export default function CreateAccount() {
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
+        autoCorrect={false}
+        spellCheck={false}
         autoComplete="email"
         keyboardType="email-address"
         textContentType="username"

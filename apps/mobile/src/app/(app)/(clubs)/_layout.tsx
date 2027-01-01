@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { sheetOptions, stackOptions } from "@/theme/stack-options";
+import { formOptions, sheetOptions, stackOptions } from "@/theme/stack-options";
 
 // Opening a club from another tab still leaves My clubs underneath to go back to.
 export const unstable_settings = { initialRouteName: "index" };
@@ -18,11 +18,11 @@ export default function ClubsStack() {
       <Stack.Screen name="clubs/[id]/calendar" options={sheetOptions} />
       <Stack.Screen
         name="clubs/[id]/schedule-meeting"
-        options={{ title: "Schedule a meeting", presentation: "modal" }}
+        options={formOptions("Schedule a meeting")}
       />
       <Stack.Screen
         name="clubs/[id]/log-past-meeting"
-        options={{ title: "Log a past meeting", presentation: "modal" }}
+        options={formOptions("Log a past meeting")}
       />
       <Stack.Screen
         name="clubs/[id]/members/index"
@@ -59,11 +59,11 @@ export default function ClubsStack() {
       <Stack.Screen name="meetings/[id]/index" options={{ title: "" }} />
       <Stack.Screen
         name="meetings/[id]/nominate"
-        options={{ title: "Nominate a book", presentation: "modal" }}
+        options={formOptions("Nominate a book")}
       />
       <Stack.Screen
         name="meetings/[id]/edit"
-        options={{ title: "Edit meeting", presentation: "modal" }}
+        options={formOptions("Edit meeting")}
       />
       <Stack.Screen
         name="meetings/[id]/results"

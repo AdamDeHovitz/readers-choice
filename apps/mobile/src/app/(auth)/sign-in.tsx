@@ -16,8 +16,9 @@ import { AppleButton } from "@/components/apple-button";
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Text } from "@/components/text";
-import { TextField } from "@/components/text-field";
+import { TextField, type TextFieldRef } from "@/components/text-field";
 import { usePendingInvite } from "@/features/invites/use-pending-invite";
+import { useLargeText } from "@/lib/use-large-text";
 import { colors, space } from "@/theme";
 
 type Method = "password" | "google" | "apple";
@@ -37,6 +38,8 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Method | null>(null);
   const signingIn = useRef(false);
+  const largeText = useLargeText();
+  const passwordField = useRef<TextFieldRef>(null);
   const router = useRouter();
   const invite = usePendingInvite();
 
@@ -92,7 +95,13 @@ export default function SignIn() {
           <Text variant="eyebrow" style={styles.eyebrow}>
             Book club, sorted
           </Text>
-          <Text variant="hero" accessibilityRole="header">
+          <Text
+            variant="hero"
+            accessibilityRole="header"
+            // One line on the smallest phones too.
+            numberOfLines={largeText ? undefined : 1}
+            adjustsFontSizeToFit={!largeText}
+          >
             Readers&apos; Choice
           </Text>
           <Text variant="lead" muted style={styles.lead}>
@@ -108,12 +117,17 @@ export default function SignIn() {
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
             autoComplete="email"
             keyboardType="email-address"
             textContentType="emailAddress"
             returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => passwordField.current?.focus()}
           />
           <TextField
+            ref={passwordField}
             label="Password"
             value={password}
             onChangeText={setPassword}
@@ -168,7 +182,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   page: { gap: space[10], paddingTop: space[12] },
-  eyebrow: { color: colors.primary },
+  eyebrow: { color: colors.primary, marginBottom: space[2] },
   lead: { marginTop: space[4] },
   form: { gap: space[4] },
 });

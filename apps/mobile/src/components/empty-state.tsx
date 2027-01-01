@@ -23,7 +23,7 @@ export function EmptyState({
           {description}
         </Text>
       )}
-      {action}
+      {action && <View style={styles.action}>{action}</View>}
     </View>
   );
 }
@@ -39,5 +39,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[6],
     paddingVertical: space[10],
   },
+  action: { marginTop: space[2] },
   center: { textAlign: "center" },
 });

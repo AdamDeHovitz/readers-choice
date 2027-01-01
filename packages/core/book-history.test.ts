@@ -67,7 +67,17 @@ it("sums up nominations and picks", () => {
   expect(bookHistorySummary([lost])).toBeNull();
   expect(
     bookHistorySummary([{ outcome: "picked", nomination: null }, lost])
-  ).toBe("Nominated 1 time, picked once");
+  ).toBe("Nominated once, picked for another meeting");
+  expect(
+    bookHistorySummary([
+      { outcome: "picked", nomination: null },
+      { outcome: "picked", nomination: null },
+      lost,
+    ])
+  ).toBe("Nominated once, picked for 2 other meetings");
+  expect(bookHistorySummary([{ outcome: "picked", nomination }, lost])).toBe(
+    "Nominated 2 times, picked once"
+  );
 });
 
 it("averages ranks only when there are some to average", () => {

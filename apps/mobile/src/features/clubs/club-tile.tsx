@@ -19,7 +19,11 @@ export function ClubTile({ club }: { club: { id: string; name: string } }) {
       style={[styles.tile, { backgroundColor: tile.background }]}
       accessibilityElementsHidden
     >
-      <Text style={[styles.initial, { color: tile.color }]}>
+      <Text
+        // The tile's size is fixed, and its club's name is beside it.
+        allowFontScaling={false}
+        style={[styles.initial, { color: tile.color }]}
+      >
         {club.name.trim()[0]?.toUpperCase()}
       </Text>
     </View>

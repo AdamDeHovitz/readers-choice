@@ -173,7 +173,8 @@ step" in `docs/architecture.md`.
   clears the tab bar.
 - **Push to go deeper; use a sheet for a short task.** Joining a club is a
   sheet (`sheetOptions` in `src/theme/stack-options.ts`), and a long form like
-  Schedule a meeting is a full `modal`. Header buttons are native bar items
+  Schedule a meeting is a full modal with Cancel in its header
+  (`formOptions`). Header buttons are native bar items
   (`unstable_headerRightItems`): VoiceOver can't reach a custom view there.
 - **Tappable cards and rows that open a screen use `PressableLink`**
   (`@/components/pressable-link`), not `<Link asChild><Pressable>`: on the
@@ -188,9 +189,10 @@ step" in `docs/architecture.md`.
   dialog on iOS, the browser's on the web build (React Native Web's `Alert`
   does nothing).
 - **Fonts:** React Native selects a font file by family name, so each weight is
-  its own family (`fontFamily.bodyBold`, not `fontWeight: "700"`). Import each
-  weight from its own `@expo-google-fonts/<font>/<weight>` entry point, so
-  only the weights in use are bundled.
+  its own family (`fontFamily.bodyBold`, not `fontWeight: "700"`), and so are
+  italics (`fontFamily.bodyItalic`). Import each one from its
+  own `@expo-google-fonts/<font>/<weight>` entry point, so only those in use
+  are bundled.
 - **Screens read with `useOperationQuery(contract, input)` and write with
   `useOperationMutation(contract)`** (`@/api/queries`). Queries are cached under
   their contract's `cacheKey`; a mutation refetches the keys the server reports

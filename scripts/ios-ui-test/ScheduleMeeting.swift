@@ -74,8 +74,6 @@ final class ScheduleMeeting: AppTestCase {
     tap("Use theme Books Set in One Day")
     XCTAssertEqual(theme.value as? String, "Books Set in One Day")
     XCTAssertFalse(element("Use theme ").exists)
-    app.swipeUp()
-    app.swipeUp()
     tap("Cancel")
     expect("Upcoming")
   }

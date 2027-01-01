@@ -19,8 +19,8 @@ import { QueryStatus } from "@/components/query-status";
 import { RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { ReportLink } from "@/components/report-link";
-import { Text } from "@/components/text";
 import { BookHeadingLink } from "@/features/books/book-history-link";
+import { NominationNote } from "@/features/books/nomination-note";
 import { colors, radius, space } from "@/theme";
 import { Ballot } from "./ballot";
 import { NominationRow, PastNominationRow } from "./nomination-row";
@@ -169,8 +169,11 @@ function Finalized({ meeting }: { meeting: Meeting }) {
         <Section title="The book">
           <View style={styles.chosen}>
             <BookHeadingLink bookClubId={meeting.club.id} book={book} />
-            {nomination?.nominationNote && (
-              <Text style={styles.note}>{nomination.nominationNote}</Text>
+            {nomination && (
+              <NominationNote
+                note={nomination.nominationNote}
+                nominator={nomination.nominatorName}
+              />
             )}
             {nomination?.nominationNote && !nomination.isViewerNomination && (
               <ReportLink
@@ -237,5 +240,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.lg,
   },
-  note: { fontStyle: "italic" },
 });

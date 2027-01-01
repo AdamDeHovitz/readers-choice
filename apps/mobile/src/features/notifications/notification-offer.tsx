@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
+import { ButtonPair } from "@/components/button-pair";
 import { Text } from "@/components/text";
 import { colors, radius, space } from "@/theme";
 import { offerDismissal } from "./offer-dismissal";
@@ -21,22 +22,17 @@ export function NotificationOffer({ message }: { message: string }) {
   return (
     <View style={styles.card}>
       <Text>{message}</Text>
-      <View style={styles.buttons}>
+      <ButtonPair>
         <Button
           title="Not now"
           variant="secondary"
-          style={styles.button}
           onPress={() => {
             setDismissed(true);
             void offerDismissal.save();
           }}
         />
-        <Button
-          title="Notify me"
-          style={styles.button}
-          onPress={() => void ask()}
-        />
-      </View>
+        <Button title="Notify me" onPress={() => void ask()} />
+      </ButtonPair>
     </View>
   );
 }
@@ -50,6 +46,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.lg,
   },
-  buttons: { flexDirection: "row", gap: space[3] },
-  button: { flex: 1, paddingHorizontal: space[3] },
 });

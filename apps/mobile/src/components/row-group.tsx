@@ -59,11 +59,13 @@ export function SwitchRow({
   label,
   description,
   value,
+  disabled = false,
   onChange,
 }: {
   label: string;
   description?: string;
   value: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
   return (
@@ -79,7 +81,9 @@ export function SwitchRow({
       <Switch
         accessibilityLabel={label}
         value={value}
+        disabled={disabled}
         onValueChange={onChange}
+        style={styles.toggle}
         trackColor={{ true: colors.primary }}
       />
     </View>
@@ -105,6 +109,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
   },
   switch: { gap: space[3], paddingVertical: space[2] },
+  // React Native puts a switch at the top of its row.
+  toggle: { alignSelf: "center" },
   pressed: { backgroundColor: colors.muted },
   disabled: { opacity: 0.5 },
   label: { flex: 1 },

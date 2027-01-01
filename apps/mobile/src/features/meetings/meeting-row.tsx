@@ -6,8 +6,12 @@ import { PressableLink } from "@/components/pressable-link";
 import { Text } from "@/components/text";
 import { BookHistoryLink } from "@/features/books/book-history-link";
 import { BookCover } from "@/features/books/book-cover";
+import { useLargeText } from "@/lib/use-large-text";
 import { colors, palette, radius, space } from "@/theme";
 import { MeetingStatusBadge } from "./status-badge";
+
+/** As far as the date grows with the text size before it outgrows its tile. */
+const TILE_TEXT_SCALE = 1.5;
 
 /**
  * One meeting on a club's schedule, opening its screen: a date tile, its theme, and its book or
@@ -23,9 +27,13 @@ export function MeetingRow({
   /** Upcoming meetings get the sage date tile. */
   upcoming: boolean;
 }) {
+  const largeText = useLargeText();
   const book = meeting.selectedBook;
   const title =
     meeting.theme?.name ?? formatDate(meeting.meetingDate, "monthYear");
+
+  // One line of large text holds a word or two.
+  const lines = largeText ? 3 : 1;
 
   return (
     <View style={styles.split}>
@@ -48,24 +56,26 @@ export function MeetingRow({
         >
           <Text
             variant="caption"
+            maxFontSizeMultiplier={TILE_TEXT_SCALE}
             style={[styles.month, upcoming && styles.monthUpcoming]}
           >
             {formatDate(meeting.meetingDate, "shortMonth")}
           </Text>
-          <Text variant="bodyBold" style={styles.day}>
+          <Text
+            variant="bodyBold"
+            maxFontSizeMultiplier={TILE_TEXT_SCALE}
+            style={styles.day}
+          >
             {formatDate(meeting.meetingDate, "day")}
           </Text>
         </View>
         <View style={styles.text}>
-          <Text variant="bodyBold" numberOfLines={1}>
+          <Text variant="bodyBold" numberOfLines={lines}>
             {title}
           </Text>
           {book ? (
-            <Text variant="caption" muted numberOfLines={1}>
-              {book.title}{" "}
-              <Text variant="caption" style={styles.author}>
-                by {book.author}
-              </Text>
+            <Text variant="caption" muted numberOfLines={lines}>
+              {book.title} by {book.author}
             </Text>
           ) : (
             <MeetingStatusBadge meeting={meeting} />
@@ -120,5 +130,4 @@ const styles = StyleSheet.create({
   monthUpcoming: { color: palette.sage[800] },
   day: { fontSize: 20, lineHeight: 22 },
   text: { flex: 1, gap: space[1] },
-  author: { color: palette.dark[500] },
 });

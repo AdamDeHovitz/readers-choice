@@ -48,6 +48,7 @@ export default function ClubThemes() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
       refreshControl={refreshControl}
     >
       <QueryStatus query={query} loading="Loading themes…" />

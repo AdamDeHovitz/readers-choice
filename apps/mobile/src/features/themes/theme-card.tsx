@@ -22,7 +22,12 @@ export function ThemeCard({ card, testID }: { card: Card; testID?: string }) {
     >
       <View style={[styles.spine, { backgroundColor: tone.spine }]} />
       <View style={styles.words}>
-        <Text variant="title" style={{ color: tone.ink }}>
+        <Text
+          variant="title"
+          // Any larger and a long word breaks in two.
+          maxFontSizeMultiplier={1.5}
+          style={{ color: tone.ink }}
+        >
           {card.name}
         </Text>
         {card.pitch && <Text style={{ color: tone.ink }}>{card.pitch}</Text>}

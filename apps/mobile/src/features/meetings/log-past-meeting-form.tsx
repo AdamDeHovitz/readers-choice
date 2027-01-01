@@ -20,7 +20,7 @@ export function LogPastMeetingForm({
   onDone,
 }: {
   bookClubId: string;
-  /** Called once the meeting is logged, or on Cancel. */
+  /** Called once the meeting is logged. */
   onDone: () => void;
 }) {
   const [values, setValues] = useState<MeetingValues>({
@@ -69,12 +69,6 @@ export function LogPastMeetingForm({
         onPress={handleSubmit}
         pending={pending}
         disabled={!values.meetingDate || !book}
-      />
-      <Button
-        title="Cancel"
-        variant="secondary"
-        onPress={onDone}
-        disabled={pending}
       />
     </View>
   );

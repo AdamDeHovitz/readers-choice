@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { getThemeSuggestions } from "@readers-choice/contract/themes";
 import { matchingThemeNames } from "@readers-choice/core/themes";
 import { useOperationQuery } from "@/api/queries";
+import { useRevealField } from "@/components/form-screen";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { colors, radius, space } from "@/theme";
@@ -29,8 +30,19 @@ export function ThemeField({
   const [open, setOpen] = useState(false);
   const matches = open ? matchingThemeNames(names, value) : [];
 
+  const suggesting = matches.length > 0;
+
+  const field = useRef<ComponentRef<typeof View>>(null);
+  const reveal = useRevealField();
+  useEffect(() => {
+    if (!suggesting) return;
+    // Once the keyboard is up, and iOS has done its own scrolling for it.
+    const timer = setTimeout(() => reveal(field.current), 400);
+    return () => clearTimeout(timer);
+  }, [suggesting, reveal]);
+
   return (
-    <View style={styles.field}>
+    <View ref={field} style={styles.field}>
       <TextField
         label="Theme"
         hint="(optional)"
@@ -45,7 +57,7 @@ export function ThemeField({
         onBlur={() => setTimeout(() => setOpen(false), 200)}
         editable={!disabled}
       />
-      {matches.length > 0 && (
+      {suggesting && (
         <View style={styles.list}>
           {matches.map((name, index) => (
             <Pressable

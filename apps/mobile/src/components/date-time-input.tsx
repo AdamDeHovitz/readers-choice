@@ -3,6 +3,7 @@ import {
   fromDateTimeInput,
   toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
+import { StyleSheet } from "react-native";
 import { colors } from "@/theme";
 
 export interface DateTimeInputProps {
@@ -34,9 +35,14 @@ export function DateTimeInput({
       disabled={disabled}
       accentColor={colors.primary}
       themeVariant="light"
+      // It measures itself for today's date, not this one, and puts its
+      // buttons at the right of that. Filling the field gives every date room.
+      style={styles.picker}
       onValueChange={(_event, date) =>
         onChange(toDateTimeInput(date.toISOString()))
       }
     />
   );
 }
+
+const styles = StyleSheet.create({ picker: { flexGrow: 1, flexShrink: 1 } });

@@ -34,7 +34,9 @@ export function ThemeShelf({
                 name={meeting.isFinalized ? "ban-outline" : "calendar-outline"}
                 size={24}
                 color={
-                  meeting.isFinalized ? palette.dark[500] : palette.sage[800]
+                  meeting.isFinalized
+                    ? colors.mutedForeground
+                    : palette.sage[800]
                 }
               />
             </View>
@@ -80,5 +82,5 @@ const styles = StyleSheet.create({
   },
   theme: { marginTop: space[2], fontSize: 14, lineHeight: 18 },
   small: { fontSize: 12, lineHeight: 16 },
-  date: { color: palette.dark[500] },
+  date: { color: colors.mutedForeground },
 });

@@ -15,6 +15,7 @@ import { RowGroup } from "@/components/row-group";
 import { Section } from "@/components/section";
 import { Text } from "@/components/text";
 import { colors, space } from "@/theme";
+import { NominationNote } from "./nomination-note";
 
 /** Every meeting a book was nominated or picked for, newest first. */
 export function BookMeetings({ meetings }: { meetings: BookMeeting[] }) {
@@ -78,16 +79,7 @@ function Nomination({ nomination }: Pick<BookMeeting, "nomination">) {
   if (!nomination || !(nomination.nominationNote || nominator)) return null;
   return (
     <View style={styles.nomination}>
-      <View style={styles.note}>
-        {nomination.nominationNote && (
-          <Text style={styles.quote}>{nomination.nominationNote}</Text>
-        )}
-        {nominator && (
-          <Text variant="caption" muted>
-            Nominated by {nominator}
-          </Text>
-        )}
-      </View>
+      <NominationNote note={nomination.nominationNote} nominator={nominator} />
       {nomination.nominationNote && !nomination.isViewerNomination && (
         <ReportLink
           label="Report this note"
@@ -114,11 +106,4 @@ const styles = StyleSheet.create({
     gap: space[2],
   },
   nomination: { paddingHorizontal: space[4], paddingBottom: space[3] },
-  note: {
-    gap: space[1],
-    paddingLeft: space[3],
-    borderLeftWidth: 2,
-    borderLeftColor: colors.accent,
-  },
-  quote: { fontStyle: "italic" },
 });

@@ -22,10 +22,14 @@ export function Badge({
 }) {
   const tone = TONES[variant];
   return (
-    <View style={[styles.badge, { backgroundColor: tone.background }]}>
-      <Text variant="caption" style={[styles.label, { color: tone.color }]}>
-        {label}
-      </Text>
+    // The outer View takes the place its parent gives it: centered in a row, or
+    // a column's whole width, where the badge itself keeps to the left.
+    <View>
+      <View style={[styles.badge, { backgroundColor: tone.background }]}>
+        <Text variant="caption" style={[styles.label, { color: tone.color }]}>
+          {label}
+        </Text>
+      </View>
     </View>
   );
 }

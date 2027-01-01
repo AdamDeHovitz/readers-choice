@@ -236,7 +236,7 @@ function RankedBallot({
             meetingId={meeting.id}
             nomination={nomination}
             // A ranked row has a fixed height, with no room for the note.
-            detail={
+            note={
               ranking.includes(nomination.id) ? null : nomination.nominationNote
             }
             availability={lineFor(nomination.id)}

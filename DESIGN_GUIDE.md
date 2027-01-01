@@ -66,7 +66,7 @@ Defined once in `packages/tokens` (`@readers-choice/tokens`), which the mobile a
 | `border`                     | dark-900 at 12%      | Card and divider lines              |
 | `destructive`                | `#b42318`            | Errors and destructive actions only |
 
-**Changing anything in `packages/tokens` needs a new iPhone build.** The app's native config reads that file, so an edit changes the native fingerprint and app updates stop reaching phones. That's why `subtle-foreground` is only in `globals.css`, while the app still uses `dark-500` (too light, at 3:1). Move it to `packages/tokens` just before the next build.
+**Changing anything in `packages/tokens` needs a new iPhone build.** The app's native config reads that file, so an edit changes the native fingerprint and app updates stop reaching phones. That's why `subtle-foreground` is only in `globals.css`, while the app uses `muted-foreground` for small print. Move it to `packages/tokens` just before the next build.
 
 Palettes: `rust-50…800`, `sage-50…800`, `cream-50…200`, `dark-500…900`.
 

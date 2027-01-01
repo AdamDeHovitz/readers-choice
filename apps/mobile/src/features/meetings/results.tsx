@@ -12,7 +12,7 @@ import { Section } from "@/components/section";
 import { Text } from "@/components/text";
 import { BookHistoryLink } from "@/features/books/book-history-link";
 import { BookLine } from "@/features/books/book-line";
-import { colors, palette, radius, space } from "@/theme";
+import { colors, fontFamily, palette, radius, space } from "@/theme";
 import { count } from "@readers-choice/core/plural";
 
 type Round = VotingResults["rounds"][number];
@@ -96,7 +96,7 @@ export function RoundByRound({ results }: { results: VotingResults }) {
         <View style={styles.steps}>
           {tallySteps(results.tallyRules).map((step, index) => (
             <View key={step} style={styles.step}>
-              <Text variant="caption" muted>
+              <Text variant="caption" muted style={styles.stepNumber}>
                 {index + 1}.
               </Text>
               <Text variant="caption" style={styles.fill}>
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   support: { gap: space[1] },
   fill: { flex: 1 },
-  won: { color: palette.rust[700], fontWeight: "bold" },
+  won: { color: palette.rust[700], fontFamily: fontFamily.bodyBold },
   lost: { textDecorationLine: "line-through", color: colors.mutedForeground },
   track: {
     height: 6,
@@ -217,4 +217,6 @@ const styles = StyleSheet.create({
   barWon: { backgroundColor: colors.primary },
   steps: { gap: space[2] },
   step: { flexDirection: "row", gap: space[2] },
+  // So the steps line up: digits differ in width.
+  stepNumber: { minWidth: space[4] },
 });
