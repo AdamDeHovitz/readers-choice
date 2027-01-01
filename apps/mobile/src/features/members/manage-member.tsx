@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Switch, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import {
   removeMember,
   setMemberAdmin,
@@ -8,10 +8,9 @@ import {
 import { useOperationMutation } from "@/api/queries";
 import { useSession } from "@/auth";
 import { Alert } from "@/components/alert";
-import { ActionRow, RowGroup } from "@/components/row-group";
-import { Text } from "@/components/text";
+import { ActionRow, RowGroup, SwitchRow } from "@/components/row-group";
 import { confirm } from "@/lib/confirm";
-import { colors, space } from "@/theme";
+import { space } from "@/theme";
 import { MemberLine } from "./member-line";
 import { ReportOrBlock } from "./report-or-block";
 
@@ -111,22 +110,13 @@ export function ManageMember({
       {canManage && !isSelf && (
         <RowGroup>
           {offerReset && (
-            <View style={styles.toggle}>
-              <View style={styles.toggleText}>
-                <Text>Turn off the invite link too</Text>
-                <Text variant="caption" muted>
-                  Anyone who has it, including {name}, can use it to join. You
-                  can make a new one any time.
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel="Turn off the invite link too"
-                value={resetInvites}
-                onValueChange={setResetInvites}
-                disabled={busy}
-                trackColor={{ true: colors.primary }}
-              />
-            </View>
+            <SwitchRow
+              label="Turn off the invite link too"
+              description={`Anyone who has it, including ${name}, can use it to join. You can make a new one any time.`}
+              value={resetInvites}
+              disabled={busy}
+              onChange={setResetInvites}
+            />
           )}
           <ActionRow
             label="Remove from club"
@@ -140,14 +130,4 @@ export function ManageMember({
   );
 }
 
-const styles = StyleSheet.create({
-  page: { gap: space[6] },
-  toggle: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space[4],
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-  },
-  toggleText: { flex: 1 },
-});
+const styles = StyleSheet.create({ page: { gap: space[6] } });

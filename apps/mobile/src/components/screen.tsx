@@ -23,6 +23,7 @@ export function Screen({
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
         >
           {children}
         </ScrollView>

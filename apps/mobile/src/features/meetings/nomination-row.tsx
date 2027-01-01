@@ -17,15 +17,15 @@ import { colors, space } from "@/theme";
 export function NominationRow({
   meetingId,
   nomination,
-  detail = nomination.nominationNote,
+  note = nomination.nominationNote,
   availability,
   trailing,
   action,
 }: {
   meetingId: string;
   nomination: Nomination;
-  /** A line under the author; the nominator's note by default. */
-  detail?: string | null;
+  /** The nominator's note, or null where there's no room for it. */
+  note?: string | null;
   /** The member's libraries, summed up, while voting. */
   availability?: Availability | null;
   /** Instead of the chevron. */
@@ -43,7 +43,7 @@ export function NominationRow({
         }}
         accessibilityLabel={[
           `${book.title} by ${book.author}`,
-          detail,
+          note,
           availability?.headline,
           availability?.detail,
         ]
@@ -54,7 +54,7 @@ export function NominationRow({
       >
         <BookLine
           book={book}
-          detail={detail}
+          note={note}
           extra={availability && <AvailabilityLine {...availability} />}
           trailing={
             trailing ??
@@ -98,7 +98,7 @@ export function PastNominationRow({
       >
         <BookLine
           book={book}
-          detail={nominationNote}
+          note={nominationNote}
           trailing={
             <Icon
               name="chevron-forward"

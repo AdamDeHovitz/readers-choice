@@ -66,16 +66,14 @@ export function nominatorLabel(
   return nomination?.nominatorName ?? null;
 }
 
+/** "once", "2 times". */
+const timesLabel = (n: number) => (n === 1 ? "once" : count(n, "time"));
+
 /** "Nominated 3 times, never picked". `picks` is how often it was chosen. */
 export function nominationsLabel(times: number, picks: number): string {
-  const picked = picks > 1 ? `picked ${count(picks, "time")}` : "picked once";
-  return [
-    times > 0 && `nominated ${count(times, "time")}`,
-    picks > 0 ? picked : "never picked",
-  ]
-    .filter(Boolean)
-    .join(", ")
-    .replace(/^./, (letter) => letter.toUpperCase());
+  if (times === 0 && picks > 0) return `Picked ${timesLabel(picks)}`;
+  const picked = picks > 0 ? `picked ${timesLabel(picks)}` : "never picked";
+  return `Nominated ${timesLabel(times)}, ${picked}`;
 }
 
 /** The sum of a book's meetings; null when there's only one to read. */
@@ -83,10 +81,16 @@ export function bookHistorySummary(
   meetings: readonly Pick<HistoryMeeting, "outcome" | "nomination">[]
 ): string | null {
   if (meetings.length < 2) return null;
-  return nominationsLabel(
-    meetings.filter((m) => m.nomination).length,
-    meetings.filter((m) => m.outcome === "picked").length
-  );
+  const nominated = meetings.filter((m) => m.nomination).length;
+  const picks = meetings.filter((m) => m.outcome === "picked");
+  // An admin can set a book nobody nominated for that meeting. "Nominated
+  // once, picked once" would read as if its nomination had won.
+  if (nominated > 0 && picks.length > 0 && !picks.some((m) => m.nomination)) {
+    const elsewhere =
+      picks.length === 1 ? "another meeting" : `${picks.length} other meetings`;
+    return `Nominated ${timesLabel(nominated)}, picked for ${elsewhere}`;
+  }
+  return nominationsLabel(nominated, picks.length);
 }
 
 /** The mean of members' ranks, or null for one member's, which says nothing. */

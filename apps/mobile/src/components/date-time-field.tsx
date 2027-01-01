@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
-import { colors, space } from "@/theme";
+import { useLargeText } from "@/lib/use-large-text";
+import { colors, radius, space } from "@/theme";
 import { Button } from "./button";
 import { DateTimeInput } from "./date-time-input";
 import { Icon } from "./icon";
@@ -33,6 +34,7 @@ export function DateTimeField({
   clearable?: boolean;
   disabled?: boolean;
 }) {
+  const largeText = useLargeText();
   return (
     <View style={styles.field}>
       <Text variant="bodyBold">
@@ -40,7 +42,8 @@ export function DateTimeField({
         {hint && <Text muted> {hint}</Text>}
       </Text>
       {value ? (
-        <View style={styles.row}>
+        <View style={[styles.row, largeText && styles.stacked]}>
+          <Icon name="calendar-outline" color={colors.mutedForeground} />
           <DateTimeInput
             label={label}
             value={value}
@@ -79,7 +82,20 @@ export function DateTimeField({
 
 const styles = StyleSheet.create({
   field: { gap: space[2] },
-  row: { flexDirection: "row", alignItems: "center", minHeight: 48 },
+  // The same box as a TextField.
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 48,
+    paddingLeft: space[4],
+    paddingRight: space[2],
+    backgroundColor: colors.card,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+  },
+  // The time wraps under the date.
+  stacked: { paddingVertical: space[2] },
   clear: {
     width: 44,
     height: 44,

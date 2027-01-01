@@ -36,6 +36,8 @@ export function TextField({
         accessibilityLabel={label}
         aria-labelledby={id}
         placeholderTextColor={colors.mutedForeground}
+        // The cursor's color too. It's iOS's blue in a modal otherwise.
+        selectionColor={colors.primary}
         style={[styles.input, props.multiline && styles.multiline, style]}
         {...props}
       />

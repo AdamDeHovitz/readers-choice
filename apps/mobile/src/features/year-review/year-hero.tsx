@@ -59,7 +59,14 @@ export function YearHero({
               accessible
               style={[styles.stat, largeText && styles.fullWidth]}
             >
-              <Text style={[styles.bold, styles.number]}>{entry.name}</Text>
+              <Text
+                // "12 nominations" is a little wide for half a row.
+                numberOfLines={largeText ? undefined : 1}
+                adjustsFontSizeToFit={!largeText}
+                style={[styles.bold, styles.number]}
+              >
+                {entry.name}
+              </Text>
               <Text variant="caption" style={styles.soft}>
                 {entry.stat}
               </Text>

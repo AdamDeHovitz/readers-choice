@@ -64,7 +64,9 @@ export default function ClubSchedule() {
           <QueryStatus query={query} loading="Loading the schedule…" />
           {query.data && (
             <View style={styles.header}>
-              <Text muted>{count(meetings.length, "meeting")}</Text>
+              {meetings.length > 0 && (
+                <Text muted>{count(meetings.length, "meeting")}</Text>
+              )}
               {query.data.canSchedule && (
                 <>
                   <Button
@@ -113,7 +115,7 @@ export default function ClubSchedule() {
 const styles = StyleSheet.create({
   screen: { backgroundColor: colors.background },
   content: { padding: space[6], paddingBottom: space[12] },
-  header: { gap: space[3], marginBottom: space[2] },
+  header: { gap: space[3], marginBottom: space[3] },
   sectionHeader: { marginTop: space[4], marginBottom: space[2] },
   // Each section reads as one rounded card of rows, like the web's list.
   item: {

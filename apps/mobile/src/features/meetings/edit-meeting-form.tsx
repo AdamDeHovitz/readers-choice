@@ -26,7 +26,7 @@ export function EditMeetingForm({
   onDone,
 }: {
   meeting: Meeting;
-  /** Called once the changes are saved, or on Cancel. */
+  /** Called once the changes are saved. */
   onDone: () => void;
 }) {
   const [values, setValues] = useState<MeetingValues>(() => ({
@@ -110,12 +110,6 @@ export function EditMeetingForm({
           (needsNominationDeadline && !values.nominationDeadline) ||
           (choice.choosing && !choice.book)
         }
-      />
-      <Button
-        title="Cancel"
-        variant="secondary"
-        onPress={onDone}
-        disabled={pending}
       />
     </View>
   );

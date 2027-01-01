@@ -7,6 +7,10 @@ final class Browse: AppTestCase {
   func testTabsAndJoining() {
     signIn("carol@example.test")
     shot("my-clubs")
+    // Left open, it shouldn't be what's under the club joined below.
+    tap("Seed Club")
+    tap("Members")
+    expect("Leave club")
     openTab("Browse")
     expect("Open House Readers")
     shot("browse")

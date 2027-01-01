@@ -31,7 +31,7 @@ export function ScheduleMeetingForm({
   bookClubId: string;
   /** The club's meetings, newest first, to suggest the next one from. */
   meetings: readonly ClubMeeting[];
-  /** Called once the meeting is created, or on Cancel. */
+  /** Called once the meeting is created. */
   onDone: () => void;
 }) {
   const [openedAt] = useState(() => new Date());
@@ -109,12 +109,6 @@ export function ScheduleMeetingForm({
           (needsNominationDeadline && !values.nominationDeadline) ||
           (choice.choosing && !choice.book)
         }
-      />
-      <Button
-        title="Cancel"
-        variant="secondary"
-        onPress={onDone}
-        disabled={pending}
       />
     </View>
   );

@@ -35,10 +35,7 @@ export function AwardCard({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, faded && styles.faded]}
-        >
+        <Text accessibilityRole="header" muted={faded} style={styles.title}>
           {award.title}
         </Text>
         {canEdit && (
@@ -51,7 +48,7 @@ export function AwardCard({
           {award.reveals && <Badge label={REVEALS_LABEL[award.reveals]} />}
         </View>
       )}
-      <View style={[styles.body, faded && styles.faded]}>
+      <View style={[styles.body, award.hidden && styles.faded]}>
         {award.note && <AwardNote>{award.note}</AwardNote>}
         <Outcome award={award} bookClubId={bookClubId} />
       </View>

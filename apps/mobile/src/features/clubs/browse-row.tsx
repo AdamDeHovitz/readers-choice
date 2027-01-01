@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { PressableLink } from "@/components/pressable-link";
 import { Text } from "@/components/text";
 import { ClubTile } from "@/features/clubs/club-tile";
+import { useOpenClub } from "@/features/clubs/use-open-club";
 import { colors, radius, space } from "@/theme";
 
 export function memberCount(club: BrowsableClub): string {
@@ -27,17 +28,17 @@ export function ClubStatus({ club }: { club: BrowsableClub }) {
 
 /** One club in Browse. Opens the club for members, or a sheet to join it. */
 export function BrowseRow({ club }: { club: BrowsableClub }) {
+  const openClub = useOpenClub();
+  const target = club.isMember
+    ? { onPress: () => openClub(club.id) }
+    : {
+        href: { pathname: "/browse/[id]", params: { id: club.id } } as const,
+      };
   return (
-    <PressableLink
-      href={{
-        pathname: club.isMember ? "/clubs/[id]" : "/browse/[id]",
-        params: { id: club.id },
-      }}
-      style={styles.card}
-    >
+    <PressableLink {...target} style={styles.card}>
       <ClubTile club={club} />
       <View style={styles.text}>
-        <Text variant="bodyBold" style={styles.name} numberOfLines={1}>
+        <Text variant="bodyBold" style={styles.name} numberOfLines={2}>
           {club.name}
         </Text>
         {club.description && (
@@ -72,6 +73,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 18 },
   meta: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: space[2],
     marginTop: space[1],

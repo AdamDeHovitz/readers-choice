@@ -10,6 +10,7 @@ import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/button";
+import { ButtonPair } from "@/components/button-pair";
 import { IconButton } from "@/components/icon-button";
 import { Text } from "@/components/text";
 import { confirm } from "@/lib/confirm";
@@ -81,12 +82,11 @@ export function JoinRequestRow({
       </View>
       {request.message && <Text>{request.message}</Text>}
       {error && <Alert message={error.message} />}
-      <View style={styles.actions}>
+      <ButtonPair>
         <Button
           title="Decline"
           variant="secondary"
           accessibilityLabel={`Decline ${request.name}`}
-          style={styles.action}
           pending={decline.isPending}
           disabled={busy}
           onPress={() => void handleDecline()}
@@ -94,7 +94,6 @@ export function JoinRequestRow({
         <Button
           title="Approve"
           accessibilityLabel={`Approve ${request.name}`}
-          style={styles.action}
           pending={approve.isPending}
           disabled={busy}
           onPress={() => {
@@ -102,7 +101,7 @@ export function JoinRequestRow({
             approve.mutate(input, { onError: onFailed });
           }}
         />
-      </View>
+      </ButtonPair>
     </View>
   );
 }
@@ -111,6 +110,4 @@ const styles = StyleSheet.create({
   row: { gap: space[3], padding: space[4] },
   person: { flexDirection: "row", alignItems: "center", gap: space[3] },
   text: { flex: 1 },
-  actions: { flexDirection: "row", gap: space[3] },
-  action: { flex: 1 },
 });

@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   row: { gap: space[3], padding: space[4] },
   top: { flexDirection: "row", gap: space[2] },
   body: { flex: 1, gap: space[1] },
-  suggester: { fontSize: 12, lineHeight: 16, color: palette.dark[500] },
+  suggester: { fontSize: 12, lineHeight: 16, color: colors.mutedForeground },
   answers: { flexDirection: "row", alignItems: "center", gap: space[2] },
   vote: {
     width: 44,

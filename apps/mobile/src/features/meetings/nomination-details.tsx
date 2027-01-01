@@ -14,9 +14,10 @@ import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { TextField } from "@/components/text-field";
 import { BookHeading } from "@/features/books/book-heading";
+import { NominationNote } from "@/features/books/nomination-note";
 import { BookAvailability } from "@/features/libraries/book-availability";
 import { useReport } from "@/lib/report";
-import { colors, space } from "@/theme";
+import { space } from "@/theme";
 import { NoteField } from "./note-field";
 
 /**
@@ -45,18 +46,7 @@ export function NominationDetails({
       {editing === "note" ? (
         <EditNote nomination={nomination} onDone={done} />
       ) : (
-        (nominationNote || nominatorName) && (
-          <View style={styles.note}>
-            {nominationNote && (
-              <Text style={styles.quote}>{nominationNote}</Text>
-            )}
-            {nominatorName && (
-              <Text variant="caption" muted>
-                Nominated by {nominatorName}
-              </Text>
-            )}
-          </View>
-        )
+        <NominationNote note={nominationNote} nominator={nominatorName} />
       )}
 
       {/* Above the description, which can run past the sheet. */}
@@ -201,11 +191,4 @@ function EditBook({
 const styles = StyleSheet.create({
   page: { gap: space[5] },
   form: { gap: space[4] },
-  note: {
-    gap: space[1],
-    paddingLeft: space[3],
-    borderLeftWidth: 2,
-    borderLeftColor: colors.accent,
-  },
-  quote: { fontStyle: "italic" },
 });

@@ -111,7 +111,11 @@ export default function ClubHome() {
                 href={{ pathname: "/clubs/[id]/schedule", params: { id } }}
                 icon="calendar-outline"
                 label="Schedule"
-                detail={count(data.meetings.length, "meeting")}
+                detail={
+                  data.meetings.length > 0
+                    ? count(data.meetings.length, "meeting")
+                    : "No meetings yet"
+                }
               />
               <LinkRow
                 href={{ pathname: "/clubs/[id]/themes", params: { id } }}
