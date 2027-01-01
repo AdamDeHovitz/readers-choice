@@ -1,19 +1,18 @@
+import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { BookSearch } from "@/components/books/book-search";
 import type { FoundBook } from "@readers-choice/contract/schemas";
 import { MeetingSummary } from "./meeting-summary";
-import { NotifyClubSwitch } from "./notify-club-switch";
 
 interface EditMeetingBookStepProps {
   meetingDate: string;
   themeName: string;
   selectedBook: FoundBook | null;
   onSelectBook: (book: FoundBook | null) => void;
-  /** Whether to tell members; null when there's nothing to tell. */
-  notifyClub: boolean | null;
-  onNotifyClubChange: (notifyClub: boolean) => void;
+  /** The "Notify the club" switch, when there's something to tell. */
+  notifySwitch: ReactNode;
   error: string | null;
   isSubmitting: boolean;
   onBack: () => void;
@@ -26,8 +25,7 @@ export function EditMeetingBookStep({
   themeName,
   selectedBook,
   onSelectBook,
-  notifyClub,
-  onNotifyClubChange,
+  notifySwitch,
   error,
   isSubmitting,
   onBack,
@@ -39,13 +37,7 @@ export function EditMeetingBookStep({
 
       <BookSearch selectedBook={selectedBook} onSelectBook={onSelectBook} />
 
-      {notifyClub !== null && (
-        <NotifyClubSwitch
-          checked={notifyClub}
-          onChange={onNotifyClubChange}
-          disabled={isSubmitting}
-        />
-      )}
+      {notifySwitch}
 
       {error && <Alert variant="destructive">{error}</Alert>}
 

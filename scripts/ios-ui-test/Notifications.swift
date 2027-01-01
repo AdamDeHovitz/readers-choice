@@ -19,7 +19,7 @@ final class Notifications: AppTestCase {
     XCTAssertTrue(element("Hear when").waitForNonExistence(timeout: 10))
 
     openTab("Settings")
-    expect("New meetings")
+    expect("New and moved meetings")
     shot("settings")
     let picked = app.switches["Book picked"]
     XCTAssertEqual(picked.value as? String, "1")

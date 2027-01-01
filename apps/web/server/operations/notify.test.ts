@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeDb } from "@/test/fake-db";
 import { notifyAfterResponse } from "../notifications";
 import { executeOperation, type Operation } from "../operation";
@@ -13,6 +13,7 @@ const MEETING = "44444444-0000-4000-8000-000000000001";
 const BOOK = "33333333-0000-4000-8000-000000000001";
 const OTHER = "11111111-0000-4000-8000-000000000004";
 const DATE = "2027-01-05T19:00:00Z";
+const EARLIER = "2027-01-04T19:00:00Z";
 
 const admin = { data: { is_admin: true } };
 const allowed = { data: true };
@@ -21,10 +22,11 @@ const book = {
   externalSource: "open_library",
   title: "Dune",
 };
-const meeting = (isFinalized: boolean) => ({
+const meeting = (isFinalized: boolean, meetingDate = DATE) => ({
   data: {
     id: MEETING,
     book_club_id: CLUB,
+    meeting_date: meetingDate,
     is_finalized: isFinalized,
     nomination_deadline: null,
     voting_deadline: null,
@@ -58,8 +60,14 @@ async function eventsFrom(
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2027-01-01T12:00:00Z"));
   vi.mocked(notifyAfterResponse).mockClear();
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("what people are told about", () => {
@@ -139,6 +147,42 @@ describe("what people are told about", () => {
       update,
       [meeting(false), admin, {}],
       [],
+    ],
+    [
+      "a moved meeting, from an app without the switch",
+      meetings.updateMeeting as never,
+      update,
+      [meeting(false, EARLIER), admin, {}],
+      [{ kind: "meetingMoved", meetingId: MEETING }],
+    ],
+    [
+      "nothing for a meeting moved quietly",
+      meetings.updateMeeting as never,
+      { ...update, notifyClub: false },
+      [meeting(false, EARLIER), admin, {}],
+      [],
+    ],
+    [
+      "nothing for a correction to a meeting already over",
+      meetings.updateMeeting as never,
+      update,
+      [meeting(true, "2026-12-01T19:00:00Z"), admin, {}],
+      [],
+    ],
+    [
+      "both a first book and a new date, which people mute separately",
+      meetings.updateMeeting as never,
+      { ...update, newBook: book },
+      [
+        meeting(false, EARLIER),
+        admin,
+        { data: { id: BOOK } },
+        { data: [{ id: MEETING }] },
+      ],
+      [
+        { kind: "bookPicked", meetingId: MEETING },
+        { kind: "meetingMoved", meetingId: MEETING },
+      ],
     ],
     [
       "a request to join",

@@ -6,6 +6,7 @@ import { nominateBook } from "./nominations";
 const meeting: MeetingContext = {
   id: "m1",
   bookClubId: "club",
+  meetingDate: "2026-12-01T00:00:00Z",
   isFinalized: false,
   nominationDeadline: null,
   votingDeadline: null,
