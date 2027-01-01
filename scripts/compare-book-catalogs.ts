@@ -5,7 +5,7 @@
  *
  *   node scripts/compare-book-catalogs.ts <old.tsv.gz> <new.tsv.gz>
  *
- * packages/core/book-catalog-titles.test.ts checks that searches still work.
+ * apps/web/server/book-catalog-titles.test.ts checks that searches still work.
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";

@@ -88,7 +88,10 @@ async function readInto(
       throw new Error(`Asked for a part, got ${response.status}`);
     }
     let at = from;
-    for await (const chunk of response.body) {
+    const body = response.body.getReader();
+    for (;;) {
+      const { done, value: chunk } = await body.read();
+      if (done) break;
       await file.write(chunk, 0, chunk.length, at);
       at += chunk.length;
       recent += chunk.length;

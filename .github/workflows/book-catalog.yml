@@ -19,6 +19,11 @@ concurrency:
   group: book-catalog
   cancel-in-progress: false
 
+# Names bash so that a failure inside a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 env:
   CATALOG: apps/web/server/book-catalog.tsv.gz
 
@@ -52,7 +57,7 @@ jobs:
           node scripts/compare-book-catalogs.ts "$RUNNER_TEMP/before.tsv.gz" "$CATALOG" |
             tee "$RUNNER_TEMP/out/comparison.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Search it for well-known books
-        run: npx vitest run packages/core/book-catalog-titles.test.ts
+        run: npx vitest run apps/web/server/book-catalog-titles.test.ts
       # Kept after a failure too, to see what went wrong.
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.compare.outputs.changed == 'true' }}

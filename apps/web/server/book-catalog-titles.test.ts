@@ -1,18 +1,20 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { readCatalog, searchCatalog, toRankable } from "./book-catalog";
-import { rankBooks } from "./book-ranking";
+import {
+  readCatalog,
+  searchCatalog,
+  toRankable,
+} from "@readers-choice/core/book-catalog";
+import { rankBooks } from "@readers-choice/core/book-ranking";
 
 /**
  * Searches the real catalog, so that a rebuild from a bad dump can't ship
  * (.github/workflows/book-catalog.yml). If a good rebuild fails on one title,
  * look at what Open Library changed about it before you change the title here.
  */
-const file = new URL(
-  "../../apps/web/server/book-catalog.tsv.gz",
-  import.meta.url
-);
+const file = path.join(import.meta.dirname, "book-catalog.tsv.gz");
 const catalog = readCatalog(gunzipSync(readFileSync(file)).toString("utf8"));
 
 describe("the book catalog", () => {
