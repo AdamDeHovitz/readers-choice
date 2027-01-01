@@ -5,8 +5,8 @@
  *   node scripts/build-book-catalog.ts <folder> [least reading lists, 10]
  *
  * The folder holds the reading-log, works, authors and editions dumps, as
- * downloaded. Together they're 18 GB, and archive.org is slow. Use the dumps:
- * Open Library asks apps not to copy data in bulk through its API.
+ * scripts/download-book-dumps.ts leaves them. Use the dumps: Open Library asks
+ * apps not to copy data in bulk through its API.
  */
 import { createReadStream, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -151,7 +151,7 @@ The iPhone app gets a push notification when a meeting is scheduled or moved or 
 
 ## Book search
 
-Open Library takes seconds, so a search also looks in our own **catalog** of popular books, which takes milliseconds. It's a file (`apps/web/server/book-catalog.tsv.gz`) that the server keeps in memory: a table would add a trip to the database, and a swap at each update, for data that changes a few times a year. It has the books on 10 or more of Open Library's reading lists, and finds words anywhere in the titles and authors, or a title spelled much the same (`packages/core/book-catalog.ts`). Anything it lacks, new books above all, comes from Open Library. `scripts/build-book-catalog.ts` rebuilds it from their data dumps; do that every few months.
+Open Library takes seconds, so a search also looks in our own **catalog** of popular books, which takes milliseconds. It's a file (`apps/web/server/book-catalog.tsv.gz`) that the server keeps in memory: a table would add a trip to the database, and a swap at each update, for data that changes a few times a year. It has the books on 10 or more of Open Library's reading lists, and finds words anywhere in the titles and authors, or a title spelled much the same (`packages/core/book-catalog.ts`). Anything it lacks, new books above all, comes from Open Library. Every month `.github/workflows/book-catalog.yml` rebuilds it from their data dumps and opens a PR with the result. To do that by hand, run `scripts/download-book-dumps.ts` (18 GB), then `scripts/build-book-catalog.ts`.
 
 A search asks Open Library two things at once: works with those title words, and its general search (`OpenLibrarySearch`, `packages/core/open-library.ts`). `rankBooks` (`packages/core/book-ranking.ts`) puts all the answers in order.
 
