@@ -50,7 +50,7 @@ export function ThemeFields({
               aria-live="polite"
               className={cn(
                 "text-xs tabular-nums",
-                remaining <= 0 ? "text-destructive" : "text-dark-500"
+                remaining <= 0 ? "text-destructive" : "text-subtle-foreground"
               )}
             >
               {remaining} left

@@ -101,7 +101,7 @@ function RankingRow({
       className="border-border bg-card hover:border-dark-900/25 active:bg-muted flex w-full items-center gap-3 rounded-2xl border p-3 text-left shadow-xs transition-colors sm:gap-4 sm:p-4"
     >
       <div
-        className={`font-inria flex size-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${place ? getMedalColor(place) : "text-dark-500"}`}
+        className={`font-inria flex size-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${place ? getMedalColor(place) : "text-subtle-foreground"}`}
       >
         {place ? getPlaceDisplay(place) : "–"}
       </div>
@@ -123,18 +123,18 @@ function RankingRow({
               <span className="font-inria text-dark-900 font-semibold">
                 {clubScore(book)}
               </span>
-              <span className="text-dark-500">score</span>
+              <span className="text-subtle-foreground">score</span>
             </div>
           )}
 
           <div className="flex items-center gap-1.5 text-sm whitespace-nowrap">
-            <UsersIcon className="text-dark-500 h-4 w-4 flex-shrink-0" />
+            <UsersIcon className="text-subtle-foreground h-4 w-4 flex-shrink-0" />
             <span className="text-dark-600">
               {book.readers} of {members} read
             </span>
           </div>
 
-          <div className="text-dark-500 text-sm whitespace-nowrap">
+          <div className="text-subtle-foreground text-sm whitespace-nowrap">
             Avg rank: {book.averageRank.toFixed(1)}
           </div>
         </div>
@@ -146,7 +146,7 @@ function RankingRow({
 // Medal colors for the top 3
 function getMedalColor(place: number) {
   if (place === 1) return "text-sage-600";
-  if (place === 2) return "text-dark-500";
+  if (place === 2) return "text-subtle-foreground";
   if (place === 3) return "text-rust-500";
   return "text-dark-600";
 }

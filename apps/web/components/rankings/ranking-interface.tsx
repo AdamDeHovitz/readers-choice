@@ -64,7 +64,7 @@ function BookInfo({
           {book.title}
         </h3>
         <p className="text-dark-600 truncate text-sm">{book.author}</p>
-        <p className="text-dark-500 mt-1 text-xs">
+        <p className="text-subtle-foreground mt-1 text-xs">
           <LocalDate iso={book.meetingDate} format="shortMonthYear" />
         </p>
       </div>
@@ -99,11 +99,12 @@ function SortableBookItem({
     >
       {/* Drag handle */}
       <div
+        aria-label={`Move ${book.title}`}
         {...attributes}
         {...listeners}
         className="-m-2 cursor-grab touch-none p-2 active:cursor-grabbing"
       >
-        <GripVertical className="text-dark-500 h-5 w-5" />
+        <GripVertical className="text-subtle-foreground h-5 w-5" />
       </div>
 
       {/* Rank badge */}
@@ -136,7 +137,7 @@ function UnreadBookItem({
   onMarkRead: (bookId: string) => void;
 }) {
   return (
-    <div className="bg-muted/50 border-border flex items-center gap-3 rounded-2xl border p-3 opacity-70">
+    <div className="bg-muted/50 border-border flex items-center gap-3 rounded-2xl border p-3">
       <BookInfo bookClubId={bookClubId} book={book} muted />
 
       {/* Add to ranking button */}
@@ -223,7 +224,7 @@ export function RankingInterface({
           <h3 className="font-inria text-dark-900 text-lg font-semibold">
             Your Ranking
             {rankedBooks.length > 0 && (
-              <span className="text-dark-500 ml-2 text-base font-normal">
+              <span className="text-subtle-foreground ml-2 text-base font-normal">
                 ({count(rankedBooks.length, "book")})
               </span>
             )}
@@ -276,7 +277,7 @@ export function RankingInterface({
         <div>
           <h3 className="font-inria text-dark-900 mb-4 text-lg font-semibold">
             Not Read
-            <span className="text-dark-500 ml-2 text-base font-normal">
+            <span className="text-subtle-foreground ml-2 text-base font-normal">
               ({count(unreadBooks.length, "book")})
             </span>
           </h3>

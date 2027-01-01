@@ -427,7 +427,7 @@ function AwardSlide({
 // Font size first, then the circle in em of that.
 const MEDAL = {
   1: "bg-cream-50 text-rust-700 text-[1.4em] size-[1.9em]",
-  2: "bg-sage-200 text-sage-800 text-[1.1em] size-[1.8em]",
+  2: "bg-sage-200 text-muted-foreground text-[1.1em] size-[1.8em]",
 } as Record<number, string>;
 const PLACE = ["1st", "2nd", "3rd"];
 

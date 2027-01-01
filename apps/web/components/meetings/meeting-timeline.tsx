@@ -71,7 +71,7 @@ function MeetingList({
                 className={cn(
                   "flex size-14 shrink-0 flex-col items-center justify-center rounded-xl",
                   highlight
-                    ? "bg-sage-200 text-sage-800"
+                    ? "bg-sage-200 text-muted-foreground"
                     : "bg-muted text-muted-foreground"
                 )}
               >
@@ -92,7 +92,9 @@ function MeetingList({
                 {book ? (
                   <p className="text-muted-foreground truncate text-sm">
                     {book.title}{" "}
-                    <span className="text-dark-500">by {book.author}</span>
+                    <span className="text-subtle-foreground">
+                      by {book.author}
+                    </span>
                   </p>
                 ) : (
                   <MeetingStatusBadge meeting={meeting} className="mt-1" />
@@ -100,7 +102,7 @@ function MeetingList({
               </div>
 
               <ChevronRightIcon
-                className="text-dark-500 size-5 shrink-0"
+                className="text-subtle-foreground size-5 shrink-0"
                 aria-hidden
               />
             </Link>

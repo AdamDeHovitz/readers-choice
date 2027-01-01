@@ -50,6 +50,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
@@ -71,6 +72,9 @@
   --card-foreground: var(--color-dark-900);
   --muted: var(--color-cream-200);
   --muted-foreground: var(--color-dark-600);
+  /* dark-500, darkened until it reads on every surface (4.5:1). Not in
+     packages/tokens yet: see "Tokens" in DESIGN_GUIDE.md. */
+  --subtle-foreground: #6c6959;
   --primary: var(--color-rust-600);
   --primary-foreground: var(--color-cream-50);
   --accent: var(--color-sage-600);

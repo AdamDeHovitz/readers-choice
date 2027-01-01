@@ -78,7 +78,7 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
                 <span className="font-bold">They added:</span> {report.details}
               </p>
             )}
-            <p className="text-dark-500 text-xs">
+            <p className="text-subtle-foreground text-xs">
               {report.club ? `In ${report.club.name}` : "Club deleted"}
               {report.reportedUser && ` · by ${report.reportedUser.name}`}
               {` · reported by ${report.reporter?.name ?? "someone who left"} on `}

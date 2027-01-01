@@ -57,7 +57,7 @@ export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
             className={`h-10 flex-1 rounded-lg text-sm font-bold transition-colors ${
               mode === "provider"
                 ? "bg-sage-600 text-dark-900 shadow-sm"
-                : "text-sage-800 hover:bg-sage-200"
+                : "text-sage-800 hover:bg-sage-200 hover:text-dark-900"
             }`}
           >
             {apple ? "Apple or Google" : "Google"}
@@ -68,7 +68,7 @@ export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
             className={`h-10 flex-1 rounded-lg text-sm font-bold transition-colors ${
               mode === "credentials"
                 ? "bg-sage-600 text-dark-900 shadow-sm"
-                : "text-sage-800 hover:bg-sage-200"
+                : "text-sage-800 hover:bg-sage-200 hover:text-dark-900"
             }`}
           >
             Email & Password
@@ -83,7 +83,7 @@ export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
               {apple && <AppleSignInButton redirectTo={callbackUrl} />}
               <SignInButton redirectTo={callbackUrl} />
             </div>
-            <p className="text-dark-500 mt-6 text-center text-sm">
+            <p className="text-subtle-foreground mt-6 text-center text-sm">
               Sign in to create or join book clubs, vote on books, and rank your
               favorites
             </p>

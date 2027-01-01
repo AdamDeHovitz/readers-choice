@@ -27,7 +27,7 @@ export function Calendar({
           "inline-flex size-11 items-center justify-center rounded-xl text-dark-600 hover:bg-muted disabled:opacity-40 sm:size-9",
         month_grid: "w-full border-collapse",
         weekdays: "flex",
-        weekday: "text-dark-500 flex-1 text-center text-xs font-bold",
+        weekday: "text-subtle-foreground flex-1 text-center text-xs font-bold",
         week: "mt-1 flex w-full",
         day: "flex flex-1 justify-center p-0 text-center",
         day_button:
@@ -35,7 +35,7 @@ export function Calendar({
         selected:
           "[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:font-bold [&>button]:hover:bg-rust-700",
         today: "[&>button]:ring-1 [&>button]:ring-sage-600",
-        outside: "text-dark-500/60",
+        outside: "text-subtle-foreground",
         disabled: "opacity-40 [&>button]:pointer-events-none",
         hidden: "invisible",
         ...classNames,

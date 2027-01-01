@@ -36,12 +36,12 @@ export function RepeatNominations({
                 <p className="text-muted-foreground truncate text-sm">
                   {book.author}
                 </p>
-                <p className="text-dark-500 text-sm">
+                <p className="text-subtle-foreground text-sm">
                   {nominationsLabel(book.times, book.picks)}
                 </p>
               </div>
               <ChevronRightIcon
-                className="text-dark-500 size-5 shrink-0"
+                className="text-subtle-foreground size-5 shrink-0"
                 aria-hidden
               />
             </BookLink>

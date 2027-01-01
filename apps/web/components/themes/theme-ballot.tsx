@@ -101,7 +101,7 @@ export function ThemeBallot({
                 {theme.submittedBy && (
                   <Suggester
                     person={theme.submittedBy}
-                    className="text-dark-500 text-xs"
+                    className="text-subtle-foreground text-xs"
                   />
                 )}
               </div>

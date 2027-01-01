@@ -74,7 +74,7 @@ export function BookOptionCard({
                 <BookMeta
                   pageCount={book.pageCount}
                   publishedYear={book.publishedYear}
-                  className="text-dark-500 text-xs"
+                  className="text-subtle-foreground text-xs"
                 />
               </div>
 

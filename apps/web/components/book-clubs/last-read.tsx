@@ -46,11 +46,11 @@ export function LastRead({
             <BookMeta
               pageCount={book.pageCount}
               publishedYear={book.publishedYear}
-              className="text-dark-500 mt-2 text-sm"
+              className="text-subtle-foreground mt-2 text-sm"
             />
           </div>
           <ChevronRightIcon
-            className="text-dark-500 size-5 shrink-0 self-center"
+            className="text-subtle-foreground size-5 shrink-0 self-center"
             aria-hidden
           />
         </BookLink>

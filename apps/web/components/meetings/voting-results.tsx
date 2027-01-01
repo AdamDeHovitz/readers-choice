@@ -31,7 +31,7 @@ export function VotingResultsDisplay({
 
   if (!winner && rounds.length === 0) {
     return (
-      <div className="text-dark-500 py-6 text-center">
+      <div className="text-subtle-foreground py-6 text-center">
         <p>No votes have been cast.</p>
       </div>
     );
@@ -72,7 +72,7 @@ export function VotingResultsDisplay({
           <span className="font-semibold">{totalVoters}</span>{" "}
           {plural(totalVoters, "member")} voted
           {approvalVoters > 0 && rankedVoters > 0 && (
-            <span className="text-dark-500">
+            <span className="text-subtle-foreground">
               {" "}
               ({approvalVoters} approval, {rankedVoters} ranked choice)
             </span>
@@ -85,7 +85,7 @@ export function VotingResultsDisplay({
           type="button"
           onClick={() => setShowDetails(!showDetails)}
           aria-expanded={showDetails}
-          className="text-sage-700 hover:text-sage-800 flex items-center gap-2 text-sm font-medium"
+          className="text-sage-800 hover:text-dark-900 flex items-center gap-2 text-sm font-medium"
         >
           <ChevronRightIcon
             className={cn(

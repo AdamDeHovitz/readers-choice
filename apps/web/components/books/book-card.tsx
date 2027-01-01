@@ -34,23 +34,27 @@ export function BookCard({
         "py-0",
         onClick && "hover:border-dark-900/25 transition-colors",
         // Inset, so scrolling or overflow-hidden parents can't clip it.
-        selected && "ring-rust-600 ring-2 ring-inset",
-        disabled && "opacity-60"
+        selected && "ring-rust-600 ring-2 ring-inset"
       )}
     >
       <CardContent className="p-3">
         <div className="flex gap-4">
-          <div className="flex-shrink-0">
+          <div className={cn("shrink-0", disabled && "opacity-60")}>
             <BookCover coverUrl={coverUrl} title={title} size="sm" />
           </div>
 
           <div className="min-w-0 flex-1">
-            <Title className="font-inria text-foreground mb-0.5 line-clamp-2 block font-bold">
+            <Title
+              className={cn(
+                "font-inria mb-0.5 line-clamp-2 block font-bold",
+                disabled ? "text-muted-foreground" : "text-foreground"
+              )}
+            >
               {title}
             </Title>
             <p className="text-dark-600 mb-1 text-sm">{author}</p>
             {publishedYear && (
-              <p className="text-dark-500 text-xs">{publishedYear}</p>
+              <p className="text-subtle-foreground text-xs">{publishedYear}</p>
             )}
             {children && <div className="mt-2">{children}</div>}
           </div>

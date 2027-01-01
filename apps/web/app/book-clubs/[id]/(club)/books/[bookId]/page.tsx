@@ -39,7 +39,7 @@ export default async function BookPage({
               <BookMeta
                 pageCount={book.pageCount}
                 publishedYear={book.publishedYear}
-                className="text-dark-500 mt-1 text-sm"
+                className="text-subtle-foreground mt-1 text-sm"
               />
             </>
           }

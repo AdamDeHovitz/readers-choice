@@ -8,6 +8,7 @@ import Image from "next/image";
 import { RANKED_ZONE_ID } from "@/hooks/use-ranked-ballot";
 import { Button } from "@/components/ui/button";
 import { BookMeta } from "@/components/books/book-meta";
+import { cn } from "@/lib/utils";
 import { sanitizeDescription } from "@readers-choice/core/sanitize-description";
 import { NominationNote } from "@/components/nominations/nomination-note";
 import { EditBookOptionMetadataDialog } from "./edit-book-option-metadata-dialog";
@@ -44,14 +45,14 @@ function BookDetails({
         {book.title}
       </h4>
       <p
-        className={`${muted ? "text-dark-500" : "text-dark-600"} truncate text-xs`}
+        className={`${muted ? "text-subtle-foreground" : "text-dark-600"} truncate text-xs`}
       >
         {book.author}
       </p>
       <BookMeta
         pageCount={book.pageCount}
         publishedYear={book.publishedYear}
-        className="text-dark-500 text-xs"
+        className="text-subtle-foreground text-xs"
       />
       <NominationNote
         note={bookOption.nominationNote}
@@ -139,7 +140,7 @@ export function SortableRankedBookItem({
         {...listeners}
         className="cursor-grab touch-none active:cursor-grabbing"
       >
-        <GripVertical className="text-dark-500 h-5 w-5" />
+        <GripVertical className="text-subtle-foreground h-5 w-5" />
       </div>
 
       {/* Rank badge */}
@@ -188,7 +189,10 @@ export function SortableUnrankedBookItem({
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-cream-100 border-border flex items-center gap-3 rounded-lg border p-3 ${isDragging ? "opacity-50" : "opacity-70"}`}
+      className={cn(
+        "bg-cream-100 border-border flex items-center gap-3 rounded-lg border p-3",
+        isDragging && "opacity-50"
+      )}
     >
       {/* Drag handle */}
       <div
@@ -197,7 +201,7 @@ export function SortableUnrankedBookItem({
         {...listeners}
         className="cursor-grab touch-none active:cursor-grabbing"
       >
-        <GripVertical className="text-dark-500 h-5 w-5" />
+        <GripVertical className="text-subtle-foreground h-5 w-5" />
       </div>
 
       <CoverThumbnail book={bookOption.book} />
@@ -215,7 +219,7 @@ export function SortableUnrankedBookItem({
 export function BookDragOverlay({ bookOption }: { bookOption: Nomination }) {
   return (
     <div className="border-border bg-card flex items-center gap-3 rounded-lg border p-3 shadow-lg">
-      <GripVertical className="text-dark-500 h-5 w-5" />
+      <GripVertical className="text-subtle-foreground h-5 w-5" />
       <CoverThumbnail book={bookOption.book} />
       <div className="min-w-0 flex-1">
         <h4 className="font-inria text-dark-900 truncate text-sm font-semibold">

@@ -79,10 +79,10 @@ export function AvailabilityButton({
             ? foundTone
             : "border-dark-900/15 bg-card text-dark-700 hover:bg-cream-50"
         )}
-        aria-label={`Library availability for ${title}`}
       >
         <Icon className="size-4 shrink-0 opacity-80" aria-hidden />
         <span className="min-w-0 flex-1">
+          <span className="sr-only">Library availability for {title}: </span>
           <span className="block text-sm leading-tight font-semibold">
             {headline}
           </span>
@@ -99,7 +99,7 @@ export function AvailabilityButton({
         className="gap-0 px-0 pb-[env(safe-area-inset-bottom)] sm:p-0"
       >
         <DialogHeader className="border-border border-b px-5 pt-5 pb-4 text-left">
-          <p className="font-inria text-dark-500 text-xs tracking-wide uppercase">
+          <p className="font-inria text-subtle-foreground text-xs tracking-wide uppercase">
             Library availability
           </p>
           <DialogTitle className="text-dark-900 pr-6 text-xl leading-tight font-bold">
@@ -121,7 +121,7 @@ export function AvailabilityButton({
             </ul>
           ) : (
             <div className="py-4 text-center">
-              <div className="bg-sage-200 text-sage-800 mx-auto mb-3 flex size-12 items-center justify-center rounded-full">
+              <div className="bg-sage-200 text-muted-foreground mx-auto mb-3 flex size-12 items-center justify-center rounded-full">
                 <LibraryIcon className="size-6" aria-hidden />
               </div>
               <p className="font-inria text-dark-900 font-semibold">
@@ -139,7 +139,7 @@ export function AvailabilityButton({
         </div>
 
         {configured && (
-          <div className="border-border font-inria text-dark-500 flex items-center justify-between gap-3 border-t px-5 py-3 text-xs">
+          <div className="border-border font-inria text-subtle-foreground flex items-center justify-between gap-3 border-t px-5 py-3 text-xs">
             <span>Waits are Libby estimates.</span>
             <Link
               href={settingsHref}
@@ -180,12 +180,18 @@ function LibraryResult({ result }: { result: LibraryAvailability }) {
           rel="noopener noreferrer"
           className="border-dark-900/15 font-inria text-dark-600 hover:bg-cream-50 bg-card flex items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 text-sm"
         >
-          <SearchIcon className="text-dark-500 size-4 shrink-0" aria-hidden />
+          <SearchIcon
+            className="text-subtle-foreground size-4 shrink-0"
+            aria-hidden
+          />
           <span className="flex-1">
             {result.checked ? "Not found." : "Couldn't check."} Search the
             catalog
           </span>
-          <ArrowUpRightIcon className="text-dark-500 size-4" aria-hidden />
+          <ArrowUpRightIcon
+            className="text-subtle-foreground size-4"
+            aria-hidden
+          />
         </a>
       )}
     </li>
@@ -215,7 +221,7 @@ function FormatRow({
       rel="noopener noreferrer"
       className="font-inria hover:bg-cream-50 flex items-center gap-3 px-3 py-2.5 text-sm"
     >
-      <Icon className="text-dark-500 size-4 shrink-0" aria-hidden />
+      <Icon className="text-subtle-foreground size-4 shrink-0" aria-hidden />
       <span className="text-dark-900 flex-1">{FORMAT_LABEL[format]}</span>
       <span
         className={cn(
@@ -225,7 +231,7 @@ function FormatRow({
       >
         {available ? "Available now" : capitalize(status)}
       </span>
-      <ArrowUpRightIcon className="text-dark-500 size-4" aria-hidden />
+      <ArrowUpRightIcon className="text-subtle-foreground size-4" aria-hidden />
     </a>
   );
 }
