@@ -20,7 +20,7 @@
     "@readers-choice/contract": "*",
     "@readers-choice/core": "*",
     "@readers-choice/tokens": "*",
-    "@supabase/supabase-js": "^2.81.1",
+    "@supabase/supabase-js": "^2.121.0",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
