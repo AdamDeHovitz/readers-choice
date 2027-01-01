@@ -1401,8 +1401,8 @@ export type Database = {
       view_theme_vote_counts: {
         Row: {
           book_club_id: string | null;
-          name: string | null;
-          theme_id: string | null;
+          name: string;
+          theme_id: string;
           vote_count: number | null;
         };
         ComputedFields: never;
@@ -1419,7 +1419,7 @@ export type Database = {
       view_vote_counts: {
         Row: {
           book_id: string | null;
-          book_option_id: string | null;
+          book_option_id: string;
           meeting_id: string | null;
           vote_count: number | null;
         };
