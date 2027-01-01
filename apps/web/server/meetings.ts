@@ -170,7 +170,8 @@ export async function getBookClubMeetings(
        themes (id, name),
        selected_book:books!meetings_selected_book_id_fkey (
          id, title, author, cover_url, description, page_count, published_year
-       )`
+       ),
+       book_options (count)`
     )
     .eq("book_club_id", bookClubId)
     .order("meeting_date", { ascending: false });
@@ -185,6 +186,7 @@ export async function getBookClubMeetings(
     details: meeting.details,
     theme: meeting.themes,
     selectedBook: meeting.selected_book ? toBook(meeting.selected_book) : null,
+    nominationCount: meeting.book_options[0]?.count ?? 0,
   }));
 }
 

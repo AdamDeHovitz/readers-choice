@@ -12,6 +12,7 @@ import { BookMeta } from "@/components/books/book-meta";
 import { MeetingStatusBadge } from "@/components/meetings/meeting-status-badge";
 import { Button } from "@/components/ui/button";
 import { LocalDate } from "@/components/ui/local-date";
+import { nothingScheduled } from "@readers-choice/core/club-setup";
 import {
   getMeetingPhase,
   UP_NEXT_ACTIONS,
@@ -33,20 +34,22 @@ const BUTTON =
 export function UpNextCard({
   bookClubId,
   meeting,
+  hasMeetings,
 }: {
   bookClubId: string;
   meeting: ClubMeeting | null;
+  /** Whether the club has any meetings, past ones included. */
+  hasMeetings: boolean;
 }) {
   if (!meeting) {
+    const { title, description } = nothingScheduled(hasMeetings);
     return (
       <section className={CARD}>
         <p className="text-rust-100 text-xs font-bold tracking-wide uppercase">
           Up next
         </p>
-        <h2 className="font-display mt-1 text-2xl">No meeting scheduled</h2>
-        <p className="text-rust-100 mt-1 text-sm">
-          Help pick what comes next by suggesting a theme.
-        </p>
+        <h2 className="font-display mt-1 text-2xl">{title}</h2>
+        <p className="text-rust-100 mt-1 text-sm">{description}</p>
         <Button asChild className={BUTTON}>
           <Link href={`/book-clubs/${bookClubId}/themes`}>
             <SparklesIcon aria-hidden />

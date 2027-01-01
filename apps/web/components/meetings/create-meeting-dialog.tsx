@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { createMeeting } from "@/app/actions/meetings";
 import { fromDateTimeInput } from "@readers-choice/core/datetime-input";
 import {
@@ -31,11 +31,14 @@ interface CreateMeetingDialogProps {
   bookClubId: string;
   /** The club's meetings, newest first, to suggest the next one from. */
   pastMeetings: PastMeetingSchedule[];
+  /** What opens it, instead of a "Schedule meeting" button. */
+  trigger?: ReactNode;
 }
 
 export function CreateMeetingDialog({
   bookClubId,
   pastMeetings,
+  trigger,
 }: CreateMeetingDialogProps) {
   const [open, setOpen] = useState(false);
   // Suggested on open, in the browser, so dates are in the user's time zone.
@@ -99,10 +102,12 @@ export function CreateMeetingDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button>
-          <PlusIcon aria-hidden />
-          Schedule meeting
-        </Button>
+        {trigger ?? (
+          <Button>
+            <PlusIcon aria-hidden />
+            Schedule meeting
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
