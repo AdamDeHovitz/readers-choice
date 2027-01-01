@@ -69,7 +69,12 @@ export async function checkAuthorizationRequest(
   if (!clientId) return { kind: "invalid", message: "Missing client_id." };
   const client = await findClient(db, clientId, userId);
   if (!client) {
-    return { kind: "invalid", message: "This app isn't registered." };
+    // Perhaps it was, and the daily cleanup deleted it.
+    return {
+      kind: "invalid",
+      message:
+        "This app isn't registered here. If it was connected before, remove Readers' Choice from the app and add it again.",
+    };
   }
 
   const redirectUri = single(params, "redirect_uri");
