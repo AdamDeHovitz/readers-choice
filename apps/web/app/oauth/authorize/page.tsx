@@ -92,7 +92,7 @@ function Consent({
     <form action={decideAuthorization} className="space-y-6">
       <input type="hidden" name="query" value={query} />
       <div className="space-y-2">
-        <p className="text-dark-500 text-xs font-bold tracking-wide uppercase">
+        <p className="text-subtle-foreground text-xs font-bold tracking-wide uppercase">
           Connect an app
         </p>
         <h1 className="font-display text-foreground text-3xl break-words">

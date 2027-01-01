@@ -55,7 +55,7 @@ export function JoinRequestList({
               ) : (
                 <div
                   aria-hidden
-                  className="bg-sage-200 text-sage-800 font-inria flex size-10 shrink-0 items-center justify-center rounded-full font-medium"
+                  className="bg-sage-200 text-muted-foreground font-inria flex size-10 shrink-0 items-center justify-center rounded-full font-medium"
                 >
                   {request.name.charAt(0).toUpperCase()}
                 </div>
@@ -64,7 +64,7 @@ export function JoinRequestList({
                 <p className="font-inria text-foreground truncate font-bold">
                   {request.name}
                 </p>
-                <p className="text-dark-500 text-xs">
+                <p className="text-subtle-foreground text-xs">
                   Asked <LocalDate iso={request.requestedAt} format="date" />
                 </p>
                 {request.message && (

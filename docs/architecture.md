@@ -231,4 +231,4 @@ To stop a pattern from coming back, add the helper, replace every copy, then add
 
 - Unit tests sit next to the code (`*.test.ts`) and run offline with `npm run test:run`. `apps/web/server/` tests use the chainable fake in `apps/web/test/fake-db.ts`.
 - `*.integration.test.ts` hit live APIs (`npm run test:integration`).
-- `apps/web/e2e/` holds Playwright smoke specs that only read seed data.
+- `apps/web/e2e/` holds Playwright smoke specs that only read seed data. `accessibility.spec.ts` runs axe (WCAG 2.2 A and AA) on each main page and some dialogs; add a new page or dialog to its list.

@@ -76,7 +76,7 @@ export function MemberList({
                     className="h-10 w-10 rounded-full"
                   />
                 ) : (
-                  <div className="bg-sage-200 text-sage-800 font-inria flex h-10 w-10 items-center justify-center rounded-full font-medium">
+                  <div className="bg-sage-200 text-muted-foreground font-inria flex h-10 w-10 items-center justify-center rounded-full font-medium">
                     {member.name.charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -87,13 +87,18 @@ export function MemberList({
                   <p className="font-inria text-foreground truncate font-bold">
                     {member.name}
                     {isSelf && (
-                      <span className="text-dark-500 font-normal"> (You)</span>
+                      <span className="text-subtle-foreground font-normal">
+                        {" "}
+                        (You)
+                      </span>
                     )}
                   </p>
                   {member.isAdmin && <Badge>Admin</Badge>}
                   {member.isBlocked && <Badge variant="outline">Blocked</Badge>}
                 </div>
-                <p className="text-dark-500 truncate text-xs">{member.email}</p>
+                <p className="text-subtle-foreground truncate text-xs">
+                  {member.email}
+                </p>
 
                 {currentUserIsAdmin && (
                   <div className="mt-1 -ml-2 flex flex-wrap gap-1">

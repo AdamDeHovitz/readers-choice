@@ -53,7 +53,7 @@ function RoundCard({ round, titleOf }: { round: Round; titleOf: TitleOf }) {
         <h5 className="text-dark-900 text-sm font-semibold">
           Round {round.round}
         </h5>
-        <span className="text-dark-500 text-xs">
+        <span className="text-subtle-foreground text-xs">
           {round.activeVoters} active {plural(round.activeVoters, "voter")}{" "}
           (need {round.majorityThreshold} for majority)
         </span>
@@ -93,7 +93,7 @@ function RoundOutcome({ round, titleOf }: { round: Round; titleOf: TitleOf }) {
       <p className="text-rust-700 text-sm font-medium">
         ✓ {titleOf(round.winner)} reached majority!
         {round.winnerTiebreak && (
-          <span className="text-dark-500 font-normal">
+          <span className="text-subtle-foreground font-normal">
             {" "}
             (won a tie for most votes: {WINNER_TIEBREAKS[round.winnerTiebreak]})
           </span>
@@ -111,14 +111,14 @@ function RoundOutcome({ round, titleOf }: { round: Round; titleOf: TitleOf }) {
         <span className="font-medium">
           {titleOf(round.eliminated.bookOptionId)}
         </span>
-        <span className="text-dark-500">
+        <span className="text-subtle-foreground">
           {" "}
           ({ELIMINATION_REASONS[round.eliminated.reason]})
         </span>
       </p>
 
       {round.transfers.length > 0 && (
-        <div className="text-dark-500 mt-1 pl-4 text-xs">
+        <div className="text-subtle-foreground mt-1 pl-4 text-xs">
           {round.transfers.map((transfer) => (
             <p key={transfer.toBookOptionId}>
               {voteCountLabel(transfer.count)} transferred to{" "}
@@ -129,7 +129,7 @@ function RoundOutcome({ round, titleOf }: { round: Round; titleOf: TitleOf }) {
       )}
 
       {exhaustedVoters > 0 && (
-        <p className="text-dark-500 mt-1 text-xs">
+        <p className="text-subtle-foreground mt-1 text-xs">
           {exhaustedVoters} {plural(exhaustedVoters, "voter")} exhausted (no
           remaining choices)
         </p>

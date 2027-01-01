@@ -18,7 +18,7 @@ import { AwardControls } from "./award-controls";
 const PLACE = ["1st", "2nd", "3rd"];
 const MEDAL = [
   "bg-rust-600 text-cream-50 size-10 text-lg",
-  "bg-sage-200 text-sage-800 size-8 text-sm",
+  "bg-sage-200 text-muted-foreground size-8 text-sm",
   "bg-cream-200 text-dark-600 size-8 text-sm",
 ];
 
@@ -43,7 +43,7 @@ export function AwardCard({
         <h3
           className={cn(
             "font-display min-w-0 pt-1 text-2xl leading-tight text-balance",
-            muted && "opacity-60"
+            muted && "text-muted-foreground"
           )}
         >
           {award.title}
@@ -53,7 +53,7 @@ export function AwardCard({
         )}
       </div>
 
-      <div className={cn("space-y-4", muted && "opacity-60")}>
+      <div className={cn("space-y-4", muted && "text-muted-foreground")}>
         {canEdit && (award.hidden || award.reveals) && (
           <div className="flex flex-wrap gap-2">
             {award.hidden && (
@@ -72,7 +72,7 @@ export function AwardCard({
 
         <Outcome award={award} bookClubId={bookClubId} />
 
-        <details className="group text-dark-500 text-xs">
+        <details className="group text-subtle-foreground text-xs">
           <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-bold select-none [&::-webkit-details-marker]:hidden">
             <ChevronRightIcon
               className="size-3.5 transition-transform group-open:rotate-90 motion-reduce:transition-none"

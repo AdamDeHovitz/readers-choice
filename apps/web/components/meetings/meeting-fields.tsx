@@ -138,7 +138,7 @@ function Field({
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {hint && <p className="text-dark-500 text-xs">{hint}</p>}
+      {hint && <p className="text-subtle-foreground text-xs">{hint}</p>}
     </div>
   );
 }

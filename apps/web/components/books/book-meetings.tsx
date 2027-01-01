@@ -55,7 +55,7 @@ function Meeting({ meeting }: { meeting: BookMeeting }) {
           {detail && <p className="text-sm">{detail}</p>}
         </div>
         <ChevronRightIcon
-          className="text-dark-500 size-5 shrink-0"
+          className="text-subtle-foreground size-5 shrink-0"
           aria-hidden
         />
       </Link>

@@ -7,7 +7,7 @@ test("global super admin can confirm deletion of a club they have not joined", a
   await logIn(page, users.alice);
   await page.goto("/browse");
   await page
-    .getByRole("button", { name: "Delete Other Club", exact: true })
+    .getByRole("button", { name: "Delete Book Club: Other Club", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   const confirm = dialog.getByRole("button", {
@@ -26,7 +26,7 @@ test("global super admin can confirm deletion of a club they have not joined", a
   await expect(dialog.getByText("All invite links")).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page
-    .getByRole("button", { name: "Delete Other Club", exact: true })
+    .getByRole("button", { name: "Delete Book Club: Other Club", exact: true })
     .click();
   await expect(dialog.getByRole("textbox")).toHaveValue("");
   await expect(confirm).toBeDisabled();

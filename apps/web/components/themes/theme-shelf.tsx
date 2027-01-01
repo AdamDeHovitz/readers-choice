@@ -46,7 +46,7 @@ export function ThemeShelf({
               {meeting.book?.title ??
                 (meeting.isFinalized ? "No book recorded" : "Coming up")}
             </p>
-            <p className="text-dark-500 text-xs">
+            <p className="text-subtle-foreground text-xs">
               <LocalDate iso={meeting.meetingDate} format="shortMonthYear" />
             </p>
           </Link>
@@ -63,7 +63,7 @@ function NoBookCover({ isFinalized }: { isFinalized: boolean }) {
     <div
       className={
         isFinalized
-          ? "border-dark-900/20 text-dark-500 flex size-full items-center justify-center rounded-[0.2em] border border-dashed"
+          ? "border-dark-900/20 text-subtle-foreground flex size-full items-center justify-center rounded-[0.2em] border border-dashed"
           : "border-sage-600 bg-sage-100 text-sage-800 flex size-full items-center justify-center rounded-[0.2em] border border-dashed"
       }
     >

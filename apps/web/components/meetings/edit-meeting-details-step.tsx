@@ -79,7 +79,7 @@ export function EditMeetingDetailsStep({
           </Label>
         </div>
         {!currentBook && changeBook && (
-          <p className="text-dark-500 text-xs">
+          <p className="text-subtle-foreground text-xs">
             This closes nominations and voting.
           </p>
         )}

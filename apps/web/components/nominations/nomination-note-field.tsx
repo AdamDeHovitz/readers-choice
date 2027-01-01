@@ -30,7 +30,7 @@ export function NominationNoteField({
         rows={3}
         disabled={disabled}
       />
-      <p className="text-dark-500 text-right text-xs">
+      <p className="text-subtle-foreground text-right text-xs">
         {value.length}/{NOMINATION_NOTE_MAX_LENGTH}
       </p>
     </div>

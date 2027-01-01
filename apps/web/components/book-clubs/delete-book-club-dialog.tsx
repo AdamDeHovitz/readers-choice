@@ -62,7 +62,7 @@ export function DeleteBookClubDialog({
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          aria-label={`Delete ${bookClubName}`}
+          aria-label={`Delete Book Club: ${bookClubName}`}
           className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800"
         >
           <Trash2Icon className="mr-2 h-4 w-4" />

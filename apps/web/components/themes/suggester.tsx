@@ -13,7 +13,7 @@ export function Suggester({
     <p className={cn("flex min-w-0 items-center gap-1.5", className)}>
       <Avatar className="size-5">
         {person.image && <AvatarImage src={person.image} alt="" />}
-        <AvatarFallback className="bg-sage-200 text-sage-800 text-[10px] font-bold">
+        <AvatarFallback className="bg-sage-200 text-muted-foreground text-[10px] font-bold">
           {person.name.charAt(0).toUpperCase()}
         </AvatarFallback>
       </Avatar>

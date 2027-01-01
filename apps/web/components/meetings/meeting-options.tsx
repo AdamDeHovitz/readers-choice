@@ -117,7 +117,7 @@ function SelectedBookCard({
           <BookMeta
             pageCount={book.pageCount}
             publishedYear={book.publishedYear}
-            className="text-dark-500 mb-3 text-xs"
+            className="text-subtle-foreground mb-3 text-xs"
           />
           {book.description && <BookDescription html={book.description} />}
         </div>

@@ -34,7 +34,7 @@ export function ConnectedApps({ apps }: { apps: ConnectedApp[] }) {
           >
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{app.clientName}</p>
-              <p className="text-dark-500 truncate text-xs">
+              <p className="text-subtle-foreground truncate text-xs">
                 {app.clientHost ? `${app.clientHost} · ` : ""}
                 {accessLabel(app.scope)}
                 {" · last used "}
