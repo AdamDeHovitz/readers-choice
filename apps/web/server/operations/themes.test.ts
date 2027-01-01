@@ -17,6 +17,8 @@ const theme = (submittedBy: string, meetings: unknown[] = []) => ({
   data: {
     id: THEME,
     book_club_id: CLUB,
+    name: "Islands",
+    description: "Small worlds",
     submitted_by: submittedBy,
     starter_key: null,
     meetings,
@@ -178,6 +180,129 @@ describe("getThemeDeck", () => {
   });
 });
 
+describe("editTheme", () => {
+  const edit = (viewer: Viewer, input: object) =>
+    executeOperation(themes.editTheme, viewer, { themeId: THEME, ...input });
+  const wrote = (calls: string[][]) =>
+    calls.flat().some((call) => /^(update|delete|insert|upsert)/.test(call));
+
+  it.each([
+    ["a non-member", theme("me"), notMember, "You must be a member"],
+    ["another member", theme("x"), member, "You can only edit themes you"],
+    ["an admin", theme("x"), admin, "You can only edit themes you"],
+    ["the submitter once it's used", theme("me", [{ id: "m" }]), member, "A"],
+  ])("refuses %s", async (_, row, membership, message) => {
+    const { viewer, calls } = viewerWith([row, membership]);
+    expect((await edit(viewer, { name: "Coasts" })).result).toEqual({
+      success: false,
+      error: expect.stringContaining(message),
+      code: "refused",
+    });
+    expect(wrote(calls)).toBe(false);
+  });
+
+  it("changes the pitch alone, and keeps every answer", async () => {
+    const { viewer, calls } = viewerWith([
+      theme("me"),
+      member,
+      { data: { id: THEME } },
+    ]);
+    expect(await edit(viewer, { pitch: " " })).toEqual({
+      result: { success: true, data: { answersCleared: 0 } },
+      invalidated: [["club", CLUB, "themes"]],
+    });
+    expect(calls[2]).toContain('update({"name":"Islands","description":null})');
+  });
+
+  it("keeps answers for a typo fix", async () => {
+    const { viewer, calls } = viewerWith([
+      theme("me"),
+      member,
+      { data: [] },
+      { data: { id: THEME } },
+    ]);
+    const { result } = await edit(viewer, { name: "Island" });
+    expect(result).toEqual({ success: true, data: { answersCleared: 0 } });
+    expect(calls.flat()).not.toContain('from("theme_votes")');
+    expect(calls[3]).toContain('update({"name":"Island"})');
+  });
+
+  it("clears other members' answers for a different name", async () => {
+    const { viewer, calls } = viewerWith([
+      theme("me"),
+      member,
+      { data: [] },
+      { data: [{ id: "v1" }, { id: "v2" }] },
+      { data: { id: THEME } },
+    ]);
+    const { result } = await edit(viewer, { name: "Coasts" });
+    expect(result).toEqual({ success: true, data: { answersCleared: 2 } });
+    expect(calls[3]).toEqual(
+      expect.arrayContaining([
+        'from("theme_votes")',
+        "delete()",
+        `eq("theme_id", "${THEME}")`,
+        'neq("user_id", "me")',
+      ])
+    );
+    expect(calls[4]).toContain('update({"name":"Coasts","starter_key":null})');
+  });
+
+  const like = (over: object) => ({
+    data: [
+      {
+        id: "other",
+        name: "Gothic",
+        starter_key: "gothic",
+        submitted_by: null,
+        theme_votes: [{ interested: false }],
+        meetings: [],
+        ...over,
+      },
+    ],
+  });
+
+  it("refuses a name like another of the club's themes", async () => {
+    const { viewer, calls } = viewerWith([
+      theme("me"),
+      member,
+      like({ submitted_by: "x" }),
+      { data: [] },
+    ]);
+    expect((await edit(viewer, { name: "gothic" })).result).toMatchObject({
+      success: false,
+      error: expect.stringContaining("already exists"),
+    });
+    expect(wrote(calls)).toBe(false);
+  });
+
+  it("replaces a starter the club turned down", async () => {
+    const { viewer, calls } = viewerWith([
+      theme("me"),
+      member,
+      like({}),
+      {},
+      { data: [] },
+      { data: { id: THEME } },
+    ]);
+    expect((await edit(viewer, { name: "Gothic" })).result.success).toBe(true);
+    expect(calls[3]).toEqual(
+      expect.arrayContaining(["delete()", 'eq("id", "other")'])
+    );
+    expect(calls[5].join()).toContain('"starter_key":"gothic"');
+  });
+
+  it("refuses language we don't allow", async () => {
+    const { viewer, calls } = viewerWith([theme("me"), member]);
+    const { result } = await edit(viewer, { pitch: "for retards" });
+    expect(result).toMatchObject({
+      success: false,
+      error: expect.stringContaining("language we don't allow"),
+    });
+    expect(wrote(calls)).toBe(false);
+  });
+});
+
 describe("deleteTheme", () => {
   const remove = (viewer: Viewer) =>
     executeOperation(themes.deleteTheme, viewer, { themeId: THEME });
@@ -300,7 +425,7 @@ describe("listThemes", () => {
     });
   });
 
-  it("lets members delete only their own unused themes", async () => {
+  it("lets members edit and delete only their own unused themes", async () => {
     const { viewer } = viewerWith([
       member,
       {
@@ -315,12 +440,16 @@ describe("listThemes", () => {
     const { result } = await list(viewer);
     if (!result.success) throw new Error(result.error);
     expect(
-      result.data.themes.map(({ id, canDelete }) => [id, canDelete])
+      result.data.themes.map(({ id, canDelete, canEdit }) => [
+        id,
+        canDelete,
+        canEdit,
+      ])
     ).toEqual([
-      ["a", true],
-      ["b", false],
-      ["c", false],
-      ["d", false],
+      ["a", true, true],
+      ["b", false, false],
+      ["c", false, false],
+      ["d", false, false],
     ]);
     expect(result.data.themes[0]).toEqual({
       id: "a",
@@ -335,6 +464,7 @@ describe("listThemes", () => {
       userHasUpvoted: true,
       timesUsed: 0,
       meetings: [],
+      canEdit: true,
       canDelete: true,
     });
     expect(result.data.themes[2].meetings).toEqual([

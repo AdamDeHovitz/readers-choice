@@ -45,7 +45,7 @@
     "page /dashboard": "(app)/(clubs)/index.tsx",
     "page /book-clubs/[id]": "(app)/(clubs)/clubs/[id]/index.tsx",
     "page /book-clubs/[id]/schedule": "(app)/(clubs)/clubs/[id]/schedule.tsx",
-    "page /book-clubs/[id]/themes": "(app)/(clubs)/clubs/[id]/themes.tsx",
+    "page /book-clubs/[id]/themes": "(app)/(clubs)/clubs/[id]/themes/index.tsx",
     "page /browse": "(app)/browse/index.tsx",
     "page /settings": "(app)/settings/index.tsx",
     "page /meetings/[id]": "(app)/(clubs)/meetings/[id]/index.tsx",

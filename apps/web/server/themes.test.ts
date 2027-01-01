@@ -229,6 +229,8 @@ describe("deleteUnusedTheme", () => {
       deleteUnusedTheme(db, {
         id: "t1",
         bookClubId: "club",
+        name: "Islands",
+        pitch: null,
         submittedBy: "user",
         isStarter: false,
         timesUsed: 1,

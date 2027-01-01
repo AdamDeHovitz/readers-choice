@@ -46,7 +46,11 @@ export default function ClubsStack() {
         name="clubs/[id]/year-review/[awardKey]"
         options={sheetOptions}
       />
-      <Stack.Screen name="clubs/[id]/themes" options={{ title: "Themes" }} />
+      <Stack.Screen
+        name="clubs/[id]/themes/index"
+        options={{ title: "Themes" }}
+      />
+      <Stack.Screen name="clubs/[id]/themes/[themeId]" options={sheetOptions} />
       <Stack.Screen
         name="libraries"
         options={{ title: "Libraries", presentation: "modal" }}

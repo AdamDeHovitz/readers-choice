@@ -2,24 +2,32 @@
 
 import { useState } from "react";
 import { SparklesIcon } from "lucide-react";
-import type { ClubTheme } from "@readers-choice/contract/themes";
-import type { ThemeCard } from "@readers-choice/core/theme-deck";
+import { listThemes, type ClubTheme } from "@readers-choice/contract/themes";
+import {
+  answeredThemes,
+  type ThemeCard,
+} from "@readers-choice/core/theme-deck";
+import { themeBallot } from "@readers-choice/core/themes";
 import { ThemeBallot } from "@/components/themes/theme-ballot";
 import { ThemeDeck } from "@/components/themes/theme-deck";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/page-header";
+import { useLiveRefresh } from "@/hooks/use-live-refresh";
 
 /** The deck of themes to answer, and the club's ranking it feeds. */
 export function ThemeBoard({
   bookClubId,
   cards,
-  ballot,
+  themes,
 }: {
   bookClubId: string;
   cards: ThemeCard[];
-  /** The themes still up for a vote, best score first. */
-  ballot: ClubTheme[];
+  /** All the club's themes. */
+  themes: ClubTheme[];
 }) {
+  // The deck's cards change only when the club's themes do.
+  useLiveRefresh(listThemes, { bookClubId }, { themes });
+  const ballot = themeBallot(themes);
   // Answering in the list holds its order still, so rows don't jump away
   // from the pointer. Answering in the deck lets it re-rank.
   const [heldOrder, setHeldOrder] = useState<string[] | null>(null);
@@ -30,6 +38,7 @@ export function ThemeBoard({
         <ThemeDeck
           bookClubId={bookClubId}
           cards={cards}
+          answered={answeredThemes(themes)}
           onVote={() => setHeldOrder(null)}
         />
       </Section>

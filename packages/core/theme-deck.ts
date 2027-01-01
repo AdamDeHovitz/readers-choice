@@ -143,6 +143,8 @@ export interface DeckState {
   }[];
   /** Cards put back that the server may not offer again yet. */
   returned: readonly string[];
+  /** The top card, if the server refused its answer: its theme may be gone. */
+  unsaved?: string;
 }
 
 export function startDeck(cards: readonly ThemeCard[]): DeckState {
@@ -182,6 +184,7 @@ export function returnCard(state: DeckState, card: ThemeCard): DeckState {
     history: state.history.filter(
       (entry) => cardKey(entry.card) !== cardKey(card)
     ),
+    unsaved: cardKey(card),
   };
 }
 
@@ -189,8 +192,11 @@ export function returnCard(state: DeckState, card: ThemeCard): DeckState {
  * Bring a sitting up to date with the cards the server offers now. It may
  * have been read before the latest answer or undo landed, so:
  *
+ * - A card it still offers takes its latest name and pitch.
  * - A card it no longer offers was answered elsewhere or deleted: drop it,
- *   unless it was only just put back.
+ *   unless it was only just put back. The top card stays, because the member
+ *   may be reading or swiping it, unless they answered it in the club's list
+ *   (`answered`, theme names) or the server already refused their answer.
  * - A card it offers again after confirming the answer was taken back
  *   elsewhere (e.g. in the club's list): deal it again.
  * - New suggestions go ahead of the starters, but behind the top card, which
@@ -198,13 +204,18 @@ export function returnCard(state: DeckState, card: ThemeCard): DeckState {
  */
 export function syncDeck(
   state: DeckState,
-  cards: readonly ThemeCard[]
+  cards: readonly ThemeCard[],
+  answered: readonly string[] = []
 ): DeckState {
-  const offered = new Set(cards.map(cardKey));
+  const offered = new Map(cards.map((card) => [cardKey(card), card]));
   const keep = (card: ThemeCard) =>
     offered.has(cardKey(card)) || state.returned.includes(cardKey(card));
+  const keepOnTop = (card: ThemeCard) =>
+    cardKey(card) !== state.unsaved && !answered.includes(card.name);
 
-  const queue = state.queue.filter(keep);
+  const queue = state.queue
+    .filter((card, index) => keep(card) || (index === 0 && keepOnTop(card)))
+    .map((card) => offered.get(cardKey(card)) ?? card);
   const history = state.history
     .filter(({ card, action, confirmed }) =>
       action === "skip"
@@ -235,6 +246,13 @@ export function syncDeck(
     history,
     returned: state.returned.filter((key) => !offered.has(key)),
   };
+}
+
+/** The themes a member has answered, by name, for `syncDeck`. */
+export function answeredThemes(
+  themes: readonly { name: string; userVote: ThemeVote | null }[]
+): string[] {
+  return themes.filter((theme) => theme.userVote).map((theme) => theme.name);
 }
 
 function without(cards: readonly ThemeCard[], card: ThemeCard): ThemeCard[] {

@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { InputOf, OutputOf } from "@readers-choice/contract/operation";
 import {
@@ -22,8 +23,8 @@ import { colors, palette, radius, space } from "@/theme";
 
 /**
  * One theme up for a vote: its pitch, the member's answer and the count (shown
- * once they've answered, so it doesn't sway them), and delete where
- * `canDelete` (the server's rule) allows. `onError` gets a failure's message,
+ * once they've answered, so it doesn't sway them), and edit and
+ * delete where `canEdit` and `canDelete` (the server's rules) allow. `onError` gets a failure's message,
  * and null when a new attempt starts.
  */
 export function ThemeRow({
@@ -51,6 +52,7 @@ export function ThemeRow({
   });
   const remove = useOperationMutation(deleteTheme);
   const report = useReport();
+  const router = useRouter();
   const busy = answer.isPending || remove.isPending;
 
   function handleVote(pressed: ThemeVote) {
@@ -139,14 +141,33 @@ export function ThemeRow({
             {themeVoteSummary(theme)}
           </Text>
         )}
-        {!theme.isStarter && (
+        {theme.canEdit && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Edit ${theme.name}`}
+            onPress={() =>
+              router.push({
+                pathname: "/clubs/[id]/themes/[themeId]",
+                params: { id: bookClubId, themeId },
+              })
+            }
+            style={styles.corner}
+          >
+            <Icon
+              name="create-outline"
+              size={18}
+              color={colors.mutedForeground}
+            />
+          </Pressable>
+        )}
+        {!theme.isStarter && !theme.canEdit && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Report ${theme.name}`}
             onPress={() =>
               void report({ kind: "theme", themeId }, "this theme")
             }
-            style={styles.report}
+            style={styles.corner}
           >
             <Icon
               name="flag-outline"
@@ -191,7 +212,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  report: {
+  corner: {
     width: 44,
     height: 44,
     marginLeft: "auto",

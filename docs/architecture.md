@@ -175,6 +175,8 @@ Members answer themes one card at a time, "interested" or "not for me". `theme_v
 
 - **Cards:** `themes.deck` returns what a member hasn't answered, ordered by `themeDeck` (`packages/core/theme-deck.ts`): members' suggestions, then starters. That function is the place to order by taste later. It never affects the club's ranking.
 - **Starters:** `apps/web/server/starter-themes.json` lists themes offered to every club. A starter gets a `themes` row (with `starter_key`) when the first member answers it, and joins the club's list once someone is interested (`isClubTheme`). If a member suggests it, it becomes theirs and keeps the key. Each has tags, unused so far, that say what liking it means.
+- **Editing:** whoever suggested a theme can reword it until a meeting uses it (`themeEditBlocker`). Answers are to the name, so a different one clears other members' answers and deals them the card again. Fixing a typo (`isSameThemeName`) or changing the pitch keeps them.
+- **Staying current:** both apps ask again every 30 seconds while the screen is in view, and when it comes back into view (`useLiveRefresh` on the web, `live: true` on a mobile `useOperationQuery`). `syncDeck` never takes away the top card because of someone else's change. On the web that's one `themes.list` call, and the page re-renders only if the answer changed.
 - **Privacy:** the API sends totals and the viewer's own answer, never anyone else's.
 - **Clients:** both apps keep a sitting's state (queue, undo) with the `DeckState` functions. Installed apps older than the deck still call `themes.toggleUpvote`.
 

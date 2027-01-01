@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { areThemesFuzzyMatch, findFuzzyMatch } from "./fuzzy-match";
+import {
+  areThemesFuzzyMatch,
+  findFuzzyMatch,
+  isSameThemeName,
+} from "./fuzzy-match";
 
 describe("areThemesFuzzyMatch", () => {
   describe("matches", () => {
@@ -92,5 +96,36 @@ describe("findFuzzyMatch", () => {
   it("returns null when nothing is close", () => {
     expect(findFuzzyMatch("Loss", themes)).toBeNull();
     expect(findFuzzyMatch("Horror", themes)).toBeNull();
+  });
+});
+
+describe("isSameThemeName", () => {
+  it.each([
+    ["Unreliable Narators", "Unreliable Narrators"],
+    ["Recieved wisdom", "Received wisdom"],
+    ["Books set in Japn", "books set in Japn!"],
+    ["Boks about teh sea", "Books about teh sea"],
+    ["Set in one dya", "Set in one day"],
+    ["Non-fiction", "Nonfiction"],
+    ["Cafes of Paris", "Cafés of  Paris"],
+    ["Set in one day", "Set in one days"],
+    ["A ghost story", "A ghost stories"],
+  ])("takes %j to %j for a fix", (before, after) => {
+    expect(isSameThemeName(before, after)).toBe(true);
+    expect(isSameThemeName(after, before)).toBe(true);
+  });
+
+  it.each([
+    ["Books set in Japan", "Books set in Spain"],
+    ["Books from the 1960s", "Books from the 1980s"],
+    ["Cats", "Bats"],
+    ["Set in Iran", "Set in Iraq"],
+    ["Fiction", "Non fiction"],
+    ["Heists", "Heists in space"],
+    ["Islands of Japan", "Island of Japans"],
+    ["???", "!!!"],
+  ])("takes %j to %j for another theme", (before, after) => {
+    expect(isSameThemeName(before, after)).toBe(false);
+    expect(isSameThemeName(after, before)).toBe(false);
   });
 });

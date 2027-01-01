@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useAction } from "@/hooks/use-action";
 import { cn } from "@/lib/utils";
 import { ReportDialog } from "@/components/moderation/report-dialog";
+import { EditThemeDialog } from "./edit-theme-dialog";
 import { Suggester } from "./suggester";
 
 interface ThemeBallotProps {
@@ -33,7 +34,7 @@ interface ThemeBallotProps {
 
 /**
  * The club's top themes: see what's ahead and who suggested it, change your
- * answer, and delete your own. A theme's count shows once you've answered, so
+ * answer, and edit or delete your own. A theme's count shows once you've answered, so
  * it doesn't sway you.
  */
 export function ThemeBallot({
@@ -135,7 +136,8 @@ export function ThemeBallot({
                   {themeVoteSummary(theme)}
                 </p>
               )}
-              {!theme.isStarter && (
+              {theme.canEdit && <EditThemeDialog theme={theme} />}
+              {!theme.isStarter && !theme.canEdit && (
                 <ReportDialog
                   target={{ kind: "theme", themeId: theme.id }}
                   what="this theme"

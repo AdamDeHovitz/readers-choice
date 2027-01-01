@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { getThemeDeck, listThemes } from "@readers-choice/contract/themes";
+import { answeredThemes } from "@readers-choice/core/theme-deck";
 import { themeBallot, themeShelf } from "@readers-choice/core/themes";
 import { useOperationQuery } from "@/api/queries";
 import { Alert } from "@/components/alert";
@@ -14,11 +15,19 @@ import { ThemeDeck } from "@/features/themes/theme-deck";
 import { ThemeShelf } from "@/features/themes/theme-shelf";
 import { colors, space } from "@/theme";
 
-/** A club's themes (themes.deck, themes.list): answer, suggest and look back, like the website. */
+/** A club's themes (themes.deck, themes.list): answer, suggest, edit and look back, like the website. */
 export default function ClubThemes() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const query = useOperationQuery(listThemes, { bookClubId: id });
-  const deck = useOperationQuery(getThemeDeck, { bookClubId: id });
+  const query = useOperationQuery(
+    listThemes,
+    { bookClubId: id },
+    { live: true }
+  );
+  const deck = useOperationQuery(
+    getThemeDeck,
+    { bookClubId: id },
+    { live: true }
+  );
   const refreshControl = useRefreshControl(query, deck);
 
   // Held here, not in the ballot, so it outlasts the row (or list) it was about.
@@ -50,6 +59,7 @@ export default function ClubThemes() {
               <ThemeDeck
                 bookClubId={id}
                 cards={deck.data.cards}
+                answered={answeredThemes(themes)}
                 onVote={() => setHeldOrder(null)}
               />
             )}
