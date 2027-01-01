@@ -23,22 +23,25 @@ const updatedRow = (chain: string[]) =>
 
 describe("startSession", () => {
   it("stores only the refresh token's hash and signs a 15-minute access token", async () => {
-    const { db, calls } = fakeDb([{ data: { id: "session-1" } }]);
+    const { db, calls } = fakeDb([{}]);
     const session = await startSession(db, user, "Bob's iPhone", NOW);
 
     const row = insertedRow(calls[0]);
     expect(row).toMatchObject({
+      id: session.refreshToken.split(".")[0],
       user_id: "user-1",
       refresh_token_hash: hashToken(session.refreshToken),
       device_name: "Bob's iPhone",
     });
     expect(JSON.stringify(calls)).not.toContain(session.refreshToken);
-    expect(session.refreshToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(session.refreshToken).toMatch(
+      /^[0-9a-f-]{36}\.[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/
+    );
     expect(session.user).toEqual(user);
     expect(session.accessTokenExpiresAt).toBe("2026-11-11T12:15:00.000Z");
     expect(decodeJwt(session.accessToken)).toMatchObject({
       sub: "user-1",
-      sid: "session-1",
+      sid: row.id,
       name: "Bob",
       aud: "readers-choice-mobile",
     });
@@ -47,12 +50,12 @@ describe("startSession", () => {
 
 describe("verifyAccessToken", () => {
   it("accepts a fresh token and rejects tampered, foreign or expired ones", async () => {
-    const { db } = fakeDb([{ data: { id: "session-1" } }]);
+    const { db } = fakeDb([{}]);
     const { accessToken } = await startSession(db, user, undefined);
     expect(await verifyAccessToken(accessToken)).toEqual({
       userId: "user-1",
       name: "Bob",
-      sessionId: "session-1",
+      sessionId: expect.any(String),
     });
 
     const [head, body, sig] = accessToken.split(".");
@@ -64,7 +67,7 @@ describe("verifyAccessToken", () => {
     expect(await verifyAccessToken("not-a-jwt")).toBeNull();
 
     const old = await startSession(
-      fakeDb([{ data: { id: "s" } }]).db,
+      fakeDb([{}]).db,
       user,
       undefined,
       new Date("2026-01-01")
@@ -77,70 +80,89 @@ describe("verifyAccessToken", () => {
   });
 });
 
-describe("refreshSession", () => {
-  it("rotates the token with a compare-and-swap on the presented hash", async () => {
-    const { db, calls } = fakeDb([{ data: { id: "session-1", users: user } }]);
-    const session = await refreshSession(db, "old-token", NOW);
+/** A token as the server issues it, and the session it names. */
+async function issued() {
+  const { refreshToken } = await startSession(fakeDb([{}]).db, user, "", NOW);
+  return { token: refreshToken, sessionId: refreshToken.split(".")[0] };
+}
+const holdsToken = (token: string) =>
+  `or("refresh_token_hash.eq.${hashToken(token)},previous_token_hash.eq.${hashToken(token)}")`;
 
-    expect(session.refreshToken).not.toBe("old-token");
+describe("refreshSession", () => {
+  it("replaces the current token, or the one just replaced, in one statement", async () => {
+    const { token, sessionId } = await issued();
+    const { db, calls } = fakeDb([{ data: { users: user } }]);
+    const session = await refreshSession(db, token, NOW);
+
+    expect(session.refreshToken).not.toBe(token);
+    expect(session.refreshToken.split(".")[0]).toBe(sessionId);
     expect(updatedRow(calls[0])).toMatchObject({
       refresh_token_hash: hashToken(session.refreshToken),
-      previous_token_hash: hashToken("old-token"),
+      previous_token_hash: hashToken(token),
       last_used_at: NOW.toISOString(),
     });
-    expect(calls[0]).toContain(
-      `eq("refresh_token_hash", "${hashToken("old-token")}")`
-    );
+    expect(calls[0]).toContain(`eq("id", "${sessionId}")`);
+    expect(calls[0]).toContain(holdsToken(token));
     expect(calls[0]).toContain('is("revoked_at", null)');
     // Sessions idle for 90 days are dead.
     expect(calls[0]).toContain(
       'gt("last_used_at", "2026-08-13T12:00:00.000Z")'
     );
-    expect(decodeJwt(session.accessToken).sid).toBe("session-1");
+    expect(decodeJwt(session.accessToken).sid).toBe(sessionId);
   });
 
-  it("refuses an unknown or expired token", async () => {
-    const { db, calls } = fakeDb([{ data: null }, { data: null }]);
-    await expect(refreshSession(db, "nope", NOW)).rejects.toThrow(
+  it("revokes the session when any other token we issued comes back", async () => {
+    const { token, sessionId } = await issued();
+    const { db, calls } = fakeDb([{ data: null }, {}]);
+    await expect(refreshSession(db, token, NOW)).rejects.toThrow(
       "Your session has ended. Please sign in again."
     );
-    expect(calls).toHaveLength(2);
+    expect(updatedRow(calls[1])).toEqual({ revoked_at: NOW.toISOString() });
+    expect(calls[1]).toContain(`eq("id", "${sessionId}")`);
   });
 
-  it("treats a just-replaced token as a concurrent refresh, without revoking", async () => {
-    const rotatedAt = new Date(NOW.getTime() - 30_000).toISOString();
-    const { db, calls } = fakeDb([
-      { data: null },
-      { data: { id: "session-1", rotated_at: rotatedAt, revoked_at: null } },
-    ]);
-    await expect(refreshSession(db, "old-token", NOW)).rejects.toThrow(
-      "This session was just refreshed. Use the newest refresh token."
-    );
-    expect(calls).toHaveLength(2);
+  it("revokes nothing for a token we didn't issue", async () => {
+    const { token, sessionId } = await issued();
+    const [, secret, signature] = token.split(".");
+    for (const forged of [
+      "nope",
+      `${sessionId}.made-up`,
+      `${sessionId}.${secret}x.${signature}`,
+      `${sessionId}.${secret}.`,
+    ]) {
+      const { db, calls } = fakeDb([{ data: null }]);
+      await expect(refreshSession(db, forged, NOW)).rejects.toThrow(
+        "Your session has ended. Please sign in again."
+      );
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toContain('select("id")');
+    }
   });
 
-  it("revokes the session when a replaced token is replayed later", async () => {
-    const rotatedAt = new Date(NOW.getTime() - 5 * 60_000).toISOString();
+  it("upgrades a token from before they were signed", async () => {
     const { db, calls } = fakeDb([
-      { data: null },
-      { data: { id: "session-1", rotated_at: rotatedAt, revoked_at: null } },
-      {},
+      { data: { id: "session-1" } },
+      { data: { users: user } },
     ]);
-    await expect(refreshSession(db, "stolen", NOW)).rejects.toThrow(
-      "Your session has ended. Please sign in again."
-    );
-    expect(updatedRow(calls[2])).toEqual({ revoked_at: NOW.toISOString() });
-    expect(calls[2]).toContain('eq("id", "session-1")');
+    const session = await refreshSession(db, "unsigned", NOW);
+    expect(calls[0]).toContain(holdsToken("unsigned"));
+    expect(calls[1]).toContain('eq("id", "session-1")');
+    expect(session.refreshToken).toMatch(/^session-1\./);
   });
 });
 
 describe("endSession", () => {
-  it("revokes the session holding the token", async () => {
+  it("ends the session a token names, even if it was replaced", async () => {
+    const { token, sessionId } = await issued();
     const { db, calls } = fakeDb([{}]);
-    await endSession(db, "token", NOW);
+    await endSession(db, token, NOW);
     expect(updatedRow(calls[0])).toEqual({ revoked_at: NOW.toISOString() });
-    expect(calls[0]).toContain(
-      `eq("refresh_token_hash", "${hashToken("token")}")`
-    );
+    expect(calls[0]).toContain(`eq("id", "${sessionId}")`);
+  });
+
+  it("finds the session of a token from before they were signed", async () => {
+    const { db, calls } = fakeDb([{}]);
+    await endSession(db, "unsigned", NOW);
+    expect(calls[0]).toContain(holdsToken("unsigned"));
   });
 });

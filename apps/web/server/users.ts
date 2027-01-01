@@ -134,7 +134,7 @@ export async function dropUnverifiedAccess(
   userId: string
 ): Promise<void> {
   // Password first, so no sign-in that begins after this can use it. (One
-  // already being checked still could; see #102.)
+  // whose password is being checked at this very moment still could.)
   const { error } = await db
     .from("users")
     .update({
@@ -143,6 +143,12 @@ export async function dropUnverifiedAccess(
     })
     .eq("id", userId);
   if (error) throw error;
+  // An approval still on its way to an app would start a new connection.
+  const { error: codesError } = await db
+    .from("oauth_authorization_codes")
+    .delete()
+    .eq("user_id", userId);
+  if (codesError) throw codesError;
   await revokeAppAccess(db, userId);
 }
 

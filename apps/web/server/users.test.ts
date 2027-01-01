@@ -34,13 +34,14 @@ describe("deleteAccount", () => {
 
 describe("upsertGoogleAccount", () => {
   it("drops the password, then ends its sessions, then links Google", async () => {
-    const { db, calls } = fakeDb([account(null), {}, {}, {}, {}]);
+    const { db, calls } = fakeDb([account(null), {}, {}, {}, {}, {}]);
     await upsertGoogleAccount(db, profile);
     expect(calls.slice(1).map(([table, change]) => [table, change])).toEqual([
       [
         'from("users")',
         expect.stringContaining('"password_hash":null,"sessions_valid_after"'),
       ],
+      ['from("oauth_authorization_codes")', "delete()"],
       ['from("mobile_sessions")', expect.stringContaining("revoked_at")],
       ['from("oauth_grants")', expect.stringContaining("revoked_at")],
       ['from("users")', expect.stringContaining('"google_id":"g-1"')],

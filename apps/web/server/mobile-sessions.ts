@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { jwtVerify, SignJWT } from "jose";
 import type { Session } from "@readers-choice/contract/auth";
 import { UserError } from "@readers-choice/core/user-error";
@@ -12,29 +13,60 @@ import { derivedKey, hashToken, newOpaqueToken } from "./tokens";
  *
  * - Refreshing replaces the refresh token (rotation) and keeps the session
  *   alive; a session expires after `IDLE_DAYS` without a refresh.
- * - Presenting a replaced token after `REUSE_GRACE_SECONDS` means it leaked
- *   or was replayed, so the session is revoked. Within the grace period it's
- *   the app's own concurrent refresh, which is refused without revoking.
+ * - The token just replaced still works until its replacement is used, since
+ *   the phone may never have received that: the connection dropped, or iOS
+ *   ended the app. Using it issues another replacement, and the one nobody
+ *   confirmed stops working.
+ * - Any other token we once issued means two holders, one of them maybe a
+ *   thief, so presenting it revokes the session. After a theft, one of the
+ *   two always ends up with such a token. Tokens name their session and carry
+ *   our signature, so we recognize them without storing every one.
  * - Access tokens aren't checked against the table, so revoking a session
  *   takes effect when its current access token expires.
  */
 
 const ACCESS_TOKEN_SECONDS = 15 * 60;
 export const IDLE_DAYS = 90;
-const REUSE_GRACE_SECONDS = 60;
 const ISSUER = "readers-choice";
 const AUDIENCE = "readers-choice-mobile";
 
 const SIGNED_OUT = "Your session has ended. Please sign in again.";
-const JUST_REFRESHED =
-  "This session was just refreshed. Use the newest refresh token.";
 
 // A key of its own rather than the raw AUTH_SECRET NextAuth uses. Changing it
 // made access tokens issued before then fail once; the app refreshes and
 // retries on `unauthenticated`, so nobody is signed out.
 const signingKey = () => derivedKey("mobile-access-token");
 
-const newRefreshToken = newOpaqueToken;
+const signature = (payload: string) =>
+  createHmac("sha256", derivedKey("mobile-refresh-token"))
+    .update(payload)
+    .digest("base64url");
+
+/** `<session id>.<secret>.<signature of both>`. The app treats it as opaque. */
+function newRefreshToken(sessionId: string): string {
+  const payload = `${sessionId}.${newOpaqueToken()}`;
+  return `${payload}.${signature(payload)}`;
+}
+
+/**
+ * The session a refresh token was issued for, whether or not it still works.
+ * Null if we didn't issue it, or issued it before tokens were signed.
+ */
+function issuedFor(refreshToken: string): string | null {
+  const end = refreshToken.lastIndexOf(".");
+  if (end < 0) return null;
+  const payload = refreshToken.slice(0, end);
+  const given = Buffer.from(refreshToken.slice(end + 1));
+  const expected = Buffer.from(signature(payload));
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    return null;
+  }
+  return payload.slice(0, payload.indexOf("."));
+}
+
+/** Matches the session whose current or just-replaced token has this hash. */
+const holds = (hash: string) =>
+  `refresh_token_hash.eq.${hash},previous_token_hash.eq.${hash}`;
 
 export interface SessionUser {
   id: string;
@@ -82,24 +114,22 @@ export async function startSession(
   deviceName: string | undefined,
   now = new Date()
 ): Promise<Session> {
-  const refreshToken = newRefreshToken();
-  const { data, error } = await db
-    .from("mobile_sessions")
-    .insert({
-      user_id: user.id,
-      refresh_token_hash: hashToken(refreshToken),
-      device_name: deviceName || null,
-      created_at: now.toISOString(),
-      last_used_at: now.toISOString(),
-    })
-    .select("id")
-    .single();
+  const id = randomUUID();
+  const refreshToken = newRefreshToken(id);
+  const { error } = await db.from("mobile_sessions").insert({
+    id,
+    user_id: user.id,
+    refresh_token_hash: hashToken(refreshToken),
+    device_name: deviceName || null,
+    created_at: now.toISOString(),
+    last_used_at: now.toISOString(),
+  });
   if (error) {
     // Refused if the account is suspended.
     throwIfDbError(error);
     throw error;
   }
-  return sessionFor(user, data.id, refreshToken, now);
+  return sessionFor(user, id, refreshToken, now);
 }
 
 /** Swap a refresh token for a new session; throws a UserError if it's dead. */
@@ -110,9 +140,16 @@ export async function refreshSession(
 ): Promise<Session> {
   const presented = hashToken(refreshToken);
   const idleCutoff = new Date(now.getTime() - IDLE_DAYS * 86_400_000);
-  const replacement = newRefreshToken();
+  const sessionId = issuedFor(refreshToken);
 
-  // Compare-and-swap, so two refreshes with one token can't both succeed.
+  // Tokens from before they named their session have to be looked up.
+  const session = sessionId
+    ? { id: sessionId }
+    : await findSession(db, presented);
+  if (!session) throw new UserError(SIGNED_OUT);
+  const replacement = newRefreshToken(session.id);
+
+  // One statement, so of two refreshes at once the last one's token works.
   const { data: rotated, error } = await db
     .from("mobile_sessions")
     .update({
@@ -121,39 +158,33 @@ export async function refreshSession(
       last_used_at: now.toISOString(),
       rotated_at: now.toISOString(),
     })
-    .eq("refresh_token_hash", presented)
+    .eq("id", session.id)
+    .or(holds(presented))
     .is("revoked_at", null)
     .gt("last_used_at", idleCutoff.toISOString())
-    .select("id, users!inner (id, name, email)")
+    .select("users!inner (id, name, email)")
     .maybeSingle();
   if (error) throw error;
-  if (rotated) {
-    return sessionFor(rotated.users, rotated.id, replacement, now);
-  }
+  if (rotated) return sessionFor(rotated.users, session.id, replacement, now);
 
-  const { data: replayed, error: replayError } = await db
+  // Ours, but replaced before. (Does nothing if the session is already over.)
+  const { error: revokeError } = await db
     .from("mobile_sessions")
-    .select("id, rotated_at, revoked_at")
-    .eq("previous_token_hash", presented)
-    .maybeSingle();
-  if (replayError) throw replayError;
-  if (replayed && !replayed.revoked_at) {
-    const rotatedAt = replayed.rotated_at ? Date.parse(replayed.rotated_at) : 0;
-    if (now.getTime() - rotatedAt <= REUSE_GRACE_SECONDS * 1000) {
-      // The app's own concurrent refresh won; it should use the newer token.
-      throw new UserError(JUST_REFRESHED);
-    }
-    await revokeSessionById(db, replayed.id, now);
-  }
+    .update({ revoked_at: now.toISOString() })
+    .eq("id", session.id)
+    .is("revoked_at", null);
+  if (revokeError) throw revokeError;
   throw new UserError(SIGNED_OUT);
 }
 
-async function revokeSessionById(db: Db, id: string, now: Date) {
-  const { error } = await db
+async function findSession(db: Db, tokenHash: string) {
+  const { data, error } = await db
     .from("mobile_sessions")
-    .update({ revoked_at: now.toISOString() })
-    .eq("id", id);
+    .select("id")
+    .or(holds(tokenHash))
+    .maybeSingle();
   if (error) throw error;
+  return data;
 }
 
 /** Sign a device out. Unknown tokens are ignored, so it's idempotent. */
@@ -162,11 +193,14 @@ export async function endSession(
   refreshToken: string,
   now = new Date()
 ): Promise<void> {
-  const { error } = await db
+  const sessionId = issuedFor(refreshToken);
+  const ended = db
     .from("mobile_sessions")
     .update({ revoked_at: now.toISOString() })
-    .eq("refresh_token_hash", hashToken(refreshToken))
     .is("revoked_at", null);
+  const { error } = await (sessionId
+    ? ended.eq("id", sessionId)
+    : ended.or(holds(hashToken(refreshToken))));
   if (error) throw error;
 }
 
