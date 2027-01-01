@@ -126,9 +126,13 @@ export async function setClubNotifications(
   group: ClubNotificationGroup,
   enabled: boolean
 ): Promise<void> {
+  // Typed here because TypeScript turns a computed key into any string.
+  const change: Partial<
+    Record<(typeof NOTIFICATION_COLUMNS)[ClubNotificationGroup], boolean>
+  > = { [NOTIFICATION_COLUMNS[group]]: enabled };
   const { error } = await db
     .from("book_clubs")
-    .update({ [NOTIFICATION_COLUMNS[group]]: enabled })
+    .update(change)
     .eq("id", bookClubId);
   if (error) throw error;
 }
