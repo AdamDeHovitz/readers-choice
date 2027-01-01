@@ -18,6 +18,7 @@ import { mcpOperations } from "@/server/operations";
 import { oauthUrls, siteOrigin } from "@/server/oauth/config";
 import {
   authenticateMcpToken,
+  MCP_LIMIT,
   type McpCaller,
 } from "@/server/oauth/resource-server";
 import { revalidateKeys } from "./revalidate";
@@ -38,6 +39,7 @@ import { revalidateKeys } from "./revalidate";
  *   the user's admin powers switched off (withoutAdminPowers, authz.ts).
  * - Stateless (MCP 2026-07-28, and 2025-era clients through the SDK's
  *   stateless fallback): a fresh server per request, no sessions.
+ * - Each connection may make MCP_LIMIT requests, then gets a 429.
  * - Cookies are never read, so a request from any origin is only as good as
  *   its bearer token; that is why any Origin is accepted (see MCP_CORS).
  */
@@ -170,7 +172,8 @@ const MCP_CORS: Record<string, string> = {
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers":
     "Authorization, Content-Type, Accept, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Mcp-Session-Id, Last-Event-ID",
-  "Access-Control-Expose-Headers": "WWW-Authenticate, MCP-Protocol-Version",
+  "Access-Control-Expose-Headers":
+    "WWW-Authenticate, MCP-Protocol-Version, Retry-After",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -190,6 +193,23 @@ export function mcpPreflight(): Response {
   return new Response(null, { status: 204, headers: MCP_CORS });
 }
 
+/** 429 as a JSON-RPC error, until the next window starts. */
+function tooManyRequests(): Response {
+  const { windowSeconds } = MCP_LIMIT;
+  const wait = windowSeconds - (Math.floor(Date.now() / 1000) % windowSeconds);
+  return Response.json(
+    {
+      jsonrpc: "2.0",
+      id: null,
+      error: {
+        code: -32000,
+        message: `Too many requests from this connection. Try again in ${wait} seconds.`,
+      },
+    },
+    { status: 429, headers: { "Retry-After": String(wait) } }
+  );
+}
+
 /** Authenticate, then hand the request to the MCP handler. */
 export async function serveMcp(request: Request): Promise<Response> {
   const urls = oauthUrls(siteOrigin(request.headers));
@@ -201,6 +221,7 @@ export async function serveMcp(request: Request): Promise<Response> {
   };
 
   let authInfo: AuthInfo;
+  let rateLimited = false;
   try {
     authInfo = await verifyBearerToken(request.headers.get("authorization"), {
       resourceMetadataUrl: urls.resourceMetadata,
@@ -216,6 +237,7 @@ export async function serveMcp(request: Request): Promise<Response> {
               "The access token is invalid, expired or revoked"
             );
           }
+          rateLimited = caller.rateLimited;
           return {
             token,
             clientId: caller.clientId,
@@ -234,5 +256,6 @@ export async function serveMcp(request: Request): Promise<Response> {
     return withCors(bearerAuthChallengeResponse(error, options));
   }
 
+  if (rateLimited) return withCors(tooManyRequests());
   return withCors(await handler.fetch(request, { authInfo }));
 }
