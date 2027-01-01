@@ -35,7 +35,7 @@ export const listClubMeetings = implement(
     );
     if (!club) throw new UserError("Book club not found");
     return {
-      club: { id: club.id, name: club.name },
+      club: { id: club.id, name: club.name, memberCount: club.memberCount },
       canSchedule: membership.isAdmin,
       meetings: list,
     };
@@ -325,7 +325,11 @@ export const nominateBook = implement(
       ctx.userId,
       note ?? null
     );
-    ctx.invalidate(keys.meeting(meetingId));
+    // The club's meetings say how many books each has.
+    ctx.invalidate(
+      keys.meeting(meetingId),
+      keys.clubMeetings(meeting.bookClubId)
+    );
   }
 );
 

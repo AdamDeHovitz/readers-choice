@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { inviteUrl as inviteUrlFor } from "@readers-choice/core/invite-code";
 import { createInviteLink, deactivateInviteLink } from "@/app/actions/invites";
 import { useAction } from "@/hooks/use-action";
@@ -20,11 +20,14 @@ import { UserPlusIcon, XIcon } from "lucide-react";
 interface InviteLinkDialogProps {
   bookClubId: string;
   bookClubName: string;
+  /** What opens it, instead of an "Invite members" button. */
+  trigger?: ReactNode;
 }
 
 export function InviteLinkDialog({
   bookClubId,
   bookClubName,
+  trigger,
 }: InviteLinkDialogProps) {
   const [open, setOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
@@ -72,10 +75,12 @@ export function InviteLinkDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <UserPlusIcon aria-hidden />
-          Invite members
-        </Button>
+        {trigger ?? (
+          <Button variant="outline">
+            <UserPlusIcon aria-hidden />
+            Invite members
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>

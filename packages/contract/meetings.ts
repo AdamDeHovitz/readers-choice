@@ -15,6 +15,8 @@ const clubMeeting = z.object({
   details: z.string().nullable(),
   theme: z.object({ id: z.string(), name: z.string() }).nullable(),
   selectedBook: book.nullable(),
+  /** Books put forward so far. */
+  nominationCount: z.number().int(),
 });
 export type ClubMeeting = z.output<typeof clubMeeting>;
 
@@ -26,10 +28,14 @@ export const listClubMeetings = defineContract({
   name: "meetings.list",
   kind: "query",
   description:
-    "List a club's meetings, newest first, with dates, deadlines, theme, the chosen book and whether each is finalized. Club members only.",
+    "List a club's meetings, newest first, with dates, deadlines, theme, the chosen book, how many books are nominated and whether each is finalized, and how many members the club has. Club members only.",
   input: z.object({ bookClubId: rowId }),
   output: z.object({
-    club: z.object({ id: z.string(), name: z.string() }),
+    club: z.object({
+      id: z.string(),
+      name: z.string(),
+      memberCount: z.number().int(),
+    }),
     canSchedule: z.boolean(),
     meetings: z.array(clubMeeting),
   }),

@@ -2414,7 +2414,7 @@
     {
       "name": "meetings.list",
       "kind": "query",
-      "description": "List a club's meetings, newest first, with dates, deadlines, theme, the chosen book and whether each is finalized. Club members only.",
+      "description": "List a club's meetings, newest first, with dates, deadlines, theme, the chosen book, how many books are nominated and whether each is finalized, and how many members the club has. Club members only.",
       "cacheKey": [
         "club",
         "<bookClubId>",
@@ -2446,11 +2446,17 @@
               },
               "name": {
                 "type": "string"
+              },
+              "memberCount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
               "id",
-              "name"
+              "name",
+              "memberCount"
             ],
             "additionalProperties": false
           },
@@ -2578,6 +2584,11 @@
                       "type": "null"
                     }
                   ]
+                },
+                "nominationCount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
@@ -2588,7 +2599,8 @@
                 "isFinalized",
                 "details",
                 "theme",
-                "selectedBook"
+                "selectedBook",
+                "nominationCount"
               ],
               "additionalProperties": false
             }

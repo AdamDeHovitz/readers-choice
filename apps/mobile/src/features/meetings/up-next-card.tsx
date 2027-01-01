@@ -1,5 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
+import { nothingScheduled } from "@readers-choice/core/club-setup";
 import { formatDate } from "@readers-choice/core/date-format";
 import { upNextDeadline } from "@readers-choice/core/meeting-schedule";
 import { Icon, type IconName } from "@/components/icon";
@@ -17,14 +18,18 @@ import { MeetingStatusBadge } from "./status-badge";
 export function UpNextCard({
   bookClubId,
   meeting,
+  hasMeetings,
   action,
 }: {
   bookClubId: string;
   meeting: ClubMeeting | null;
+  /** Whether the club has any meetings, past ones included. */
+  hasMeetings: boolean;
   action?: React.ReactNode;
 }) {
   const deadline = meeting && upNextDeadline(meeting);
   const book = meeting?.selectedBook;
+  const nothing = nothingScheduled(hasMeetings);
   return (
     <View style={styles.card}>
       <View style={styles.eyebrowRow}>
@@ -38,9 +43,7 @@ export function UpNextCard({
         <BookHeadingLink bookClubId={bookClubId} book={book} inverted />
       ) : (
         <Text variant="title" style={styles.title} accessibilityRole="header">
-          {meeting
-            ? (meeting.theme?.name ?? "Next meeting")
-            : "No meeting scheduled"}
+          {meeting ? (meeting.theme?.name ?? "Next meeting") : nothing.title}
         </Text>
       )}
       {meeting ? (
@@ -61,7 +64,7 @@ export function UpNextCard({
         </View>
       ) : (
         <Text variant="caption" style={styles.soft}>
-          Help pick what comes next by suggesting a theme.
+          {nothing.description}
         </Text>
       )}
       {meeting?.details && (

@@ -30,7 +30,16 @@ describe("listClubMeetings", () => {
       join_policy: "open",
     },
   };
-  const members = { data: [] };
+  const members = {
+    data: [
+      {
+        user_id: "me",
+        is_admin: false,
+        joined_at: null,
+        users: { id: "me", name: "Me", email: "me@x.test", avatar_url: null },
+      },
+    ],
+  };
   const meetingRow = {
     id: "m1",
     meeting_date: "2026-12-03T00:00:00Z",
@@ -48,6 +57,7 @@ describe("listClubMeetings", () => {
       page_count: 272,
       published_year: 2020,
     },
+    book_options: [{ count: 4 }],
   };
 
   it("refuses non-members", async () => {
@@ -75,7 +85,7 @@ describe("listClubMeetings", () => {
     expect(result).toEqual({
       success: true,
       data: {
-        club: { id: CLUB, name: "Page Turners" },
+        club: { id: CLUB, name: "Page Turners", memberCount: 1 },
         canSchedule: false,
         meetings: [
           {
@@ -95,6 +105,7 @@ describe("listClubMeetings", () => {
               pageCount: 272,
               publishedYear: 2020,
             },
+            nominationCount: 4,
           },
         ],
       },

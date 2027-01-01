@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LockIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { clubSetup } from "@readers-choice/core/club-setup";
 import { clubHomeMeetings } from "@readers-choice/core/meeting-schedule";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getBookClubDetails, type BookClubDetails } from "@/server/clubs";
@@ -9,6 +10,7 @@ import { listClubMeetings } from "@/server/operations/meetings";
 import { getThemeDeck } from "@/server/operations/themes";
 import { getViewer, type Viewer } from "@/server/viewer";
 import { AboutBook } from "@/components/book-clubs/about-book";
+import { ClubSetupCard } from "@/components/book-clubs/club-setup-card";
 import { JoinClubPanel } from "@/components/book-clubs/join-club-panel";
 import { LastRead } from "@/components/book-clubs/last-read";
 import { OtherMeetingLink } from "@/components/book-clubs/other-meeting-link";
@@ -64,16 +66,29 @@ export default async function BookClubPage({
 
   // Only if membership ended between the two reads: show the join prompt.
   const onRefused = () => redirect(`/book-clubs/${id}`);
-  const [{ meetings }, { cards }] = await Promise.all([
+  const [{ meetings, club, canSchedule }, { cards }] = await Promise.all([
     loadPageData(listClubMeetings, { bookClubId: id }, { onRefused }),
     loadPageData(getThemeDeck, { bookClubId: id }, { onRefused }),
   ]);
   const { next, others, lastRead } = clubHomeMeetings(meetings);
 
+  const setup = canSchedule
+    ? clubSetup({ memberCount: club.memberCount, meetings })
+    : null;
+
   return (
     <div className="space-y-8">
       <h1 className="sr-only">{bookClub.name}</h1>
-      <UpNextCard bookClubId={id} meeting={next} />
+      {setup && (
+        <ClubSetupCard bookClubId={id} bookClubName={club.name} setup={setup} />
+      )}
+      {(next || !setup) && (
+        <UpNextCard
+          bookClubId={id}
+          meeting={next}
+          hasMeetings={meetings.length > 0}
+        />
+      )}
       {others.length > 0 && (
         <div className="space-y-3">
           {others.map((meeting) => (
