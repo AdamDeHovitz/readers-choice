@@ -21,8 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Alert } from "@/components/ui/alert";
-import { Label } from "@/components/ui/label";
 import { BookSearch } from "@/components/books/book-search";
 import type { FoundBook } from "@readers-choice/contract/schemas";
 import { MeetingFields, type MeetingFormValues } from "./meeting-fields";
@@ -111,7 +111,7 @@ export function CreateMeetingDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Schedule New Meeting</DialogTitle>
+          <DialogTitle>Schedule a meeting</DialogTitle>
           <DialogDescription>
             Members nominate and vote on the book, unless you&apos;ve already
             decided.
@@ -119,19 +119,13 @@ export function CreateMeetingDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="bookDecided"
-              checked={bookDecided}
-              onChange={(e) => setBookDecided(e.target.checked)}
-              disabled={isSubmitting}
-              className="rounded"
-            />
-            <Label htmlFor="bookDecided" className="cursor-pointer">
-              The book is already decided
-            </Label>
-          </div>
+          <Checkbox
+            checked={bookDecided}
+            onChange={setBookDecided}
+            disabled={isSubmitting}
+          >
+            The book is already decided
+          </Checkbox>
           {bookDecided && (
             <BookSearch selectedBook={book} onSelectBook={setBook} />
           )}
@@ -175,7 +169,7 @@ export function CreateMeetingDialog({
                 (bookDecided && !book)
               }
             >
-              {isSubmitting ? "Creating..." : "Create Meeting"}
+              {isSubmitting ? "Creating…" : "Create meeting"}
             </Button>
           </DialogFooter>
         </form>

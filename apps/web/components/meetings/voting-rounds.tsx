@@ -22,10 +22,10 @@ export function VotingRounds({ results }: { results: VotingResults }) {
     <div className="mt-3 space-y-4">
       <div className="border-border bg-card rounded-lg border p-4">
         <h4 className="font-inria text-dark-900 mb-2 font-semibold">
-          Voting Method
+          How it&apos;s counted
         </h4>
         <p className="text-dark-600 mb-3 text-sm">
-          This meeting used <strong>Hybrid Instant Runoff Voting</strong>:
+          This meeting used <strong>hybrid instant runoff</strong>:
         </p>
         <ol className="text-dark-600 list-inside list-decimal space-y-1 text-sm">
           {tallySteps(results.tallyRules).map((step) => (
@@ -36,7 +36,7 @@ export function VotingRounds({ results }: { results: VotingResults }) {
 
       <div className="space-y-3">
         <h4 className="font-inria text-dark-900 font-semibold">
-          Round-by-Round Results
+          Round by round
         </h4>
         {results.rounds.map((round) => (
           <RoundCard key={round.round} round={round} titleOf={titleOf} />
@@ -82,7 +82,7 @@ function RoundCard({ round, titleOf }: { round: Round; titleOf: TitleOf }) {
 function supportTone(round: Round, bookOptionId: string, index: number) {
   if (round.winner === bookOptionId) return "bg-rust-50 text-rust-800";
   if (round.eliminated?.bookOptionId === bookOptionId) {
-    return "bg-red-50 text-red-700 line-through";
+    return "bg-destructive/5 text-destructive line-through";
   }
   return index === 0 && "bg-sage-50";
 }

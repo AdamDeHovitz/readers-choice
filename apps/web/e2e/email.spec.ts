@@ -24,10 +24,10 @@ async function emailedLink(to: string, page: string): Promise<string> {
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
-  await page.getByRole("button", { name: "Email & Password" }).click();
+  await page.getByRole("button", { name: "Email & password" }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password" }).fill(password);
-  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 }
 
 // One account from start to finish. It adds only itself, a new one each run.
@@ -43,12 +43,12 @@ test("sign up, confirm the email, then reset the password", async ({
   };
 
   await page.goto("/login");
-  await page.getByRole("button", { name: "Email & Password" }).click();
+  await page.getByRole("button", { name: "Email & password" }).click();
   await page.getByRole("button", { name: "Register" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Nell New");
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password" }).fill("password123");
-  await page.getByRole("button", { name: "Create Account" }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
   await expect(banner).toContainText(email);
 
@@ -65,7 +65,7 @@ test("sign up, confirm the email, then reset the password", async ({
 
   await context.clearCookies();
   await page.goto("/login");
-  await page.getByRole("button", { name: "Email & Password" }).click();
+  await page.getByRole("button", { name: "Email & password" }).click();
   await page.getByRole("link", { name: "Forgot password?" }).click();
   // The login page has an Email field too.
   await expect(

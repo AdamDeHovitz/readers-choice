@@ -14,7 +14,7 @@ export function VerifyEmailBanner({ email }: { email: string }) {
   });
 
   let label = "Resend email";
-  if (pending) label = "Sending...";
+  if (pending) label = "Sending…";
   else if (sent) label = "Email sent";
 
   return (

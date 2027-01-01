@@ -3,7 +3,7 @@ import { BookOpenIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** "fill" takes its parent's size, for layouts that scale (presenting). */
-type BookCoverSize = "xs" | "sm" | "md" | "lg" | "fill";
+type BookCoverSize = "xs" | "thumb" | "sm" | "md" | "lg" | "fill";
 
 interface BookCoverSizeConfig {
   width: number;
@@ -19,6 +19,13 @@ const SIZE_CONFIG: Record<BookCoverSize, BookCoverSizeConfig> = {
     width: 32,
     height: 48,
     frame: "h-12 w-8 rounded",
+    shadow: "shadow-sm",
+    title: null,
+  },
+  thumb: {
+    width: 48,
+    height: 72,
+    frame: "h-18 w-12 rounded",
     shadow: "shadow-sm",
     title: null,
   },
@@ -60,7 +67,7 @@ interface BookCoverProps {
 
 /**
  * Book cover image. Without one, every size shows the same rust "cloth"
- * cover: the title where it fits, a book glyph at `xs`.
+ * cover: the title where it fits, a book glyph at `xs` and `thumb`.
  */
 export function BookCover({ coverUrl, title, size }: BookCoverProps) {
   const config = SIZE_CONFIG[size];
@@ -72,7 +79,12 @@ export function BookCover({ coverUrl, title, size }: BookCoverProps) {
         alt={title}
         width={config.width}
         height={config.height}
-        className={cn(config.frame, "object-cover p-0", config.shadow)}
+        // Tinted, so a cover that's still loading holds its place.
+        className={cn(
+          config.frame,
+          "bg-muted shrink-0 object-cover p-0",
+          config.shadow
+        )}
       />
     );
   }

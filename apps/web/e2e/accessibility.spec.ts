@@ -94,7 +94,7 @@ const screens: Screen[] = [
     name: "email sign-in",
     path: "/login",
     open: async (page) => {
-      await page.getByRole("button", { name: "Email & Password" }).click();
+      await page.getByRole("button", { name: "Email & password" }).click();
       await expect(page.getByLabel("Password")).toBeVisible();
     },
   },
@@ -121,7 +121,7 @@ const screens: Screen[] = [
     user: alice,
     open: async (page) => {
       await dialog("Schedule meeting")(page);
-      await page.getByLabel("Meeting Date & Time").click();
+      await page.getByLabel("Meeting date & time").click();
       await expect(page.getByRole("grid")).toBeVisible();
     },
   },
@@ -221,7 +221,7 @@ test("a meeting can be scheduled with only the keyboard", async ({ page }) => {
   await page.goto(`/book-clubs/${clubs.other}/schedule`);
   const schedule = page.getByRole("button", { name: "Schedule meeting" });
   const form = page.getByRole("dialog");
-  const date = form.getByLabel("Meeting Date & Time");
+  const date = form.getByLabel("Meeting date & time");
 
   await tabTo(page, schedule);
   await page.keyboard.press("Enter");
@@ -236,7 +236,7 @@ test("a meeting can be scheduled with only the keyboard", async ({ page }) => {
   await expect(date).not.toHaveText("Pick a date");
   await expect(date).toBeFocused();
 
-  await tabTo(page, form.getByRole("button", { name: "Create Meeting" }));
+  await tabTo(page, form.getByRole("button", { name: "Create meeting" }));
   // Focus stays in the dialog, then goes back to what opened it.
   await tabTo(page, form.getByRole("button", { name: "Close" }));
   await tabTo(page, date);

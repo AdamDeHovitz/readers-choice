@@ -6,7 +6,7 @@ export function useLastSaved() {
   return { lastSaved, markSaved: () => setLastSaved(new Date()) };
 }
 
-/** "Saving…", then "Saved 07:42 PM", beside something that saves itself. */
+/** "Saving…", then "Saved 7:42 PM", beside something that saves itself. */
 export function SaveStatus({
   saving,
   lastSaved,
@@ -24,7 +24,7 @@ export function SaveStatus({
   }
   if (!lastSaved) return null;
   const time = lastSaved.toLocaleTimeString([], {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
   });
   return <span className="text-rust-700 text-xs">Saved {time}</span>;

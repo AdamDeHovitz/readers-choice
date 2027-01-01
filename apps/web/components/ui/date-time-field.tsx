@@ -78,25 +78,24 @@ export function DateTimeField({
           )}
         >
           <CalendarIcon
-            className="text-subtle-foreground size-4 shrink-0"
+            className="text-subtle-foreground size-4 shrink-0 max-[359px]:hidden"
             aria-hidden
           />
           <span className="truncate">
             {selected
               ? selected.toLocaleDateString(undefined, {
-                  weekday: "short",
                   month: "short",
                   day: "numeric",
-                  year:
-                    selected.getFullYear() === new Date().getFullYear()
-                      ? undefined
-                      : "numeric",
+                  // Not both: they don't fit beside the time on a phone.
+                  ...(selected.getFullYear() === new Date().getFullYear()
+                    ? { weekday: "short" }
+                    : { year: "numeric" }),
                 })
               : "Pick a date"}
           </span>
         </button>
 
-        <div className="relative w-32 shrink-0">
+        <div className="relative w-28 shrink-0 sm:w-32">
           <select
             aria-label="Time"
             value={time}

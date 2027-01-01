@@ -28,7 +28,7 @@ export default async function SchedulePage({
     <>
       <PageHeader
         title="Schedule"
-        description={count(meetings.length, "meeting")}
+        description={meetings.length > 0 && count(meetings.length, "meeting")}
         actions={
           <>
             {canSchedule && (

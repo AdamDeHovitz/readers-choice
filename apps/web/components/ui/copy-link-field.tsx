@@ -32,9 +32,12 @@ export function CopyLinkField({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={id} className="text-muted-foreground font-bold">
-        {label}
-      </Label>
+      <div className="flex items-baseline justify-between gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        <span role="status" className="text-rust-700 text-xs">
+          {outcome === "copied" && "Copied"}
+        </span>
+      </div>
       <div className="flex gap-2">
         <Input
           id={id}
@@ -51,11 +54,6 @@ export function CopyLinkField({
           {outcome === "copied" ? <CheckIcon /> : <CopyIcon />}
         </Button>
       </div>
-      {outcome === "copied" && (
-        <p role="status" className="text-rust-700 text-sm">
-          Copied to clipboard!
-        </p>
-      )}
       {outcome === "failed" && (
         <Alert variant="destructive">
           Couldn&apos;t copy the link. Select it and copy it yourself.

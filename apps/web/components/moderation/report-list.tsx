@@ -88,7 +88,7 @@ export function ReportList({ reports }: { reports: OpenReport[] }) {
               <Button
                 size="sm"
                 disabled={busy}
-                className="bg-red-600 text-white hover:bg-red-700"
+                variant="destructive"
                 onClick={() => {
                   if (!confirm(removal(report).question)) return;
                   void resolve.run({
@@ -139,9 +139,8 @@ function SuspendButton({
   return (
     <Button
       size="sm"
-      variant="outline"
+      variant="destructiveOutline"
       disabled={disabled}
-      className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800"
       onClick={() => {
         const sure = confirm(
           `Suspend ${name}?\n\nThis also removes what was reported. They leave every club and can't join or create one. Their notes are erased, clubs where they're the only member are deleted, and invite links to their clubs stop working. Restoring them later undoes none of that.`

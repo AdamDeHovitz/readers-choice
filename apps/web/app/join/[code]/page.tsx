@@ -6,11 +6,13 @@ import { createAdminClient } from "@/server/db";
 import { allowInviteLookup, getInviteDetails } from "@/server/invites";
 import { getEmailStatus } from "@/server/email/verification";
 import { getViewer } from "@/server/viewer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { JoinBookClubButton } from "@/components/book-clubs/join-book-club-button";
 import { appBanner } from "@/lib/app-banner";
 import Link from "next/link";
+import { LinkIcon } from "lucide-react";
 
 interface JoinPageProps {
   params: Promise<{ code: string }>;
@@ -20,7 +22,7 @@ export async function generateMetadata({
   params,
 }: JoinPageProps): Promise<Metadata> {
   const { code } = await params;
-  return { itunes: appBanner(`/join/${code}`) };
+  return { title: "Book club invite", itunes: appBanner(`/join/${code}`) };
 }
 
 export default async function JoinPage({ params }: JoinPageProps) {
@@ -32,30 +34,25 @@ export default async function JoinPage({ params }: JoinPageProps) {
   // If link is invalid, show error
   if (!inviteDetails) {
     return (
-      <main className="pt-safe pb-safe flex min-h-dvh items-center justify-center px-4">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>
-              <h1>{allowed ? "Invalid invite link" : "Too many attempts"}</h1>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">
-              {allowed
-                ? "This invite link is invalid, expired, or has been deactivated."
-                : "Too many invite links were opened from your network. Try again in 15 minutes."}
-            </p>
-            {viewer ? (
-              <Link href="/dashboard" className="text-primary font-bold">
-                Go to Dashboard →
+      <main className="pt-safe pb-safe flex min-h-dvh items-center justify-center p-4">
+        <EmptyState
+          className="bg-card w-full max-w-md"
+          heading="h1"
+          icon={<LinkIcon />}
+          title={allowed ? "This invite doesn't work" : "Too many attempts"}
+          description={
+            allowed
+              ? "The link may be incomplete, or the club turned it off. Ask whoever sent it for a new one."
+              : "Too many invite links were opened from your network. Try again in 15 minutes."
+          }
+          action={
+            <Button asChild>
+              <Link href={viewer ? "/dashboard" : "/"}>
+                {viewer ? "My clubs" : "Home"}
               </Link>
-            ) : (
-              <Link href="/" className="text-primary font-bold">
-                Go to Home →
-              </Link>
-            )}
-          </CardContent>
-        </Card>
+            </Button>
+          }
+        />
       </main>
     );
   }

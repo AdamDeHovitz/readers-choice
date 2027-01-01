@@ -13,6 +13,7 @@ export default function NotFound() {
         className="bg-card w-full max-w-md"
         icon={<SearchXIcon />}
         title="Page not found"
+        heading="h1"
         description="This link doesn't point to a club or meeting. Check the address, or head back to your clubs."
         action={
           <Button asChild>

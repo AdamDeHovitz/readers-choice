@@ -88,7 +88,9 @@ function Deadline({ label, at }: { label: string; at: string | null }) {
   return (
     <p className="flex items-center gap-2">
       <ClockIcon className="size-4 shrink-0" aria-hidden />
-      {label} <LocalDate iso={at} format="deadline" />
+      <span>
+        {label} <LocalDate iso={at} format="deadline" />
+      </span>
     </p>
   );
 }

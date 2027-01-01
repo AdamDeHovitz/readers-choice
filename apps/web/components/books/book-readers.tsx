@@ -21,7 +21,7 @@ export function BookReaders({
       actions={
         <Link
           href={`/book-clubs/${bookClubId}/global-rankings?year=${year}`}
-          className="text-primary shrink-0 py-2 text-sm font-bold"
+          className="text-primary -my-2 shrink-0 py-2 text-sm font-bold"
         >
           Club ranking
         </Link>

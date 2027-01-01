@@ -58,8 +58,8 @@ export function RegisterForm({
       <AuthFormFooter
         error={error}
         loading={pending}
-        submitLabel="Create Account"
-        loadingLabel="Creating account..."
+        submitLabel="Create account"
+        loadingLabel="Creating account…"
         question="Already have an account?"
         switchLabel="Sign in"
         onSwitch={onSwitchToLogin}

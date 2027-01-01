@@ -49,7 +49,7 @@ export function RemoveMemberDialog({
       }}
     >
       <DialogTrigger asChild>
-        <button className="h-9 rounded-lg px-2 text-sm font-bold text-red-700 hover:bg-red-50">
+        <button className="text-destructive hover:bg-destructive/10 h-9 rounded-lg px-2 text-sm font-bold">
           Remove
         </button>
       </DialogTrigger>
@@ -98,7 +98,7 @@ export function RemoveMemberDialog({
               })
             }
             disabled={remove.pending}
-            className="bg-red-600 text-white hover:bg-red-700"
+            variant="destructive"
           >
             {remove.pending ? "Removing…" : "Remove"}
           </Button>

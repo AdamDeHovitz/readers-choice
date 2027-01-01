@@ -65,3 +65,13 @@ test("settings holds sign out", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+// Dave runs clubs whose names and descriptions are wider than a phone.
+test("my clubs fits a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await logIn(page, users.dave);
+  await page.goto("/dashboard");
+  const card = page.getByRole("link", { name: /Night Shift Book Club/ });
+  const box = await card.boundingBox();
+  expect(box && box.x + box.width).toBeLessThanOrEqual(360);
+});

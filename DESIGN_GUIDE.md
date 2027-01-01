@@ -83,7 +83,8 @@ Meeting phases always render through `MeetingStatusBadge`, which asks `getMeetin
 
 ## Typography
 
-- **Display**: Playfair Display, `font-display`. Page titles, club names, book titles in feature spots. Sentence or title case; no forced uppercase.
+- **Display**: Playfair Display, `font-display`. Page titles, club names, book titles in feature spots. No forced uppercase.
+- **Wording**: sentence case for titles, labels and buttons ("Schedule a meeting"), as in the app. Optional fields end in "(optional)", examples start "e.g.", and a button that's working ends in "…".
 - **Body**: Inria Serif, `font-inria` (the body default). Bold (700) for headings, labels and buttons; regular for text.
 
 | Role            | Classes                                       |
@@ -99,12 +100,13 @@ Inputs use 16px text on phones so iOS Safari doesn't zoom on focus.
 
 ## Components
 
-- **Button** (`apps/web/components/ui/button.tsx`): `default` (rust, one per view), `outline`, `secondary` (sage), `ghost`, `destructive`, `link`. Default height is 44px on phones (touch target), 40px from `sm`. Put an icon before the label for create/edit actions (`<PlusIcon aria-hidden />`).
+- **Button** (`apps/web/components/ui/button.tsx`): `default` (rust, one per view), `outline`, `secondary` (sage), `ghost`, `destructive`, `destructiveOutline` (opens a destructive confirmation), `link`. Never use Tailwind's own reds. Default height is 44px on phones (touch target), 40px from `sm`. Put an icon before the label for create/edit actions (`<PlusIcon aria-hidden />`).
 - **Dialog** (`apps/web/components/ui/dialog.tsx`): a bottom sheet with a grab handle on phones, a centered dialog from `sm`. Don't override its position or width on phones; `sm:max-w-*` is fine.
 - **Badge** (`apps/web/components/ui/badge.tsx`): `default`, `active`, `primary`, `outline`.
 - **SegmentedNav**: link-based switches (years, views) that keep state in the URL.
 - **Alert**: every error message (`variant="destructive"`).
-- **BookCover**: without a cover image, every size shows the same rust "cloth" cover: the title from `sm` up, a book glyph at `xs`.
+- **BookCover**: without a cover image, every size shows the same rust "cloth" cover: the title from `sm` up, a book glyph at `xs` and `thumb`.
+- **Checkbox** (`apps/web/components/ui/checkbox.tsx`): every checkbox with a one-line label.
 - **DateTimeField** (`apps/web/components/ui/date-time-field.tsx`): every date-and-time input. A tap-to-expand calendar plus a 15-minute time list (the phone's own wheel on mobile). Never use `<input type="datetime-local">`.
 - **LocalDate** (`apps/web/components/ui/local-date.tsx`): every timestamp shown to a reader, in one of its named formats. Servers run in UTC, so formatting a date in a Server Component shows the wrong day for evening meetings.
 - Dialog buttons go in `DialogFooter`, which stacks them full width on phones.

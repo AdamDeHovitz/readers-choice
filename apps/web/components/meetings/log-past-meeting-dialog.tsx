@@ -86,16 +86,16 @@ export function LogPastMeetingDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Log Past Meeting</DialogTitle>
+          <DialogTitle>Log a past meeting</DialogTitle>
           <DialogDescription>
-            Add a meeting that already happened to your book club history.
+            Adds a meeting that already happened to the club&apos;s history.
           </DialogDescription>
         </DialogHeader>
 
         {step === "details" && (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="pastMeetingDate">Meeting Date & Time</Label>
+              <Label htmlFor="pastMeetingDate">Meeting date & time</Label>
               <DateTimeField
                 id="pastMeetingDate"
                 value={meetingDate}
@@ -105,30 +105,24 @@ export function LogPastMeetingDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pastThemeName">Theme (Optional)</Label>
+              <Label htmlFor="pastThemeName">Theme (optional)</Label>
               <ThemeCombobox
                 bookClubId={bookClubId}
                 value={themeName}
                 onChange={setThemeName}
                 id="pastThemeName"
               />
-              <p className="text-subtle-foreground text-xs">
-                Popular unused themes shown first
-              </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="pastDetails">Details (Optional)</Label>
+              <Label htmlFor="pastDetails">Details (optional)</Label>
               <Textarea
                 id="pastDetails"
-                placeholder="e.g., Read the first half only, specific chapters to discuss..."
+                placeholder="e.g. We read the first half only."
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 rows={3}
               />
-              <p className="text-subtle-foreground text-xs">
-                Add any additional details or instructions for this meeting
-              </p>
             </div>
 
             <DialogFooter>
@@ -140,7 +134,7 @@ export function LogPastMeetingDialog({
                 Cancel
               </Button>
               <Button onClick={() => setStep("book")} disabled={!meetingDate}>
-                Next: Select Book
+                Next: choose the book
               </Button>
             </DialogFooter>
           </div>
@@ -171,7 +165,7 @@ export function LogPastMeetingDialog({
                 onClick={handleSubmit}
                 disabled={!selectedBook || isSubmitting}
               >
-                {isSubmitting ? "Logging..." : "Log Meeting"}
+                {isSubmitting ? "Logging…" : "Log meeting"}
               </Button>
             </DialogFooter>
           </div>

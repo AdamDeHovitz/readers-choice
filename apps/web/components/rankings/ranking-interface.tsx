@@ -13,9 +13,9 @@ import { saveMyRanking } from "@/app/actions/rankings";
 import { useAction } from "@/hooks/use-action";
 import { useSortableSensors } from "@/hooks/use-sortable-sensors";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { GripVertical } from "lucide-react";
-import Image from "next/image";
+import { RankingRowButton } from "./ranking-row-button";
+import { BookCover } from "@/components/books/book-cover";
 import { BookLink } from "@/components/books/book-link";
 import { Alert } from "@/components/ui/alert";
 import { SaveStatus, useLastSaved } from "@/components/ui/save-status";
@@ -42,22 +42,14 @@ function BookInfo({
     <BookLink
       bookClubId={bookClubId}
       bookId={book.id}
-      className="flex min-w-0 flex-1 items-center gap-3"
+      className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3"
     >
-      {book.coverUrl && (
-        <Image
-          src={book.coverUrl}
-          alt={book.title}
-          width={48}
-          height={72}
-          className="shrink-0 rounded shadow-sm"
-        />
-      )}
+      <BookCover coverUrl={book.coverUrl} title={book.title} size="thumb" />
 
       <div className="min-w-0 flex-1">
         <h3
           className={cn(
-            "font-inria truncate font-semibold",
+            "font-inria line-clamp-2 leading-snug font-semibold",
             muted ? "text-dark-600" : "text-dark-900"
           )}
         >
@@ -95,14 +87,14 @@ function SortableBookItem({
     <div
       ref={setNodeRef}
       style={style}
-      className="border-border bg-card flex items-center gap-3 rounded-2xl border p-3 shadow-xs"
+      className="border-border bg-card flex items-center gap-2 rounded-2xl border p-3 shadow-xs sm:gap-3"
     >
       {/* Drag handle */}
       <div
         aria-label={`Move ${book.title}`}
         {...attributes}
         {...listeners}
-        className="-m-2 cursor-grab touch-none p-2 active:cursor-grabbing"
+        className="-m-3 cursor-grab touch-none p-3 active:cursor-grabbing"
       >
         <GripVertical className="text-subtle-foreground h-5 w-5" />
       </div>
@@ -114,15 +106,12 @@ function SortableBookItem({
 
       <BookInfo bookClubId={bookClubId} book={book} />
 
-      {/* Mark as unread button */}
-      <Button
-        variant="outline"
-        size="sm"
+      <RankingRowButton
+        action="remove"
+        label="Mark unread"
+        bookTitle={book.title}
         onClick={() => onMarkUnread(book.id)}
-        className="shrink-0"
-      >
-        Mark Unread
-      </Button>
+      />
     </div>
   );
 }
@@ -137,18 +126,15 @@ function UnreadBookItem({
   onMarkRead: (bookId: string) => void;
 }) {
   return (
-    <div className="bg-muted/50 border-border flex items-center gap-3 rounded-2xl border p-3">
+    <div className="bg-muted/50 border-border flex items-center gap-2 rounded-2xl border p-3 sm:gap-3">
       <BookInfo bookClubId={bookClubId} book={book} muted />
 
-      {/* Add to ranking button */}
-      <Button
-        variant="outline"
-        size="sm"
+      <RankingRowButton
+        action="add"
+        label="Add to ranking"
+        bookTitle={book.title}
         onClick={() => onMarkRead(book.id)}
-        className="shrink-0"
-      >
-        Add to Ranking
-      </Button>
+      />
     </div>
   );
 }
@@ -220,9 +206,9 @@ export function RankingInterface({
     <div className="space-y-6">
       {/* Ranked books section */}
       <div>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-baseline justify-between">
           <h3 className="font-inria text-dark-900 text-lg font-semibold">
-            Your Ranking
+            Your ranking
             {rankedBooks.length > 0 && (
               <span className="text-subtle-foreground ml-2 text-base font-normal">
                 ({count(rankedBooks.length, "book")})
@@ -239,9 +225,9 @@ export function RankingInterface({
         )}
 
         {rankedBooks.length === 0 ? (
-          <div className="border-border rounded-2xl border border-dashed py-12 text-center">
-            <p className="text-dark-600">
-              No books in your ranking yet. Add books from below to get started!
+          <div className="border-border rounded-2xl border border-dashed px-6 py-10 text-center">
+            <p className="text-muted-foreground text-sm">
+              Nothing ranked yet. Add the books you read from below.
             </p>
           </div>
         ) : (
@@ -276,7 +262,7 @@ export function RankingInterface({
       {unreadBooks.length > 0 && (
         <div>
           <h3 className="font-inria text-dark-900 mb-4 text-lg font-semibold">
-            Not Read
+            Not read
             <span className="text-subtle-foreground ml-2 text-base font-normal">
               ({count(unreadBooks.length, "book")})
             </span>

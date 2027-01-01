@@ -44,7 +44,7 @@ export function VerifyEmailForm({ token }: { token: string }) {
         disabled={pending}
         onClick={() => void run(token)}
       >
-        {pending ? "Confirming..." : "Confirm email"}
+        {pending ? "Confirming…" : "Confirm email"}
       </Button>
     </div>
   );

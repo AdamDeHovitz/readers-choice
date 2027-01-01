@@ -12,7 +12,7 @@ test("only admins of a club that hasn't met are led through setup", async ({
   await page.goto(`/book-clubs/${clubs.other}`);
   await expect(setup).toBeVisible();
   await page.getByRole("button", { name: /^Invite people/ }).click();
-  await expect(page.getByRole("dialog")).toContainText("Invite Members");
+  await expect(page.getByRole("dialog")).toContainText("Invite people");
 
   for (const user of [users.alice, users.bob]) {
     await logIn(page, user);

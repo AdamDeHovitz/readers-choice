@@ -10,15 +10,15 @@ test("a new meeting suggests deadlines, which can be cleared", async ({
   await page.getByRole("button", { name: "Schedule meeting" }).click();
 
   const form = page.getByRole("dialog");
-  const nominations = form.getByLabel(/^Nomination Deadline/);
-  const voting = form.getByLabel(/^Voting Deadline/);
-  const create = form.getByRole("button", { name: "Create Meeting" });
+  const nominations = form.getByLabel(/^Nomination deadline/);
+  const voting = form.getByLabel(/^Voting deadline/);
+  const create = form.getByRole("button", { name: "Create meeting" });
   const message = form.getByText("Add a nomination deadline.");
   const clear = form.getByRole("button", { name: "Clear" });
   await expect(voting).toHaveText("Pick a date");
 
   // Picking a date suggests both deadlines.
-  await form.getByLabel("Meeting Date & Time").click();
+  await form.getByLabel("Meeting date & time").click();
   await form.getByRole("button", { name: /next month/i }).click();
   await form.getByRole("button", { name: / 15th,/ }).click();
   await expect(nominations).not.toHaveText("Pick a date");

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { DEFAULT_MEETING_TIME } from "@readers-choice/core/meeting-defaults";
@@ -57,7 +58,7 @@ export function EditMeetingDetailsStep({
       <div className="space-y-2">
         {currentBook && (
           <>
-            <Label>Current Book</Label>
+            <Label>Current book</Label>
             <div className="bg-cream-100 border-border rounded-lg border p-3">
               <p className="font-inria text-dark-900 text-sm font-medium">
                 {currentBook.title}
@@ -66,18 +67,9 @@ export function EditMeetingDetailsStep({
             </div>
           </>
         )}
-        <div className="mt-2 flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="changeBook"
-            checked={changeBook}
-            onChange={(e) => onChangeBookToggle(e.target.checked)}
-            className="rounded"
-          />
-          <Label htmlFor="changeBook" className="cursor-pointer">
-            {currentBook ? "Change book" : "Set the book now"}
-          </Label>
-        </div>
+        <Checkbox checked={changeBook} onChange={onChangeBookToggle}>
+          {currentBook ? "Change the book" : "Set the book now"}
+        </Checkbox>
         {!currentBook && changeBook && (
           <p className="text-subtle-foreground text-xs">
             This closes nominations and voting.
@@ -101,7 +93,7 @@ export function EditMeetingDetailsStep({
         </Button>
         {changeBook ? (
           <Button onClick={onNext} disabled={!values.meetingDate}>
-            Next: Select Book
+            Next: choose the book
           </Button>
         ) : (
           <Button
@@ -112,7 +104,7 @@ export function EditMeetingDetailsStep({
               (needsNominationDeadline && !values.nominationDeadline)
             }
           >
-            {isSubmitting ? "Saving..." : "Save Changes"}
+            {isSubmitting ? "Saving…" : "Save changes"}
           </Button>
         )}
       </DialogFooter>

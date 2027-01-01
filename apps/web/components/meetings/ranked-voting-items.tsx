@@ -4,30 +4,15 @@ import { useDroppable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
-import Image from "next/image";
 import { RANKED_ZONE_ID } from "@/hooks/use-ranked-ballot";
-import { Button } from "@/components/ui/button";
+import { BookCover } from "@/components/books/book-cover";
+import { RankingRowButton } from "@/components/rankings/ranking-row-button";
 import { BookMeta } from "@/components/books/book-meta";
 import { cn } from "@/lib/utils";
 import { sanitizeDescription } from "@readers-choice/core/sanitize-description";
 import { NominationNote } from "@/components/nominations/nomination-note";
 import { EditBookOptionMetadataDialog } from "./edit-book-option-metadata-dialog";
-import type { Book } from "@/server/books";
 import type { Nomination } from "@readers-choice/contract/meetings";
-
-function CoverThumbnail({ book }: { book: Book }) {
-  if (!book.coverUrl) return null;
-
-  return (
-    <Image
-      src={book.coverUrl}
-      alt={book.title}
-      width={40}
-      height={60}
-      className="shrink-0 rounded shadow-sm"
-    />
-  );
-}
 
 function BookDetails({
   bookOption,
@@ -40,7 +25,7 @@ function BookDetails({
   return (
     <div className="min-w-0 flex-1">
       <h4
-        className={`font-inria ${muted ? "text-dark-600" : "text-dark-900"} truncate text-sm font-semibold`}
+        className={`font-inria ${muted ? "text-dark-600" : "text-dark-900"} line-clamp-2 text-sm leading-snug font-semibold`}
       >
         {book.title}
       </h4>
@@ -73,19 +58,21 @@ function BookDetails({
   );
 }
 
+const ACTION_LABELS = { add: "Add to ranking", remove: "Remove" };
+
 function BookOptionActions({
   bookOption,
   currentUserIsAdmin,
-  actionLabel,
+  action,
   onAction,
 }: {
   bookOption: Nomination;
   currentUserIsAdmin: boolean;
-  actionLabel: string;
+  action: keyof typeof ACTION_LABELS;
   onAction: (id: string) => void;
 }) {
   return (
-    <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex shrink-0 flex-col gap-1 sm:flex-row sm:items-center">
       {currentUserIsAdmin && (
         <EditBookOptionMetadataDialog
           bookOptionId={bookOption.id}
@@ -94,14 +81,12 @@ function BookOptionActions({
           currentPageCount={bookOption.book.pageCount}
         />
       )}
-      <Button
-        variant="outline"
-        size="sm"
+      <RankingRowButton
+        action={action}
+        label={ACTION_LABELS[action]}
+        bookTitle={bookOption.book.title}
         onClick={() => onAction(bookOption.id)}
-        className="text-xs"
-      >
-        {actionLabel}
-      </Button>
+      />
     </div>
   );
 }
@@ -131,14 +116,14 @@ export function SortableRankedBookItem({
     <div
       ref={setNodeRef}
       style={style}
-      className="border-border bg-card flex items-center gap-3 rounded-lg border p-3"
+      className="border-border bg-card flex items-center gap-2 rounded-2xl border p-3 sm:gap-3"
     >
       {/* Drag handle */}
       <div
         aria-label={`Move ${bookOption.book.title}`}
         {...attributes}
         {...listeners}
-        className="cursor-grab touch-none active:cursor-grabbing"
+        className="-m-3 cursor-grab touch-none p-3 active:cursor-grabbing"
       >
         <GripVertical className="text-subtle-foreground h-5 w-5" />
       </div>
@@ -148,12 +133,16 @@ export function SortableRankedBookItem({
         {rank}
       </div>
 
-      <CoverThumbnail book={bookOption.book} />
+      <BookCover
+        coverUrl={bookOption.book.coverUrl}
+        title={bookOption.book.title}
+        size="thumb"
+      />
       <BookDetails bookOption={bookOption} />
       <BookOptionActions
         bookOption={bookOption}
         currentUserIsAdmin={currentUserIsAdmin}
-        actionLabel="Remove"
+        action="remove"
         onAction={onRemove}
       />
     </div>
@@ -190,7 +179,7 @@ export function SortableUnrankedBookItem({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "bg-cream-100 border-border flex items-center gap-3 rounded-lg border p-3",
+        "bg-cream-100 border-border flex items-center gap-2 rounded-2xl border p-3 sm:gap-3",
         isDragging && "opacity-50"
       )}
     >
@@ -199,17 +188,21 @@ export function SortableUnrankedBookItem({
         aria-label={`Move ${bookOption.book.title}`}
         {...attributes}
         {...listeners}
-        className="cursor-grab touch-none active:cursor-grabbing"
+        className="-m-3 cursor-grab touch-none p-3 active:cursor-grabbing"
       >
         <GripVertical className="text-subtle-foreground h-5 w-5" />
       </div>
 
-      <CoverThumbnail book={bookOption.book} />
+      <BookCover
+        coverUrl={bookOption.book.coverUrl}
+        title={bookOption.book.title}
+        size="thumb"
+      />
       <BookDetails bookOption={bookOption} muted />
       <BookOptionActions
         bookOption={bookOption}
         currentUserIsAdmin={currentUserIsAdmin}
-        actionLabel="Add to Ranking"
+        action="add"
         onAction={onAdd}
       />
     </div>
@@ -218,9 +211,13 @@ export function SortableUnrankedBookItem({
 
 export function BookDragOverlay({ bookOption }: { bookOption: Nomination }) {
   return (
-    <div className="border-border bg-card flex items-center gap-3 rounded-lg border p-3 shadow-lg">
+    <div className="border-border bg-card flex items-center gap-2 rounded-2xl border p-3 shadow-lg sm:gap-3">
       <GripVertical className="text-subtle-foreground h-5 w-5" />
-      <CoverThumbnail book={bookOption.book} />
+      <BookCover
+        coverUrl={bookOption.book.coverUrl}
+        title={bookOption.book.title}
+        size="thumb"
+      />
       <div className="min-w-0 flex-1">
         <h4 className="font-inria text-dark-900 truncate text-sm font-semibold">
           {bookOption.book.title}

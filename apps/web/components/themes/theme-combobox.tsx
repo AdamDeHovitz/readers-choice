@@ -18,7 +18,7 @@ export function ThemeCombobox({
   bookClubId,
   value,
   onChange,
-  placeholder = "e.g., Science Fiction, Historical Fiction...",
+  placeholder = "e.g. Unreliable narrators",
   disabled = false,
   id = "theme",
 }: ThemeComboboxProps) {

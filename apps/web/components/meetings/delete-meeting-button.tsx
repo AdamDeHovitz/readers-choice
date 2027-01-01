@@ -26,7 +26,7 @@ export function DeleteMeetingButton({
     error,
   } = useAction(deleteMeeting, {
     refresh: false,
-    onSuccess: () => router.push(`/book-clubs/${bookClubId}`),
+    onSuccess: () => router.push(`/book-clubs/${bookClubId}/schedule`),
   });
 
   function handleDelete() {
@@ -48,7 +48,7 @@ export function DeleteMeetingButton({
         size="icon-sm"
         onClick={handleDelete}
         disabled={isDeleting}
-        className="!text-red-600 hover:!bg-red-50 hover:!text-red-700"
+        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
         title="Delete meeting"
         aria-label="Delete meeting"
       >

@@ -63,8 +63,8 @@ export function CredentialsForm({
       <AuthFormFooter
         error={error}
         loading={pending}
-        submitLabel="Sign In"
-        loadingLabel="Signing in..."
+        submitLabel="Sign in"
+        loadingLabel="Signing in…"
         question="Don't have an account?"
         switchLabel="Register"
         onSwitch={onSwitchToRegister}
