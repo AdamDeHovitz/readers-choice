@@ -32,7 +32,7 @@ export function CopyLinkField({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex h-4 items-baseline justify-between gap-2">
         <Label htmlFor={id}>{label}</Label>
         <span role="status" className="text-rust-700 text-xs">
           {outcome === "copied" && "Copied"}
