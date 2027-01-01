@@ -20,10 +20,7 @@ export interface MeetingSchedule {
  * - `finalized`: a book was selected
  */
 export type MeetingPhase =
-  | "nominating"
-  | "voting"
-  | "awaiting_finalization"
-  | "finalized";
+  "nominating" | "voting" | "awaiting_finalization" | "finalized";
 
 function hasPassed(deadline: string | null, now: Date): boolean {
   return deadline !== null && now.getTime() > new Date(deadline).getTime();

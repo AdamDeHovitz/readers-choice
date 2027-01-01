@@ -10,9 +10,8 @@ const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
 export const googleSignInAvailable = !!iosClientId && !isRunningInExpoGo();
 
 export async function getGoogleIdToken(): Promise<string | null> {
-  const { GoogleSignin } = await import(
-    "@react-native-google-signin/google-signin"
-  );
+  const { GoogleSignin } =
+    await import("@react-native-google-signin/google-signin");
   GoogleSignin.configure({ iosClientId });
   const response = await GoogleSignin.signIn();
   if (response.type === "cancelled") return null;
