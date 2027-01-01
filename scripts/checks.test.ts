@@ -106,11 +106,14 @@ describe("pr-checks.sh", () => {
   const fast = { PR_CHECKS_INTERVAL: "0", PR_CHECKS_SETTLE: "0" };
   const job = "https://github.com/o/r/actions/runs/1/job/2";
 
-  it("waits for CI to be listed and finished, not only for early checks", () => {
+  const verified = `pass\tVerification file\t${job}\n`;
+
+  it("waits for both workflows to be listed and finished", () => {
     stubGh([
       "pass\tVercel\thttps://vercel.com\n",
-      `pass\tVercel\thttps://vercel.com\npending\tTest\t${job}\n`,
+      `${verified}pending\tTest\t${job}\n`,
       `pass\tVercel\thttps://vercel.com\npass\tTest\t${job}\n`,
+      `${verified}pass\tTest\t${job}\n`,
     ]);
     expect(run("pr-checks.sh", ["7"], fast)).toEqual({
       status: 0,
@@ -120,7 +123,7 @@ describe("pr-checks.sh", () => {
   });
 
   it("prints a failed check with its log, without colors or timestamps", () => {
-    stubGh([`pass\tLint\t${job}\nfail\tTest\t${job}\n`]);
+    stubGh([`${verified}pass\tLint\t${job}\nfail\tTest\t${job}\n`]);
     const { status, out } = run("pr-checks.sh", ["7"], fast);
     expect(status).toBe(1);
     expect(out).toBe(

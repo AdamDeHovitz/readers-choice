@@ -19,9 +19,11 @@ checks() {
 }
 
 # Right after a push only some checks are listed, and those can all have
-# passed. CI runs on every PR, so its Test job shows the list has filled in.
+# passed. Every PR lists CI's Test job and the Verification file check (skipped
+# for Dependabot), from separate workflows that can start minutes apart.
 finished() {
-  grep -q $'\tTest\t' <<<"$1" && ! grep -q '^pending' <<<"$1"
+  grep -q $'\tTest\t' <<<"$1" && grep -q $'\tVerification file\t' <<<"$1" &&
+    ! grep -q '^pending' <<<"$1"
 }
 
 # Drops the timestamps and colors from a job's log. gh prints a color's escape

@@ -21,7 +21,7 @@ const TIMEOUT_MS = 10_000;
 export function canSendEmail(): boolean {
   return Boolean(
     process.env.EMAIL_OUTBOX ||
-      (process.env.RESEND_API_KEY && process.env.RESEND_EMAIL_DOMAIN)
+    (process.env.RESEND_API_KEY && process.env.RESEND_EMAIL_DOMAIN)
   );
 }
 
