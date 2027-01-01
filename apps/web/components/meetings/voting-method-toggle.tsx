@@ -48,7 +48,7 @@ export function VotingMethodToggle({
           htmlFor="voting-method"
           className="text-dark-700 cursor-pointer text-sm"
         >
-          {isSwitching ? "Switching…" : "Ranked Choice"}
+          {isSwitching ? "Switching…" : "Ranked choice"}
         </Label>
       </div>
 

@@ -52,22 +52,18 @@ export function MeetingFields({
 
   return (
     <>
-      <Field id={field("meetingDate").id} label="Meeting Date & Time">
+      <Field id={field("meetingDate").id} label="Meeting date & time">
         <DateTimeField {...field("meetingDate")} defaultTime={defaultTime} />
       </Field>
-      <Field
-        id={field("themeName").id}
-        label="Theme (Optional)"
-        hint="Popular unused themes shown first"
-      >
+      <Field id={field("themeName").id} label="Theme (optional)">
         <ThemeCombobox bookClubId={bookClubId} {...field("themeName")} />
       </Field>
       <Field
         id={details.id}
         label={
           bookDecided
-            ? "Details (Optional)"
-            : "Details & Nomination Guidance (Optional)"
+            ? "Details (optional)"
+            : "Details & nomination guidance (optional)"
         }
         hint={
           bookDecided
@@ -80,8 +76,8 @@ export function MeetingFields({
           onChange={(e) => details.onChange(e.target.value)}
           placeholder={
             bookDecided
-              ? "e.g., Read the second half."
-              : "e.g., When you nominate, add a note saying what your personal obsession is and how the book connects to it."
+              ? "e.g. Read the second half."
+              : "e.g. When you nominate, add a note saying what your personal obsession is and how the book connects to it."
           }
           rows={3}
         />
@@ -92,8 +88,8 @@ export function MeetingFields({
             id={field("nominationDeadline").id}
             label={
               needsNominationDeadline
-                ? "Nomination Deadline"
-                : "Nomination Deadline (Optional)"
+                ? "Nomination deadline"
+                : "Nomination deadline (optional)"
             }
             hint="When should nominations close? After this, members can only vote."
           >
@@ -108,7 +104,7 @@ export function MeetingFields({
           )}
           <Field
             id={field("votingDeadline").id}
-            label="Voting Deadline (Optional)"
+            label="Voting deadline (optional)"
             hint="When should voting close? Leave time to read the book."
           >
             <DateTimeField

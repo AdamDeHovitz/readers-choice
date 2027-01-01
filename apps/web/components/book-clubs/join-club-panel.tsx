@@ -51,7 +51,7 @@ export function JoinClubPanel({
                 void cancel.run({ bookClubId });
               }}
             >
-              {cancel.pending ? "Cancelling..." : "Cancel request"}
+              {cancel.pending ? "Cancelling…" : "Cancel request"}
             </Button>
           </div>
         }
@@ -88,7 +88,7 @@ export function JoinClubPanel({
               disabled={join.pending}
               onClick={() => join.run({ bookClubId })}
             >
-              {join.pending ? "Joining..." : "Join club"}
+              {join.pending ? "Joining…" : "Join club"}
             </Button>
           </div>
         }
@@ -129,7 +129,7 @@ export function JoinClubPanel({
         disabled={join.pending}
         className="w-full sm:w-auto"
       >
-        {join.pending ? "Sending..." : "Ask to join"}
+        {join.pending ? "Sending…" : "Ask to join"}
       </Button>
     </form>
   );

@@ -34,7 +34,7 @@ export function SegmentedNav({
             scroll={false}
             aria-current={item.active ? "page" : undefined}
             className={cn(
-              "font-inria flex h-9 items-center rounded-lg px-4 text-sm font-bold transition-colors",
+              "font-inria flex h-9 items-center rounded-lg px-2.5 text-sm font-bold transition-colors sm:px-4",
               item.active
                 ? "bg-sage-600 text-dark-900 shadow-sm"
                 : "text-sage-800 hover:bg-sage-200 hover:text-dark-900"

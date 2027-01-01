@@ -90,7 +90,7 @@ function MeetingList({
                   )}
                 </p>
                 {book ? (
-                  <p className="text-muted-foreground truncate text-sm">
+                  <p className="text-muted-foreground line-clamp-2 text-sm">
                     {book.title}{" "}
                     <span className="text-subtle-foreground">
                       by {book.author}

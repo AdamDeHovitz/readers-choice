@@ -34,7 +34,7 @@ export default async function BrowsePage() {
   return (
     <>
       <PageHeader
-        title="Browse Book Clubs"
+        title="Browse book clubs"
         description="Find a club to join. Invite-only clubs aren't listed."
       />
 

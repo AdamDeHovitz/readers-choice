@@ -61,17 +61,18 @@ export function DeleteBookClubDialog({
     >
       <DialogTrigger asChild>
         <Button
-          variant="outline"
-          aria-label={`Delete Book Club: ${bookClubName}`}
-          className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800"
+          variant="destructiveOutline"
+          aria-label={`Delete book club: ${bookClubName}`}
         >
-          <Trash2Icon className="mr-2 h-4 w-4" />
-          Delete Book Club
+          <Trash2Icon className="" />
+          Delete book club
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle className="text-red-700">Delete Book Club</DialogTitle>
+          <DialogTitle className="text-destructive">
+            Delete book club
+          </DialogTitle>
           <DialogDescription>
             Are you sure you want to delete{" "}
             <strong className="text-dark-900">{bookClubName}</strong>? This
@@ -116,9 +117,9 @@ export function DeleteBookClubDialog({
           <Button
             onClick={handleDelete}
             disabled={isDeleting || confirmationName !== bookClubName}
-            className="bg-red-600 text-white hover:bg-red-700"
+            variant="destructive"
           >
-            {isDeleting ? "Deleting..." : "Delete Book Club"}
+            {isDeleting ? "Deleting…" : "Delete book club"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -111,7 +111,7 @@ function RankingRow({
       </div>
 
       <div className="min-w-0 flex-1 overflow-hidden">
-        <h3 className="font-inria text-dark-900 truncate text-lg font-semibold">
+        <h3 className="font-inria text-dark-900 line-clamp-2 text-lg leading-snug font-semibold">
           {book.title}
         </h3>
         <p className="text-dark-600 truncate text-sm">{book.author}</p>

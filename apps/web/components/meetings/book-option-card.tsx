@@ -59,8 +59,13 @@ export function BookOptionCard({
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="mb-2 flex items-start justify-between gap-4">
+            <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
+                {isWinner && (
+                  <Badge variant="primary" className="mb-1">
+                    Picked
+                  </Badge>
+                )}
                 <h3 className="font-inria text-dark-900 mb-1 font-semibold">
                   <BookLink
                     bookClubId={bookClubId}
@@ -78,17 +83,16 @@ export function BookOptionCard({
                 />
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                {isWinner && <Badge variant="primary">Selected</Badge>}
-                {currentUserIsAdmin && (
+              {currentUserIsAdmin && (
+                <div className="-mt-2 -mr-2">
                   <EditBookOptionMetadataDialog
                     bookOptionId={option.id}
                     bookTitle={book.title}
                     currentDescription={book.description}
                     currentPageCount={book.pageCount}
                   />
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             <NominationNote

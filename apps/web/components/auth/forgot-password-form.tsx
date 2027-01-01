@@ -42,7 +42,7 @@ export function ForgotPasswordForm() {
       />
       {error && <Alert variant="destructive">{error}</Alert>}
       <Button type="submit" disabled={pending} size="lg" className="w-full">
-        {pending ? "Sending..." : "Email me a link"}
+        {pending ? "Sending…" : "Email me a link"}
       </Button>
     </form>
   );

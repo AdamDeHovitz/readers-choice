@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { BookOpenIcon } from "lucide-react";
 import { MeetingHeader } from "@/components/meetings/meeting-header";
@@ -15,15 +16,26 @@ import {
 } from "@readers-choice/core/meeting-schedule";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getMyLibraries } from "@/server/libraries";
+import { getMeetingDetails } from "@/server/meetings";
 import { getViewer } from "@/server/viewer";
 import { getMeeting } from "@/server/operations/meetings";
 import { calculateMeetingResults } from "@/server/voting";
 
-export default async function MeetingPage({
-  params,
-}: {
+interface MeetingPageProps {
   params: Promise<{ id: string }>;
-}) {
+}
+
+export async function generateMetadata({
+  params,
+}: MeetingPageProps): Promise<Metadata> {
+  const [viewer, { id }] = await Promise.all([getViewer(), params]);
+  // Cached for the request, so it costs no query of its own. It's null for
+  // anyone who can't see the meeting.
+  const meeting = viewer && (await getMeetingDetails(viewer, id));
+  return { title: meeting?.theme?.name ?? "Meeting" };
+}
+
+export default async function MeetingPage({ params }: MeetingPageProps) {
   const [viewer, { id }] = await Promise.all([getViewer(), params]);
   if (!viewer) {
     redirect("/login");

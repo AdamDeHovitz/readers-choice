@@ -41,6 +41,7 @@ export function EditBookOptionMetadataDialog({
     run: save,
     pending: isSaving,
     error,
+    reset,
   } = useAction(updateBookOption, {
     onSuccess: () => setOpen(false),
   });
@@ -55,16 +56,30 @@ export function EditBookOptionMetadataDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (isSaving) return;
+        setOpen(nextOpen);
+        if (!nextOpen) return;
+        setDescription(currentDescription ?? "");
+        setPageCount(currentPageCount ? String(currentPageCount) : "");
+        reset();
+      }}
+    >
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="shrink-0">
-          <PencilIcon className="mr-2 h-4 w-4" />
-          Edit
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Edit ${bookTitle}`}
+          title="Edit book details"
+        >
+          <PencilIcon aria-hidden />
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Book Details</DialogTitle>
+          <DialogTitle>Edit book details</DialogTitle>
           <DialogDescription>
             Update the nomination details for {bookTitle}.
           </DialogDescription>
@@ -91,7 +106,7 @@ export function EditBookOptionMetadataDialog({
               id={`description-${bookOptionId}`}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Add a short description for this nomination..."
+              placeholder="Add a short description for this nomination."
               rows={8}
               className="resize-none"
             />
@@ -109,7 +124,7 @@ export function EditBookOptionMetadataDialog({
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save"}
+            {isSaving ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
       </DialogContent>

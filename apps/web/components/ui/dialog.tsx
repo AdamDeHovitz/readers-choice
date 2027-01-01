@@ -55,7 +55,7 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           // Phones: a bottom sheet. sm and up: a centred dialog.
-          "bg-background border-border fixed z-50 grid w-full gap-4 overflow-y-auto overscroll-contain border shadow-xl outline-none",
+          "bg-background border-border fixed z-50 grid w-full grid-cols-1 gap-4 overflow-y-auto overscroll-contain border shadow-xl outline-none",
           "data-[state=open]:animate-sheet-up inset-x-0 bottom-0 max-h-[92dvh] rounded-t-3xl px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]",
           "sm:data-[state=open]:animate-pop-in sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[85dvh] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-6",
           className

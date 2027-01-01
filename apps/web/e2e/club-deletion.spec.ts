@@ -7,11 +7,11 @@ test("global super admin can confirm deletion of a club they have not joined", a
   await logIn(page, users.alice);
   await page.goto("/browse");
   await page
-    .getByRole("button", { name: "Delete Book Club: Other Club", exact: true })
+    .getByRole("button", { name: "Delete book club: Other Club", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   const confirm = dialog.getByRole("button", {
-    name: "Delete Book Club",
+    name: "Delete book club",
     exact: true,
   });
   await expect(confirm).toBeDisabled();
@@ -26,7 +26,7 @@ test("global super admin can confirm deletion of a club they have not joined", a
   await expect(dialog.getByText("All invite links")).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page
-    .getByRole("button", { name: "Delete Book Club: Other Club", exact: true })
+    .getByRole("button", { name: "Delete book club: Other Club", exact: true })
     .click();
   await expect(dialog.getByRole("textbox")).toHaveValue("");
   await expect(confirm).toBeDisabled();
@@ -36,7 +36,7 @@ test("club admin cannot see global deletion controls", async ({ page }) => {
   await logIn(page, users.dave);
   await page.goto("/browse");
   await expect(
-    page.getByRole("heading", { name: "Browse Book Clubs" })
+    page.getByRole("heading", { name: "Browse book clubs" })
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(0);
 });
@@ -44,7 +44,7 @@ test("club admin cannot see global deletion controls", async ({ page }) => {
 test("signed-out visitor cannot see deletion controls", async ({ page }) => {
   await page.goto("/browse");
   await expect(
-    page.getByRole("heading", { name: "Browse Book Clubs" })
+    page.getByRole("heading", { name: "Browse book clubs" })
   ).toBeVisible();
   await expect(page.getByRole("button", { name: /^Delete / })).toHaveCount(0);
 });

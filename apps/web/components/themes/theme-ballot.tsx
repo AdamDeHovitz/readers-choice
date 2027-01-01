@@ -105,18 +105,23 @@ export function ThemeBallot({
                   />
                 )}
               </div>
-              {theme.canDelete && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => handleDelete(theme)}
-                  disabled={deleting === theme.id}
-                  className="text-muted-foreground hover:text-destructive -mt-2 -mr-2"
-                  aria-label={`Delete ${theme.name}`}
-                  title="Delete theme"
-                >
-                  <Trash2Icon className="size-4" />
-                </Button>
+              {(theme.canEdit || theme.canDelete) && (
+                <div className="-mt-2 -mr-2 flex shrink-0">
+                  {theme.canEdit && <EditThemeDialog theme={theme} />}
+                  {theme.canDelete && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDelete(theme)}
+                      disabled={deleting === theme.id}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label={`Delete ${theme.name}`}
+                      title="Delete theme"
+                    >
+                      <Trash2Icon className="size-4" />
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -136,7 +141,6 @@ export function ThemeBallot({
                   {themeVoteSummary(theme)}
                 </p>
               )}
-              {theme.canEdit && <EditThemeDialog theme={theme} />}
               {!theme.isStarter && !theme.canEdit && (
                 <ReportDialog
                   target={{ kind: "theme", themeId: theme.id }}

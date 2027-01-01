@@ -51,7 +51,7 @@ export function EditMeetingBookStep({
           Back
         </Button>
         <Button onClick={onSave} disabled={!selectedBook || isSubmitting}>
-          {isSubmitting ? "Saving..." : "Save Changes"}
+          {isSubmitting ? "Saving…" : "Save changes"}
         </Button>
       </DialogFooter>
     </div>

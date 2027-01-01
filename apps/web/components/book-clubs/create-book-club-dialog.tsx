@@ -52,20 +52,19 @@ export function CreateBookClubDialog() {
       <DialogContent className="sm:max-w-[500px]">
         <form action={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Create a Book Club</DialogTitle>
+            <DialogTitle>Create a book club</DialogTitle>
             <DialogDescription>
-              Start a new book club community. You&apos;ll be the admin and can
-              invite others to join.
+              You&apos;ll be its admin, and can invite people next.
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Book Club Name *</Label>
+              <Label htmlFor="name">Name</Label>
               <Input
                 id="name"
                 name="name"
-                placeholder="e.g., Sunday Morning Book Club"
+                placeholder="e.g. Sunday Morning Book Club"
                 required
                 disabled={isLoading}
               />
@@ -76,7 +75,7 @@ export function CreateBookClubDialog() {
               <Textarea
                 id="description"
                 name="description"
-                placeholder="Tell us about your book club..."
+                placeholder="What you read, and when you meet"
                 rows={4}
                 disabled={isLoading}
               />
@@ -95,7 +94,7 @@ export function CreateBookClubDialog() {
               Cancel
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Creating..." : "Create Book Club"}
+              {isLoading ? "Creating…" : "Create club"}
             </Button>
           </DialogFooter>
         </form>

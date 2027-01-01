@@ -45,7 +45,7 @@ export function EditThemeDialog({ theme }: { theme: ClubTheme }) {
         <Button
           variant="ghost"
           size="icon"
-          className="text-muted-foreground -mr-2 ml-auto"
+          className="text-muted-foreground"
           aria-label={`Edit ${theme.name}`}
           title="Edit theme"
         >

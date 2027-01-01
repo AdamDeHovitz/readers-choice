@@ -62,9 +62,9 @@ export function MeetingRankedVoting({
       <div className="space-y-4">
         {/* Ranked books section */}
         <div>
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex items-baseline justify-between">
             <h4 className="font-inria text-dark-900 text-sm font-semibold">
-              Your Ranking
+              Your ranking
               {rankedBooks.length > 0 && (
                 <span className="text-subtle-foreground ml-2 text-xs font-normal">
                   ({count(rankedBooks.length, "book")})
@@ -88,8 +88,7 @@ export function MeetingRankedVoting({
               {rankedBooks.length === 0 ? (
                 <>
                   <p className="text-dark-600 text-sm">
-                    Drag books here to rank them, or click &quot;Add to
-                    Ranking&quot; below.
+                    Drag books here, or add them from below.
                   </p>
                   <p className="text-subtle-foreground mt-1 text-xs">
                     Your #1 choice gets the most weight in determining the
@@ -117,7 +116,7 @@ export function MeetingRankedVoting({
         {unrankedBooks.length > 0 && (
           <div>
             <h4 className="font-inria text-dark-900 mb-3 text-sm font-semibold">
-              Not Ranked
+              Not ranked
               <span className="text-subtle-foreground ml-2 text-xs font-normal">
                 ({count(unrankedBooks.length, "book")})
               </span>

@@ -45,8 +45,8 @@ export async function logIn(page: Page, email: string) {
 /** Sign in through the login page. */
 export async function logInWithForm(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByRole("button", { name: "Email & Password" }).click();
+  await page.getByRole("button", { name: "Email & password" }).click();
   await page.getByRole("textbox", { name: "Email" }).fill(email);
   await page.getByRole("textbox", { name: "Password" }).fill(SEED_PASSWORD);
-  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 }

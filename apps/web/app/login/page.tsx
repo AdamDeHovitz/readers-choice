@@ -24,7 +24,10 @@ export async function generateMetadata({
   searchParams,
 }: LoginPageProps): Promise<Metadata> {
   const { callbackUrl } = await searchParams;
-  return { itunes: appBanner(getSafeCallbackUrl(callbackUrl)) };
+  return {
+    title: "Sign in",
+    itunes: appBanner(getSafeCallbackUrl(callbackUrl)),
+  };
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {

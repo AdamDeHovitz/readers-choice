@@ -54,17 +54,14 @@ export function DeleteAccountDialog() {
       }}
     >
       <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="border-red-300 text-red-700 hover:border-red-400 hover:bg-red-50 hover:text-red-800"
-        >
+        <Button variant="destructiveOutline">
           <Trash2Icon aria-hidden />
           Delete account
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle className="text-red-700">
+          <DialogTitle className="text-destructive">
             Delete your account?
           </DialogTitle>
           <DialogDescription>This can&apos;t be undone.</DialogDescription>
@@ -102,7 +99,7 @@ export function DeleteAccountDialog() {
           <Button
             onClick={() => void (signOutFailed ? finish() : run({}))}
             disabled={busy && !signOutFailed}
-            className="bg-red-600 text-white hover:bg-red-700"
+            variant="destructive"
           >
             {confirmLabel}
           </Button>

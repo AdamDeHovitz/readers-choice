@@ -31,7 +31,7 @@ export function JoinBookClubButton({
         size="lg"
         className="w-full"
       >
-        {pending ? "Joining..." : `Join ${bookClubName}`}
+        {pending ? "Joining…" : `Join ${bookClubName}`}
       </Button>
     </div>
   );

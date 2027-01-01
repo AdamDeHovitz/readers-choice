@@ -85,7 +85,7 @@ export function VotingResultsDisplay({
           type="button"
           onClick={() => setShowDetails(!showDetails)}
           aria-expanded={showDetails}
-          className="text-sage-800 hover:text-dark-900 flex items-center gap-2 text-sm font-medium"
+          className="text-sage-800 hover:text-dark-900 -my-3 flex items-center gap-2 py-3 text-sm font-medium"
         >
           <ChevronRightIcon
             className={cn(

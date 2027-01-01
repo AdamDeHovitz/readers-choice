@@ -8,6 +8,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -15,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { CopyLinkField } from "@/components/ui/copy-link-field";
 import { Alert } from "@/components/ui/alert";
-import { UserPlusIcon, XIcon } from "lucide-react";
+import { UserPlusIcon } from "lucide-react";
 
 interface InviteLinkDialogProps {
   bookClubId: string;
@@ -31,15 +32,23 @@ export function InviteLinkDialog({
 }: InviteLinkDialogProps) {
   const [open, setOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
+  const [turnedOff, setTurnedOff] = useState(false);
   const create = useAction(createInviteLink, {
     refresh: false,
-    onSuccess: ({ code }) => setInviteCode(code),
+    onSuccess: ({ code }) => {
+      setInviteCode(code);
+      setTurnedOff(false);
+    },
   });
   const deactivate = useAction(deactivateInviteLink, {
     refresh: false,
-    onSuccess: () => setInviteCode(null),
+    onSuccess: () => {
+      setInviteCode(null);
+      setTurnedOff(true);
+    },
   });
   const isLoading = create.pending || deactivate.pending;
+  const linkIsOff = turnedOff && !create.pending;
   const error = create.error ?? deactivate.error;
 
   const inviteUrl =
@@ -54,12 +63,20 @@ export function InviteLinkDialog({
 
   function handleDeactivate() {
     if (!inviteCode) return;
+    if (
+      !confirm(
+        "Turn off this link? It stops working for everyone you've sent it to."
+      )
+    ) {
+      return;
+    }
     create.reset();
     void deactivate.run({ bookClubId, code: inviteCode });
   }
 
   function resetDialog() {
     setInviteCode(null);
+    setTurnedOff(false);
     create.reset();
     deactivate.reset();
   }
@@ -84,49 +101,47 @@ export function InviteLinkDialog({
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Invite Members to {bookClubName}</DialogTitle>
-          <DialogDescription>
-            Share this link with people you want to invite. Anyone with the link
-            joins right away, without waiting for approval.
+          <DialogTitle>Invite people to {bookClubName}</DialogTitle>
+          <DialogDescription aria-live="polite">
+            {linkIsOff
+              ? "The link is off, and no longer works for anyone you sent it to."
+              : "Anyone with this link joins right away, without waiting for approval. It doesn't expire."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {isLoading && !inviteCode && (
             <div className="py-8 text-center">
-              <p className="text-dark-600 text-sm">Generating invite link...</p>
+              <p className="text-dark-600 text-sm">Getting the link…</p>
             </div>
           )}
           {inviteCode && (
             <>
               <CopyLinkField
                 id="invite-link"
-                label="Invite Link"
+                label="Invite link"
                 url={inviteUrl}
               />
 
-              <div className="bg-sage-50 border-sage-600 rounded-lg border p-3">
-                <p className="text-dark-900 text-sm">
-                  This link never expires and can be used multiple times. You
-                  can deactivate it at any time.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
+              <DialogFooter className="sm:justify-between">
                 <Button
-                  variant="outline"
+                  variant="destructiveOutline"
                   onClick={handleDeactivate}
                   disabled={isLoading}
-                  className="border-red-300 text-red-700 hover:bg-red-50"
                 >
-                  <XIcon className="mr-2 h-4 w-4" />
-                  Deactivate Link
+                  {deactivate.pending ? "Turning off…" : "Turn off this link"}
                 </Button>
-                <Button variant="outline" onClick={() => setOpen(false)}>
-                  Done
-                </Button>
-              </div>
+                <Button onClick={() => setOpen(false)}>Done</Button>
+              </DialogFooter>
             </>
+          )}
+          {linkIsOff && (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Done
+              </Button>
+              <Button onClick={handleCreateLink}>Make a new link</Button>
+            </DialogFooter>
           )}
 
           {error && <Alert variant="destructive">{error}</Alert>}

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LockIcon, UserPlusIcon, UsersIcon } from "lucide-react";
@@ -23,11 +24,20 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { plural } from "@readers-choice/core/plural";
 
-export default async function BookClubPage({
-  params,
-}: {
+interface BookClubPageProps {
   params: Promise<{ id: string }>;
-}) {
+}
+
+export async function generateMetadata({
+  params,
+}: BookClubPageProps): Promise<Metadata> {
+  const [viewer, { id }] = await Promise.all([getViewer(), params]);
+  // Cached for the request, so it costs no query of its own.
+  const bookClub = await getBookClubDetails(viewer, id);
+  return bookClub ? { title: bookClub.name } : {};
+}
+
+export default async function BookClubPage({ params }: BookClubPageProps) {
   const [viewer, { id }] = await Promise.all([getViewer(), params]);
 
   const bookClub = await getBookClubDetails(viewer, id);

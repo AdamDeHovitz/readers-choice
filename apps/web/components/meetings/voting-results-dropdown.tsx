@@ -49,7 +49,7 @@ export function VotingResultsDropdown({
         type="button"
         onClick={toggle}
         aria-expanded={isOpen}
-        className="text-sage-800 hover:text-dark-900 flex items-center gap-2 text-sm font-medium"
+        className="text-sage-800 hover:text-dark-900 -my-3 flex items-center gap-2 py-3 text-sm font-medium"
       >
         <ChevronRightIcon
           className={cn("size-4 transition-transform", isOpen && "rotate-90")}
@@ -67,7 +67,7 @@ export function VotingResultsDropdown({
           )}
           {load.pending && (
             <p className="text-subtle-foreground py-4 text-center text-sm">
-              Calculating results...
+              Calculating results…
             </p>
           )}
           {!load.pending && !results && (

@@ -146,7 +146,7 @@ export function AwardControls({
                   Cancel
                 </Button>
                 <Button type="submit" disabled={save.pending}>
-                  {save.pending ? "Saving..." : "Save"}
+                  {save.pending ? "Saving…" : "Save"}
                 </Button>
               </DialogFooter>
             </form>

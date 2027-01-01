@@ -25,7 +25,11 @@ export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
   return (
     <AuthFrame
       title="Readers' Choice"
-      description="Sign in to see your book clubs"
+      description={
+        mode === "register"
+          ? "Create your account"
+          : "Sign in to see your book clubs"
+      }
       footer={
         <>
           By continuing, you agree to the{" "}
@@ -71,7 +75,7 @@ export function LoginForm({ callbackUrl, apple, error }: LoginFormProps) {
                 : "text-sage-800 hover:bg-sage-200 hover:text-dark-900"
             }`}
           >
-            Email & Password
+            Email & password
           </button>
         </div>
       )}

@@ -51,7 +51,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       />
       {error && <Alert variant="destructive">{error}</Alert>}
       <Button type="submit" disabled={pending} size="lg" className="w-full">
-        {pending ? "Saving..." : "Save password"}
+        {pending ? "Saving…" : "Save password"}
       </Button>
     </form>
   );

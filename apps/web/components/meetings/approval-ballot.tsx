@@ -46,7 +46,7 @@ export function ApprovalBallot({ meeting, availability }: ApprovalBallotProps) {
               onClick={() => setPicking(option.book)}
               className="flex-1 sm:ml-auto sm:flex-none"
             >
-              Select this book
+              Pick this book
             </Button>
           )}
           {vote.error && votingOn === option.id && (

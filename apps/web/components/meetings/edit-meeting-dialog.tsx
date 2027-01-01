@@ -131,7 +131,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
       </DialogTrigger>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Edit Meeting</DialogTitle>
+          <DialogTitle>Edit meeting</DialogTitle>
           <DialogDescription>
             Update the meeting date, theme, or selected book.
           </DialogDescription>

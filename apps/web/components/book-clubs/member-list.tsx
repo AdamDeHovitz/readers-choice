@@ -101,29 +101,31 @@ export function MemberList({
                 </p>
 
                 {currentUserIsAdmin && (
-                  <div className="mt-1 -ml-2 flex flex-wrap gap-1">
-                    <button
-                      onClick={() => handleToggleAdmin(member)}
-                      disabled={isActioning}
-                      className="text-muted-foreground hover:bg-muted hover:text-foreground h-9 rounded-lg px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {member.isAdmin ? "Remove admin" : "Make admin"}
-                    </button>
-                    {isSelf ? (
+                  <div className="mt-1 -ml-2 flex flex-wrap gap-x-1">
+                    <div className="flex gap-x-1">
                       <button
-                        onClick={handleLeave}
+                        onClick={() => handleToggleAdmin(member)}
                         disabled={isActioning}
-                        className="h-9 rounded-lg px-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="text-muted-foreground hover:bg-muted hover:text-foreground h-9 rounded-lg px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Leave club
+                        {member.isAdmin ? "Remove admin" : "Make admin"}
                       </button>
-                    ) : (
-                      <RemoveMemberDialog
-                        bookClubId={bookClubId}
-                        member={member}
-                        inviteActive={inviteActive}
-                      />
-                    )}
+                      {isSelf ? (
+                        <button
+                          onClick={handleLeave}
+                          disabled={isActioning}
+                          className="text-destructive hover:bg-destructive/10 h-9 rounded-lg px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Leave club
+                        </button>
+                      ) : (
+                        <RemoveMemberDialog
+                          bookClubId={bookClubId}
+                          member={member}
+                          inviteActive={inviteActive}
+                        />
+                      )}
+                    </div>
                     {!isSelf && (
                       <PersonControls bookClubId={bookClubId} person={member} />
                     )}
@@ -131,7 +133,7 @@ export function MemberList({
                 )}
 
                 {!currentUserIsAdmin && !isSelf && (
-                  <div className="mt-1 -ml-2 flex flex-wrap gap-1">
+                  <div className="mt-1 -ml-2 flex flex-wrap gap-x-1">
                     <PersonControls bookClubId={bookClubId} person={member} />
                   </div>
                 )}
@@ -141,7 +143,7 @@ export function MemberList({
                     <button
                       onClick={handleLeave}
                       disabled={isActioning}
-                      className="h-9 rounded-lg px-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="text-destructive hover:bg-destructive/10 h-9 rounded-lg px-2 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       Leave club
                     </button>
@@ -164,7 +166,7 @@ function PersonControls({
   person: ClubMember;
 }) {
   return (
-    <>
+    <div className="flex flex-wrap gap-x-1">
       <ReportDialog
         target={{ kind: "person", bookClubId, userId: person.id }}
         what={person.name}
@@ -174,6 +176,6 @@ function PersonControls({
         person={person}
         isBlocked={person.isBlocked}
       />
-    </>
+    </div>
   );
 }

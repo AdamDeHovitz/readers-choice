@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { loadPageData } from "@/app/_operations/page-data";
@@ -9,20 +10,31 @@ import { BookReaders } from "@/components/books/book-readers";
 import { PageHeader } from "@/components/ui/page-header";
 import { getBookHistory } from "@/server/operations/books";
 
-export const metadata: Metadata = { title: "Book" };
-
-/** What the club did with one book: nominations, votes, reads and ranks. */
-export default async function BookPage({
-  params,
-}: {
+interface BookPageProps {
   params: Promise<{ id: string; bookId: string }>;
-}) {
-  const { id: bookClubId, bookId } = await params;
-  const { book, meetings, rankings } = await loadPageData(
+}
+
+/** Cached for the request: the title needs the book too. */
+const loadBook = cache((bookClubId: string, bookId: string) =>
+  loadPageData(
     getBookHistory,
     { bookClubId, bookId },
     { onRefused: () => redirect(`/book-clubs/${bookClubId}`) }
-  );
+  )
+);
+
+export async function generateMetadata({
+  params,
+}: BookPageProps): Promise<Metadata> {
+  const { id, bookId } = await params;
+  const { book } = await loadBook(id, bookId);
+  return { title: book.title };
+}
+
+/** What the club did with one book: nominations, votes, reads and ranks. */
+export default async function BookPage({ params }: BookPageProps) {
+  const { id: bookClubId, bookId } = await params;
+  const { book, meetings, rankings } = await loadBook(bookClubId, bookId);
 
   return (
     <div className="space-y-8">
