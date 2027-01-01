@@ -16,13 +16,17 @@ import {
   fromDateTimeInput,
   toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
-import { isMeetingOver } from "@readers-choice/core/meeting-schedule";
+import {
+  isMeetingMoved,
+  isMeetingOver,
+} from "@readers-choice/core/meeting-schedule";
 import { useAction } from "@/hooks/use-action";
 import type { FoundBook } from "@readers-choice/contract/schemas";
 import type { Meeting } from "@readers-choice/contract/meetings";
 import { EditMeetingDetailsStep } from "./edit-meeting-details-step";
 import type { MeetingFormValues } from "./meeting-fields";
 import { EditMeetingBookStep } from "./edit-meeting-book-step";
+import { NotifyClubSwitch } from "./notify-club-switch";
 
 /** The meeting's book as a picker shows it, before another is chosen. */
 function toFoundBook(book: Meeting["selectedBook"]): FoundBook | null {
@@ -97,6 +101,18 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
   }
 
   const newDate = fromDateTimeInput(values.meetingDate) ?? meeting.meetingDate;
+  // Changing a book that was already picked tells nobody.
+  const setsBook =
+    changeBook && !currentBook && !isMeetingOver({ meetingDate: newDate });
+  const moves =
+    meeting.notifiesMoves && isMeetingMoved(meeting.meetingDate, newDate);
+  const notifySwitch = (setsBook || moves) && (
+    <NotifyClubSwitch
+      checked={notifyClub}
+      onChange={setNotifyClub}
+      disabled={isSubmitting}
+    />
+  );
 
   return (
     <Dialog
@@ -132,6 +148,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
             isFinalized={meeting.isFinalized}
             changeBook={changeBook}
             onChangeBookToggle={setChangeBook}
+            notifySwitch={notifySwitch}
             error={error}
             isSubmitting={isSubmitting}
             onCancel={() => setOpen(false)}
@@ -146,13 +163,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
             themeName={values.themeName}
             selectedBook={selectedBook}
             onSelectBook={setSelectedBook}
-            notifyClub={
-              // Changing a book that was already picked tells nobody.
-              currentBook || isMeetingOver({ meetingDate: newDate })
-                ? null
-                : notifyClub
-            }
-            onNotifyClubChange={setNotifyClub}
+            notifySwitch={notifySwitch}
             error={error}
             isSubmitting={isSubmitting}
             onBack={() => setStep("details")}

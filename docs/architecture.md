@@ -119,7 +119,7 @@ The App Store requires a filter, a way to report things, blocking and a contact 
 
 ## Notifications
 
-The iPhone app gets a push notification when a meeting is scheduled or its book is picked (everyone in the club), when someone asks to join (its admins), when someone is let in (that person), and when a deadline or a meeting is near (see Reminders). They go through Expo's push service, which passes them to Apple. The website has none, and neither does Android yet.
+The iPhone app gets a push notification when a meeting is scheduled or moved or its book is picked (everyone in the club), when someone asks to join (its admins), when someone is let in (that person), and when a deadline or a meeting is near (see Reminders). They go through Expo's push service, which passes them to Apple. The website has none, and neither does Android yet.
 
 - **Say what happened:** an operation calls `ctx.notify({ kind: "bookPicked", meetingId })`. If it succeeds, `notifyAfterResponse` (`apps/web/server/notifications/`) does the rest after the response, so a slow or failed send never affects the person who acted. Failures are only logged.
 - **Who and what:** `describeEvent` (`events.ts`) returns the people concerned and the text. Past meetings, the demo club and a repeated request to join say nothing. Text shows on lock screens and passes through Expo and Apple, so keep notes and email addresses out of it.
@@ -128,7 +128,8 @@ The iPhone app gets a push notification when a meeting is scheduled or its book 
 - **Undelivered:** Apple's answer reaches Expo some minutes later. `push_receipts` keeps each message's id until the reminder job asks what became of it, and forgets phones that no longer have the app.
 - **A new kind:** add it to `NOTIFICATION_KINDS` (`packages/core/notifications.ts`) under the category that mutes it. A new category goes in `NOTIFICATION_CATEGORIES`, which Settings lists, and in the `notifications.preferences` output. No migration.
 - **Book picked:** goes out when an admin confirms the book, not when voting closes. They can turn **Notify the club** off as they do (`notifyClub`; apps from before the switch leave it out, which means yes). Changing a book that was already picked tells nobody.
-- **Taps:** a message carries only ids (`pushData`, `packages/contract/push-data.ts`). The app picks the screen (`pushTarget`), and opens the club for a kind it doesn't know.
+- **Meeting moved:** goes out when an admin changes an upcoming meeting's date or time (`isMeetingMoved`), with the same switch and default. Correcting a meeting that's over, or moving one into the past, tells nobody. A club that turned off meeting reminders isn't told, so the forms hide the switch (`notifiesMoves`). Setting the first book in the same edit sends both messages: people mute them separately.
+- **Taps:** a message carries only ids (`pushData`, `packages/contract/push-data.ts`). The app picks the screen (`pushTarget`), and opens the meeting, or else the club, for a kind it doesn't know.
 - **Permission:** iOS asks once, ever. The app offers first, under My clubs and after a request to join, and asks only when someone says yes. Settings has the switches.
 - **Locally:** only production sends to Expo. `npm run push:fake` stands in for it (a token with "gone" or "deleted" in it acts like a phone without the app): it prints each message and shows it in the Simulator.
 
@@ -146,7 +147,7 @@ The iPhone app gets a push notification when a meeting is scheduled or its book 
 - **The job:** every 5 minutes Supabase Cron calls `POST /api/reminders`, which needs `REMINDERS_SECRET`. Vercel's free crons run once a day. It's set up by hand in production (`supabase/reminders-cron.sql`), so no other database calls the live site. Locally: `npm run reminders:send`.
 - **Once each:** `sendDueReminders` claims a row per person in `sent_reminders` before sending, so overlapping runs can't both send. The key includes the date it's about: move a deadline and people hear about the new one. Move it back and they don't hear again: that date was already claimed. If Expo is down past its retries, that reminder is lost rather than repeated.
 - **6pm where?** By the time zone of the phone someone used last. If it isn't known, exactly 7 days and 1 day before the meeting starts.
-- **Switches:** a club's admins can turn off nominations, voting or meeting reminders for everyone, under Members (`book_clubs.notify_*`). Nominations includes "Nominations are open" for a new meeting. The admins' own notice always goes out, unless they mute it. Each person's switches in Settings always win.
+- **Switches:** a club's admins can turn off nominations, voting or meeting reminders for everyone, under Members (`book_clubs.notify_*`). Nominations includes "Nominations are open" for a new meeting, and meeting reminders includes a moved meeting. The admins' own notice always goes out, unless they mute it. Each person's switches in Settings always win.
 
 ## Book search
 

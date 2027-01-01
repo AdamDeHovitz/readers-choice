@@ -8,8 +8,10 @@ describe("pushTarget", () => {
   it.each([
     [{ kind: "meetingScheduled", meetingId: MEETING }, "/meetings/[id]"],
     [{ kind: "bookPicked", meetingId: MEETING }, "/meetings/[id]"],
+    [{ kind: "meetingMoved", meetingId: MEETING }, "/meetings/[id]"],
     [{ kind: "joinRequested" }, "/clubs/[id]/members"],
     [{ kind: "joinApproved" }, "/clubs/[id]"],
+    [{ kind: "somethingNewer", meetingId: MEETING }, "/meetings/[id]"],
     [{ kind: "somethingNewer" }, "/clubs/[id]"],
   ])("%j opens %s", (data, pathname) => {
     const target = pushTarget({ bookClubId: CLUB, ...data });

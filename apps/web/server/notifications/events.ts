@@ -13,6 +13,7 @@ import { consumeRateLimit, type RateLimitRule } from "../rate-limit";
 export type NotificationEvent =
   | { kind: "meetingScheduled"; meetingId: string }
   | { kind: "bookPicked"; meetingId: string }
+  | { kind: "meetingMoved"; meetingId: string }
   /** The viewer asked to join. */
   | { kind: "joinRequested"; bookClubId: string }
   | { kind: "joinApproved"; bookClubId: string; userIds: string[] };
@@ -37,6 +38,7 @@ export async function describeEvent(
   switch (event.kind) {
     case "meetingScheduled":
     case "bookPicked":
+    case "meetingMoved":
       return describeMeeting(db, event);
     case "joinRequested":
       return describeJoinRequest(db, actorId, event.bookClubId);
@@ -47,10 +49,7 @@ export async function describeEvent(
 
 async function describeMeeting(
   db: Db,
-  {
-    kind,
-    meetingId,
-  }: Extract<NotificationEvent, { kind: "meetingScheduled" | "bookPicked" }>
+  { kind, meetingId }: Extract<NotificationEvent, { meetingId: string }>
 ): Promise<Notification | null> {
   const { data: meeting, error } = await db
     .from("meetings")
@@ -58,7 +57,8 @@ async function describeMeeting(
       `meeting_date, nomination_deadline, voting_deadline, is_finalized,
        books:books!meetings_selected_book_id_fkey (title),
        book_clubs!inner (
-         id, name, is_demo, notify_nominations, members (user_id)
+         id, name, is_demo, notify_nominations, notify_meetings,
+         members (user_id)
        )`
     )
     .eq("id", meetingId)
@@ -81,6 +81,7 @@ async function describeMeeting(
   const opensNominations =
     kind === "meetingScheduled" && phase === "nominating";
   if (opensNominations && !club.notify_nominations) return null;
+  if (kind === "meetingMoved" && !club.notify_meetings) return null;
   const body = (timeZone: string | null) => {
     const date =
       timeZone && formatDate(meeting.meeting_date, "meeting", timeZone);
@@ -88,10 +89,14 @@ async function describeMeeting(
       const title = book?.title ?? "a new book";
       return `We're reading ${title}${date ? ` for ${date}` : " next"}.`;
     }
+    const reading = book ? ` We're reading ${book.title}.` : "";
+    if (kind === "meetingMoved") {
+      const moved = date ? `Meeting moved to ${date}` : "A meeting has moved";
+      return `${moved}.${reading}`;
+    }
     const news = opensNominations
       ? "Nominations are open for a new meeting"
       : "New meeting";
-    const reading = book ? ` We're reading ${book.title}.` : "";
     return `${news}${date ? `: ${date}` : ""}.${reading}`;
   };
   return {

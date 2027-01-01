@@ -10,7 +10,8 @@ export interface PushTarget {
   stale: InvalidationKey[];
 }
 
-/** Read a notification's data. A kind newer than this app opens its club. */
+/** Read a notification's data. A kind newer than this app opens its
+ * meeting, or else its club. */
 export function pushTarget(data: unknown): PushTarget | null {
   const parsed = pushData.safeParse(data);
   if (!parsed.success) return null;

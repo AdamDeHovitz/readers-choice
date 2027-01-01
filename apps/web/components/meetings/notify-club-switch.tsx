@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
-/** Whether picking a book also tells members' phones. */
+/** Whether picking a book or moving a meeting also tells members' phones. */
 export function NotifyClubSwitch({
   checked,
   onChange,

@@ -95,8 +95,8 @@ export const logPastMeeting = defineContract({
 });
 
 /**
- * Whether picking a book tells members' phones. Apps from before the choice
- * leave it out, which means yes.
+ * Whether picking a book, or moving the meeting, tells members' phones. Apps
+ * from before the choice leave it out, which means yes.
  */
 const notifyClub = z.boolean().default(true);
 
@@ -104,7 +104,7 @@ export const updateMeeting = defineContract({
   name: "meetings.update",
   kind: "mutation",
   description:
-    "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, a voting deadline needs a nomination deadline: with null, the meeting keeps the one it has if that's before the voting deadline, or else gets one about halfway to it. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
+    "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, a voting deadline needs a nomination deadline: with null, the meeting keeps the one it has if that's before the voting deadline, or else gets one about halfway to it. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting. Setting the first book, or moving an upcoming meeting, notifies the club unless notifyClub is false. Club admins only.",
   // Every field is required, so leaving one out can't silently clear it.
   input: z.object({
     meetingId: rowId,
@@ -202,6 +202,8 @@ export const getMeeting = defineContract({
     }),
     /** Whether the viewer may edit, delete and pick the book. */
     canManage: z.boolean(),
+    /** Whether the club hears when a meeting moves: its admins can turn it off. */
+    notifiesMoves: z.boolean(),
   }),
   cacheKey: ({ meetingId }) => keys.meeting(meetingId),
 });

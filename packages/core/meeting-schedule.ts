@@ -121,6 +121,23 @@ export function isMeetingOver(
 }
 
 /**
+ * Whether an edit moves a meeting that was still ahead to another time that
+ * is. Compared to the minute, since the forms drop seconds.
+ */
+export function isMeetingMoved(
+  from: string,
+  to: string,
+  now: Date = new Date()
+): boolean {
+  const minute = (date: string) => Math.floor(Date.parse(date) / 60_000);
+  return (
+    minute(from) !== minute(to) &&
+    !isMeetingOver({ meetingDate: from }, now) &&
+    !isMeetingOver({ meetingDate: to }, now)
+  );
+}
+
+/**
  * A club's schedule: meetings that aren't over yet, soonest first, then past
  * meetings, most recent first. A meeting under way still counts as upcoming,
  * so members can find it (and its host's note) on the night.

@@ -1,6 +1,7 @@
 import "server-only";
 import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/meetings";
+import { isMeetingMoved } from "@readers-choice/core/meeting-schedule";
 import { descriptionToPlainText } from "@readers-choice/core/sanitize-description";
 import { UserError } from "@readers-choice/core/user-error";
 import { loadForMember, requireAdmin } from "../authz";
@@ -156,6 +157,9 @@ export const updateMeeting = implement(
     // Only the first pick is news; later ones are mostly corrections.
     if (bookId && !meeting.isFinalized && notifyClub) {
       ctx.notify({ kind: "bookPicked", meetingId });
+    }
+    if (notifyClub && isMeetingMoved(meeting.meetingDate, dates.meetingDate)) {
+      ctx.notify({ kind: "meetingMoved", meetingId });
     }
     invalidateMeetings(ctx, bookClubId, meetingId);
   }

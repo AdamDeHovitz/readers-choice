@@ -2388,6 +2388,9 @@
           },
           "canManage": {
             "type": "boolean"
+          },
+          "notifiesMoves": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -2402,7 +2405,8 @@
           "selectedBook",
           "nominations",
           "ballot",
-          "canManage"
+          "canManage",
+          "notifiesMoves"
         ],
         "additionalProperties": false
       }
@@ -3125,7 +3129,7 @@
     {
       "name": "meetings.update",
       "kind": "mutation",
-      "description": "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, a voting deadline needs a nomination deadline: with null, the meeting keeps the one it has if that's before the voting deadline, or else gets one about halfway to it. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting, and notifies the club unless notifyClub is false. Club admins only.",
+      "description": "Replace a meeting's date, deadlines, theme and details; null clears a field. Voting opens when nominations close, so until a book is picked, a voting deadline needs a nomination deadline: with null, the meeting keeps the one it has if that's before the voting deadline, or else gets one about halfway to it. Pass newBook only to set or change the selected book; if none was picked yet, that closes nominations and voting. Setting the first book, or moving an upcoming meeting, notifies the club unless notifyClub is false. Club admins only.",
       "input": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
