@@ -2,10 +2,6 @@
 
 import { useState } from "react";
 import { PlusIcon } from "lucide-react";
-import {
-  THEME_PITCH_COUNTER_AT,
-  THEME_PITCH_MAX_LENGTH,
-} from "@readers-choice/core/themes";
 import { suggestTheme } from "@/app/actions/themes";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -18,11 +14,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/hooks/use-action";
-import { cn } from "@/lib/utils";
+import { ThemeFields } from "./theme-fields";
 
 interface SuggestThemeDialogProps {
   bookClubId: string;
@@ -56,8 +49,6 @@ export function SuggestThemeDialog({ bookClubId }: SuggestThemeDialogProps) {
     void suggest({ bookClubId, name, pitch });
   }
 
-  const remaining = THEME_PITCH_MAX_LENGTH - pitch.length;
-
   return (
     <Dialog
       open={open}
@@ -79,48 +70,12 @@ export function SuggestThemeDialog({ bookClubId }: SuggestThemeDialogProps) {
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="theme-name">Theme</Label>
-            <Input
-              id="theme-name"
-              type="text"
-              placeholder="e.g. Unreliable narrators"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="off"
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-baseline justify-between gap-2">
-              <Label htmlFor="theme-pitch">
-                Your pitch{" "}
-                <span className="text-muted-foreground font-normal">
-                  (optional)
-                </span>
-              </Label>
-              {remaining <= THEME_PITCH_COUNTER_AT && (
-                <span
-                  aria-live="polite"
-                  className={cn(
-                    "text-xs tabular-nums",
-                    remaining <= 0 ? "text-destructive" : "text-dark-500"
-                  )}
-                >
-                  {remaining} left
-                </span>
-              )}
-            </div>
-            <Textarea
-              id="theme-pitch"
-              placeholder="Why should the club read this? Name a book or two that would fit."
-              value={pitch}
-              onChange={(e) => setPitch(e.target.value)}
-              maxLength={THEME_PITCH_MAX_LENGTH}
-              rows={3}
-            />
-          </div>
+          <ThemeFields
+            name={name}
+            pitch={pitch}
+            onName={setName}
+            onPitch={setPitch}
+          />
 
           {error && <Alert variant="destructive">{error}</Alert>}
 

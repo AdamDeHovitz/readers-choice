@@ -4,6 +4,14 @@ import { defineContract } from "./operation";
 import { THEME_PITCH_MAX_LENGTH } from "@readers-choice/core/themes";
 import { book, rowId } from "./schemas";
 
+const pitch = z
+  .string()
+  .trim()
+  .max(
+    THEME_PITCH_MAX_LENGTH,
+    `Keep the pitch under ${THEME_PITCH_MAX_LENGTH} characters`
+  );
+
 export const suggestTheme = defineContract({
   name: "themes.suggest",
   kind: "mutation",
@@ -13,16 +21,22 @@ export const suggestTheme = defineContract({
     bookClubId: rowId,
     name: z.string().trim().min(1, "Theme name is required"),
     /** Why the club should read it. Blank means no pitch. */
-    pitch: z
-      .string()
-      .trim()
-      .max(
-        THEME_PITCH_MAX_LENGTH,
-        `Keep the pitch under ${THEME_PITCH_MAX_LENGTH} characters`
-      )
-      .optional(),
+    pitch: pitch.optional(),
   }),
   output: z.object({ themeId: rowId }),
+});
+
+export const editTheme = defineContract({
+  name: "themes.edit",
+  kind: "mutation",
+  description:
+    "Change the name or pitch of a theme the user suggested, until a meeting uses it. A field left out stays as it is, and a blank pitch removes it. Fixing a typo in the name keeps everyone's answers; a different name clears other members' answers, so they're asked again. Returns how many answers were cleared.",
+  input: z.object({
+    themeId: rowId,
+    name: z.string().trim().min(1, "Theme name is required").optional(),
+    pitch: pitch.optional(),
+  }),
+  output: z.object({ answersCleared: z.number().int() }),
 });
 
 /** What installed apps before themes.setVote call. */
@@ -124,6 +138,8 @@ const clubTheme = z.object({
   ),
   /** Whether the viewer may delete it: the same rule deleteTheme enforces. */
   canDelete: z.boolean(),
+  /** Whether the viewer may edit it: the same rule editTheme enforces. */
+  canEdit: z.boolean(),
 });
 export type ClubTheme = z.output<typeof clubTheme>;
 
@@ -132,7 +148,7 @@ export const listThemes = defineContract({
   name: "themes.list",
   kind: "query",
   description:
-    "List every theme in a club, newest first, with its pitch, how many members are interested out of those who answered, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
+    "List every theme in a club, newest first, with its pitch, how many members are interested out of those who answered, who suggested it, the meetings that used it and the books they read, and whether the user may edit or delete it. Club members only.",
   input: z.object({ bookClubId: rowId }),
   output: z.object({ themes: z.array(clubTheme) }),
   cacheKey: ({ bookClubId }) => keys.clubThemes(bookClubId),

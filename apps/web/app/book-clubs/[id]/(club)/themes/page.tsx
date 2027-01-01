@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { themeBallot, themeShelf } from "@readers-choice/core/themes";
+import { themeShelf } from "@readers-choice/core/themes";
 import { loadPageData } from "@/app/_operations/page-data";
 import { getThemeDeck, listThemes } from "@/server/operations/themes";
 import { SuggestThemeDialog } from "@/components/themes/suggest-theme-dialog";
@@ -32,11 +32,7 @@ export default async function ThemesPage({
       />
 
       <div className="space-y-10">
-        <ThemeBoard
-          bookClubId={bookClubId}
-          cards={cards}
-          ballot={themeBallot(themes)}
-        />
+        <ThemeBoard bookClubId={bookClubId} cards={cards} themes={themes} />
 
         {shelf.length > 0 && (
           <Section title="The shelf">

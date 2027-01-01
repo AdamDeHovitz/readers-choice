@@ -40,10 +40,13 @@ interface LeavingCard {
 export function ThemeDeck({
   bookClubId,
   cards,
+  answered,
   onVote,
 }: {
   bookClubId: string;
   cards: Card[];
+  /** Names of the club's themes the member has answered. */
+  answered: string[];
   /** An answer was given or taken back, so the club's ranking may change. */
   onVote: () => void;
 }) {
@@ -60,7 +63,7 @@ export function ThemeDeck({
   const [seenCards, setSeenCards] = useState(cards);
   if (cards !== seenCards) {
     setSeenCards(cards);
-    setDeck(syncDeck(deck, cards));
+    setDeck(syncDeck(deck, cards, answered));
   }
 
   const [top, next] = deck.queue;

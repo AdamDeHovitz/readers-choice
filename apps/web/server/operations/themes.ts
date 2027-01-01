@@ -2,7 +2,11 @@ import "server-only";
 import { keys } from "@readers-choice/contract/keys";
 import * as contract from "@readers-choice/contract/themes";
 import { themeDeck } from "@readers-choice/core/theme-deck";
-import { isClubTheme, themeDeletionBlocker } from "@readers-choice/core/themes";
+import {
+  isClubTheme,
+  themeDeletionBlocker,
+  themeEditBlocker,
+} from "@readers-choice/core/themes";
 import { UserError } from "@readers-choice/core/user-error";
 import { loadForMember, requireMember } from "../authz";
 import { implement } from "../operation";
@@ -79,6 +83,31 @@ export const getThemeDeck = implement(
   }
 );
 
+/** Edit an unused theme (its submitter only). */
+export const editTheme = implement(
+  contract.editTheme,
+  "Failed to edit theme",
+  async (ctx, { themeId, name, pitch }) => {
+    const theme = await themes.getThemeContext(ctx.db, themeId);
+    await requireMember(
+      ctx.db,
+      theme.bookClubId,
+      ctx.userId,
+      "You must be a member to edit themes"
+    );
+    const blocker = themeEditBlocker(theme, ctx.userId);
+    if (blocker) throw new UserError(blocker);
+    const answersCleared = await themes.editTheme(
+      ctx.db,
+      theme,
+      { name, pitch },
+      ctx.userId
+    );
+    ctx.invalidate(keys.clubThemes(theme.bookClubId));
+    return { answersCleared };
+  }
+);
+
 /** Delete an unused theme (its submitter or a club admin only). */
 export const deleteTheme = implement(
   contract.deleteTheme,
@@ -114,18 +143,18 @@ export const listThemes = implement(
     return {
       themes: list
         .filter((theme) => !theme.isHidden && isClubTheme(theme))
-        .map((theme) => ({
-          ...theme,
-          canDelete:
-            themeDeletionBlocker(
-              {
-                submittedBy: theme.submittedBy?.id ?? null,
-                isStarter: theme.isStarter,
-                timesUsed: theme.timesUsed,
-              },
-              member
-            ) === null,
-        })),
+        .map((theme) => {
+          const rules = {
+            submittedBy: theme.submittedBy?.id ?? null,
+            isStarter: theme.isStarter,
+            timesUsed: theme.timesUsed,
+          };
+          return {
+            ...theme,
+            canDelete: themeDeletionBlocker(rules, member) === null,
+            canEdit: themeEditBlocker(rules, ctx.userId) === null,
+          };
+        }),
     };
   }
 );

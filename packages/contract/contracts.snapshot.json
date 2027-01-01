@@ -4088,9 +4088,51 @@
       }
     },
     {
+      "name": "themes.edit",
+      "kind": "mutation",
+      "description": "Change the name or pitch of a theme the user suggested, until a meeting uses it. A field left out stays as it is, and a blank pitch removes it. Fixing a typo in the name keeps everyone's answers; a different name clears other members' answers, so they're asked again. Returns how many answers were cleared.",
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "themeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pitch": {
+            "type": "string",
+            "maxLength": 280
+          }
+        },
+        "required": [
+          "themeId"
+        ]
+      },
+      "output": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "answersCleared": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "answersCleared"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "themes.list",
       "kind": "query",
-      "description": "List every theme in a club, newest first, with its pitch, how many members are interested out of those who answered, who suggested it, the meetings that used it and the books they read, and whether the user may delete it. Club members only.",
+      "description": "List every theme in a club, newest first, with its pitch, how many members are interested out of those who answered, who suggested it, the meetings that used it and the books they read, and whether the user may edit or delete it. Club members only.",
       "cacheKey": [
         "club",
         "<bookClubId>",
@@ -4262,6 +4304,9 @@
                 },
                 "canDelete": {
                   "type": "boolean"
+                },
+                "canEdit": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -4277,7 +4322,8 @@
                 "userHasUpvoted",
                 "timesUsed",
                 "meetings",
-                "canDelete"
+                "canDelete",
+                "canEdit"
               ],
               "additionalProperties": false
             }

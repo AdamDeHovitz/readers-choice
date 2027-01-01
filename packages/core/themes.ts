@@ -1,3 +1,6 @@
+import { isSameThemeName } from "./fuzzy-match";
+import { count } from "./plural";
+
 /** The longest pitch a theme can carry: a sentence or two, not an essay. */
 export const THEME_PITCH_MAX_LENGTH = 280;
 
@@ -71,6 +74,47 @@ export function themeDeletionBlocker(
     return "Cannot delete theme that has been used in meetings";
   }
   return null;
+}
+
+/**
+ * Why a member can't edit a theme, or null if they can. Like
+ * `themeDeletionBlocker`, for the edit operation and its button. Admins can't:
+ * it would put words in the suggester's mouth.
+ */
+export function themeEditBlocker(
+  theme: {
+    submittedBy: string | null;
+    isStarter: boolean;
+    timesUsed: number;
+  },
+  userId: string
+): string | null {
+  if (theme.isStarter || theme.submittedBy !== userId) {
+    return "You can only edit themes you suggested";
+  }
+  // Its name is part of the club's history.
+  if (theme.timesUsed > 0) {
+    return "A meeting uses this theme, so you can't edit it";
+  }
+  return null;
+}
+
+/**
+ * How many other members' answers an edit would clear. Answers are to the
+ * theme's name, so a new one starts over and asks everyone again. A typo fix
+ * or a new pitch keeps them.
+ */
+export function answersLostByRenaming(
+  theme: { name: string; voteCount: number; userVote: ThemeVote | null },
+  newName: string
+): number {
+  if (!newName.trim() || isSameThemeName(theme.name, newName)) return 0;
+  return theme.voteCount - (theme.userVote ? 1 : 0);
+}
+
+/** The warning while a new name would clear answers (`lost` isn't 0). */
+export function renamingWarning(lost: number): string {
+  return `That's a different theme, so the ${count(lost, "answer")} from other members will be cleared and they'll be asked again.`;
 }
 
 /** The themes still up for a vote (no meeting used them), best score first, then most interest, then newest. */
