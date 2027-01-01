@@ -3,7 +3,7 @@ import { fakeDb } from "@/test/fake-db";
 import { signAccessToken } from "@/server/oauth/access-tokens";
 import { oauthUrls } from "@/server/oauth/config";
 
-const state = vi.hoisted(() => ({ db: null as unknown }));
+const state = vi.hoisted((): { db: unknown } => ({ db: null }));
 vi.mock("@/server/db", () => ({ createAdminClient: () => state.db }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
