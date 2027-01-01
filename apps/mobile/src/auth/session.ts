@@ -27,7 +27,7 @@ import { createPost } from "./post";
  * - `call` sends an operation with the access token, refreshing first when
  *   it's about to expire, and once more if the server says `unauthenticated`.
  * - Refreshes are single-flight: the server replaces the refresh token on
- *   every refresh and revokes the session if an old one is replayed, so
+ *   every refresh and ends the session if an older one comes back, so
  *   concurrent callers must share one refresh.
  * - A dead refresh token signs the device out; a network failure doesn't.
  * - Signing out is final: a refresh still under way when it happens can't
