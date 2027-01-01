@@ -97,6 +97,8 @@ The site is its own OAuth 2.1 authorization server (`apps/web/server/oauth/`); t
 - Limits: `/api/mcp` allows each connection 300 requests per 5 minutes, then answers 429 with `Retry-After`. The token and register endpoints are limited per address, generously, since a hosted AI app's users share its addresses.
 - Scopes: `read` (always granted), `write` and `admin`. Mutations need `write`; without it the tool call fails with a message saying so. Without `admin`, which the consent screen leaves unticked, every tool call runs inside `withoutAdminPowers` (`apps/web/server/authz.ts`): `getMembership` and `isSuperAdmin` report an ordinary member, so the app acts as the user minus their club-admin and super-admin powers. Any new admin check must go through those two functions. `clubs.delete` is never offered over MCP, admin or not.
 
+**Cleanup:** credentials that stopped working are deleted daily by a database function, `delete_expired_credentials`, which Supabase Cron calls (set up by hand in production: `supabase/cleanup-cron.sql`). Mobile sessions and grants go 30 days after they end, codes and rate-limit counts after a day, and clients when they're a week old and have no grant or code left. An app that remembers a deleted client has to be added again.
+
 ## Demo club
 
 `/demo` is the link to share with people who want to see the app. One tap signs them in as a shared demo account that is a member (and admin) of a sample club, Lantern Street Readers, with made-up members.

@@ -1468,6 +1468,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      delete_expired_credentials: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       join_or_request_club: {
         Args: { p_book_club_id: string; p_message?: string; p_user_id: string };
         Returns: string;

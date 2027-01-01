@@ -18,7 +18,10 @@ export const CODE_TTL_SECONDS = 5 * 60;
  * the mobile app's unchecked 15-minute tokens.
  */
 export const ACCESS_TOKEN_SECONDS = 60 * 60;
-/** A connection ends after this long without a token refresh. */
+/**
+ * A connection ends after this long without a token refresh. Raising this or
+ * the next one? delete_expired_credentials (SQL) must wait longer first.
+ */
 export const GRANT_IDLE_DAYS = 90;
 /** …and this long after the user approved it, however much it's used. */
 export const GRANT_MAX_DAYS = 365;

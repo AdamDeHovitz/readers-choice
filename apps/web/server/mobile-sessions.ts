@@ -26,6 +26,7 @@ import { derivedKey, hashToken, newOpaqueToken } from "./tokens";
  */
 
 const ACCESS_TOKEN_SECONDS = 15 * 60;
+/** Raising it? delete_expired_credentials (SQL) must wait longer first. */
 export const IDLE_DAYS = 90;
 const ISSUER = "readers-choice";
 const AUDIENCE = "readers-choice-mobile";
