@@ -1,0 +1,82 @@
+name: Book catalog
+
+# Rebuilds the catalog of popular books that search answers from ("Book search"
+# in docs/architecture.md) from Open Library's monthly dumps, and opens a PR
+# with it. A rebuild that looks broken fails here instead. Merging is up to you:
+# it deploys to production.
+
+on:
+  schedule:
+    - cron: "0 6 5 * *" # the 5th; a month's dump appears around the 1st
+  workflow_dispatch:
+  push:
+    branches: [feat/catalog-refresh] # TEMPORARY, for testing
+
+permissions:
+  contents: read
+
+concurrency:
+  group: book-catalog
+  cancel-in-progress: false
+
+env:
+  CATALOG: apps/web/server/book-catalog.tsv.gz
+
+jobs:
+  build:
+    name: Rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Download the dumps
+        run: node scripts/download-book-dumps.ts "$RUNNER_TEMP/dumps"
+      - name: Build the catalog
+        run: |
+          cp "$CATALOG" "$RUNNER_TEMP/before.tsv.gz"
+          node scripts/build-book-catalog.ts "$RUNNER_TEMP/dumps"
+      - name: Compare with the current one
+        id: compare
+        run: |
+          if git diff --quiet -- "$CATALOG"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed since the last rebuild." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/out"
+          cp "$CATALOG" "$RUNNER_TEMP/out/"
+          node scripts/compare-book-catalogs.ts "$RUNNER_TEMP/before.tsv.gz" "$CATALOG" |
+            tee "$RUNNER_TEMP/out/comparison.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Search it for well-known books
+        run: npx vitest run packages/core/book-catalog-titles.test.ts
+      # Kept after a failure too, to see what went wrong.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.compare.outputs.changed == 'true' }}
+        with:
+          name: book-catalog
+          path: ${{ runner.temp }}/out/
+          retention-days: 14
+
+  # Apart from the build, so that only these few commands can write to the repo.
+  pull-request:
+    name: Open a PR
+    needs: build
+    if: needs.build.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: book-catalog
+          path: ${{ runner.temp }}/out
+      - run: scripts/catalog-pr.sh "$RUNNER_TEMP/out"
