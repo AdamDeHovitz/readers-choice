@@ -11,6 +11,8 @@ import { VotingResultsDisplay } from "./voting-results";
 
 interface VotingResultsDropdownProps {
   meetingId: string;
+  /** To open the winner's page; left out while voting is open. */
+  bookClubId?: string;
   /** Live: the admin-only tally while voting is open. Otherwise the final one. */
   live?: boolean;
 }
@@ -21,6 +23,7 @@ interface VotingResultsDropdownProps {
  */
 export function VotingResultsDropdown({
   meetingId,
+  bookClubId,
   live = false,
 }: VotingResultsDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -75,6 +78,7 @@ export function VotingResultsDropdown({
           {results && (
             <VotingResultsDisplay
               results={results}
+              bookClubId={bookClubId}
               winnerLabel={live ? "Currently leading" : "Vote winner"}
             />
           )}

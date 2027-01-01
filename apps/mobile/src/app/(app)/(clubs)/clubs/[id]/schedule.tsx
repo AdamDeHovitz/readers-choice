@@ -51,7 +51,11 @@ export default function ClubSchedule() {
             index === section.data.length - 1 && styles.last,
           ]}
         >
-          <MeetingRow meeting={item} upcoming={section.upcoming} />
+          <MeetingRow
+            bookClubId={id}
+            meeting={item}
+            upcoming={section.upcoming}
+          />
         </View>
       )}
       refreshControl={refreshControl}

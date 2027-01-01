@@ -5,14 +5,16 @@ import { formatDate } from "@readers-choice/core/date-format";
 import { descriptionToPlainText } from "@readers-choice/core/sanitize-description";
 import { Section } from "@/components/section";
 import { Text } from "@/components/text";
-import { BookHeading } from "@/features/books/book-heading";
+import { BookHeadingLink } from "@/features/books/book-history-link";
 import { colors, fontFamily, palette, radius, space } from "@/theme";
 
 /** The last book the club met about, while the next one isn't picked. */
 export function LastRead({
+  bookClubId,
   meeting,
   book,
 }: {
+  bookClubId: string;
   meeting: ClubMeeting;
   book: Book;
 }) {
@@ -29,7 +31,7 @@ export function LastRead({
         .join(" · ")}
     >
       <View style={styles.card}>
-        <BookHeading book={book} />
+        <BookHeadingLink bookClubId={bookClubId} book={book} />
         {description !== "" && (
           <View style={styles.description}>
             <Text variant="caption" style={styles.descriptionText}>

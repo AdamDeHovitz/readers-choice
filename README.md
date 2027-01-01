@@ -36,6 +36,7 @@ A beautiful, mobile-first book club management application that helps communitie
 - **Year-Based Rankings**: Rank your favorite books by year using drag-and-drop
 - **Mark as Unread**: Track which meetings you missed
 - **Global Rankings**: See the club's favorites: each member's ranking scored from 1 to 0, unread books neutral, averaged
+- **Book History**: Tap a book to see when the club nominated, voted on and read it, and how members ranked it
 - **Visual Medals**: Top 3 books display with medal indicators
 
 ### Modern User Experience

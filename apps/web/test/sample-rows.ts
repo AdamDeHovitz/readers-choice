@@ -124,6 +124,7 @@ export function sampleTables(size: number, phase: SamplePhase): SampleTables {
       expires_at: null,
       book_clubs: club,
     })),
+    books: rows(book),
     meetings: rows(meeting),
     book_options: rows(option),
     votes: rows(vote),

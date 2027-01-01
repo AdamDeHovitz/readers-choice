@@ -59,9 +59,13 @@ const PAGES: Record<string, PageBudget | PageBudget[]> = {
     tab: { rounds: 1, queries: 5 },
     load: { rounds: 1, queries: 6 },
   },
+  "book-clubs/[id]/(club)/books/[bookId]/page.tsx": {
+    tab: { rounds: 2, queries: 8 },
+    load: { rounds: 2, queries: 11 },
+  },
   "book-clubs/[id]/(club)/global-rankings/page.tsx": {
-    tab: { rounds: 1, queries: 3 },
-    load: { rounds: 1, queries: 7 },
+    tab: { rounds: 1, queries: 4 },
+    load: { rounds: 1, queries: 8 },
   },
   "book-clubs/[id]/(club)/members/page.tsx": {
     tab: { rounds: 2, queries: 6 },
@@ -148,6 +152,16 @@ const OPERATIONS: Record<string, Budget & { input: object }> = {
     input: { query: "", kind: "titles" },
     rounds: 0,
     queries: 0,
+  },
+  "books.history": {
+    input: { bookClubId: CLUB, bookId: BOOK },
+    rounds: 2,
+    queries: 8,
+  },
+  "books.repeatNominations": {
+    input: { bookClubId: CLUB },
+    rounds: 1,
+    queries: 2,
   },
   "books.search": { input: { query: "" }, rounds: 0, queries: 0 },
   "clubs.browse": { input: {}, rounds: 1, queries: 4 },
@@ -309,6 +323,7 @@ const props = () => ({
   params: Promise.resolve({
     // Club pages and meeting pages both call theirs `id`.
     id: CLUB,
+    bookId: BOOK,
     code: "seedInviteCode00000000",
   }),
   searchParams: Promise.resolve({}),

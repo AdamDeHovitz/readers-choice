@@ -2,6 +2,7 @@
   "missing": {},
   "webOnly": {
     "books.search": "For AI apps, and installed apps that still call it; the website and the app run its two halves (books.candidates), to show books sooner",
+    "rankings.book": "Replaced by books.history; kept for installed apps that still call it",
     "themes.toggleUpvote": "Replaced by themes.setVote; kept for installed apps that still call it",
     "clubs.delete": "Site moderation, for super admins only",
     "moderation.reports": "Site moderation, for super admins only",
@@ -52,6 +53,7 @@
     "page /join/[code]": "(app)/(clubs)/join/[code].tsx",
     "page /book-clubs/[id]/rankings": "(app)/(clubs)/clubs/[id]/rankings/index.tsx",
     "page /book-clubs/[id]/global-rankings": "(app)/(clubs)/clubs/[id]/rankings/index.tsx",
+    "page /book-clubs/[id]/books/[bookId]": "(app)/(clubs)/clubs/[id]/books/[bookId].tsx",
     "page /book-clubs/[id]/year-review": "(app)/(clubs)/clubs/[id]/year-review/index.tsx"
   }
 }

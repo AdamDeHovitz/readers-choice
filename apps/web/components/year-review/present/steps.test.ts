@@ -11,6 +11,7 @@ const entry = (place: number, name: string): YearReviewEntry => ({
   stat: "",
   detail: null,
   coverUrl: null,
+  bookId: null,
 });
 
 const award = (

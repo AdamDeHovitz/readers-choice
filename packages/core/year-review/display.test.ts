@@ -7,6 +7,7 @@ const entry = (place: number, name = "") => ({
   stat: "",
   detail: null,
   coverUrl: null,
+  bookId: null,
 });
 const ready = { status: "ready" as const, winners: [entry(1)], runnersUp: [] };
 const waiting = { status: "not_enough_data" as const, reason: "Too few" };

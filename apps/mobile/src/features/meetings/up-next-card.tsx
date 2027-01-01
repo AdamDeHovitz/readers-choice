@@ -4,7 +4,7 @@ import { formatDate } from "@readers-choice/core/date-format";
 import { upNextDeadline } from "@readers-choice/core/meeting-schedule";
 import { Icon, type IconName } from "@/components/icon";
 import { Text } from "@/components/text";
-import { BookHeading } from "@/features/books/book-heading";
+import { BookHeadingLink } from "@/features/books/book-history-link";
 import { fontFamily, palette, radius, space } from "@/theme";
 import { MeetingStatusBadge } from "./status-badge";
 
@@ -15,9 +15,11 @@ import { MeetingStatusBadge } from "./status-badge";
  * `action` is the button underneath.
  */
 export function UpNextCard({
+  bookClubId,
   meeting,
   action,
 }: {
+  bookClubId: string;
   meeting: ClubMeeting | null;
   action?: React.ReactNode;
 }) {
@@ -33,7 +35,7 @@ export function UpNextCard({
         {meeting && !book && <MeetingStatusBadge meeting={meeting} inverted />}
       </View>
       {book ? (
-        <BookHeading book={book} inverted />
+        <BookHeadingLink bookClubId={bookClubId} book={book} inverted />
       ) : (
         <Text variant="title" style={styles.title} accessibilityRole="header">
           {meeting

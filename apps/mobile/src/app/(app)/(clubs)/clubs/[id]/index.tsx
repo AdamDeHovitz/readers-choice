@@ -51,6 +51,7 @@ export default function ClubHome() {
         {data && (
           <>
             <UpNextCard
+              bookClubId={id}
               meeting={next}
               action={
                 next ? (
@@ -87,7 +88,11 @@ export default function ClubHome() {
             )}
             {next?.selectedBook && <AboutBook book={next.selectedBook} />}
             {lastRead?.selectedBook && (
-              <LastRead meeting={lastRead} book={lastRead.selectedBook} />
+              <LastRead
+                bookClubId={id}
+                meeting={lastRead}
+                book={lastRead.selectedBook}
+              />
             )}
             <View style={styles.links}>
               <LinkRow

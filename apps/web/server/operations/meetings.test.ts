@@ -134,6 +134,7 @@ const meetingContext = {
 const staleKeys = [
   ["club", CLUB, "meetings"],
   ["club", CLUB, "themes"],
+  ["club", CLUB, "books"],
   ["club", CLUB, "rankings"],
   ["club", CLUB, "yearReview"],
 ];

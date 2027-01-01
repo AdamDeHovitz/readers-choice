@@ -10,6 +10,8 @@ const awardEntry = z.object({
   stat: z.string(),
   detail: z.string().nullable(),
   coverUrl: z.string().nullable(),
+  /** The book an award for books went to, to open its history. */
+  bookId: z.string().nullable(),
 });
 export type YearReviewEntry = z.output<typeof awardEntry>;
 

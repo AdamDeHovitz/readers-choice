@@ -11,6 +11,7 @@ import {
 import { Badge } from "@/components/badge";
 import { PlaceMark } from "@/components/place-mark";
 import { Text } from "@/components/text";
+import { BookHistoryLink } from "@/features/books/book-history-link";
 import { BookCover } from "@/features/books/book-cover";
 import { colors, fontFamily, radius, space } from "@/theme";
 import { AwardNote } from "./award-note";
@@ -52,7 +53,7 @@ export function AwardCard({
       )}
       <View style={[styles.body, faded && styles.faded]}>
         {award.note && <AwardNote>{award.note}</AwardNote>}
-        <Outcome award={award} />
+        <Outcome award={award} bookClubId={bookClubId} />
       </View>
       <HowItWorks>{award.description}</HowItWorks>
     </View>
@@ -60,7 +61,13 @@ export function AwardCard({
 }
 
 /** Who won, or why nobody has yet. */
-function Outcome({ award }: { award: YearReviewAward }) {
+function Outcome({
+  award,
+  bookClubId,
+}: {
+  award: YearReviewAward;
+  bookClubId: string;
+}) {
   const { outcome } = award;
   const isBook = award.kind === "book";
   if (outcome.status !== "ready") {
@@ -76,6 +83,7 @@ function Outcome({ award }: { award: YearReviewAward }) {
     return [...outcome.winners, ...outcome.runnersUp].map((entry, index) => (
       <Entry
         key={index}
+        bookClubId={bookClubId}
         entry={entry}
         isBook={isBook}
         showPlace
@@ -87,7 +95,13 @@ function Outcome({ award }: { award: YearReviewAward }) {
   return (
     <>
       {outcome.winners.map((entry, index) => (
-        <Entry key={index} entry={entry} isBook={isBook} featured />
+        <Entry
+          key={index}
+          bookClubId={bookClubId}
+          entry={entry}
+          isBook={isBook}
+          featured
+        />
       ))}
       {runnersUp.length > 0 && (
         <Text variant="caption" muted>
@@ -100,18 +114,20 @@ function Outcome({ award }: { award: YearReviewAward }) {
 }
 
 function Entry({
+  bookClubId,
   entry,
   isBook,
   showPlace = false,
   featured,
 }: {
+  bookClubId: string;
   entry: YearReviewEntry;
   isBook: boolean;
   showPlace?: boolean;
   featured: boolean;
 }) {
-  return (
-    <View style={styles.entry}>
+  const content = (
+    <>
       {showPlace && <PlaceMark place={entry.place} />}
       {isBook && (
         <BookCover coverUrl={entry.coverUrl} title={entry.name} size="xs" />
@@ -127,7 +143,25 @@ function Entry({
           </Text>
         )}
       </View>
-    </View>
+    </>
+  );
+  if (!entry.bookId) return <View style={styles.entry}>{content}</View>;
+  return (
+    <BookHistoryLink
+      bookClubId={bookClubId}
+      bookId={entry.bookId}
+      label={[
+        showPlace && `Number ${entry.place}`,
+        entry.name,
+        entry.stat,
+        featured && entry.detail,
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      style={styles.entry}
+    >
+      {content}
+    </BookHistoryLink>
   );
 }
 

@@ -4,6 +4,7 @@ import { formatDate } from "@readers-choice/core/date-format";
 import { Icon } from "@/components/icon";
 import { PressableLink } from "@/components/pressable-link";
 import { Text } from "@/components/text";
+import { BookHistoryLink } from "@/features/books/book-history-link";
 import { BookCover } from "@/features/books/book-cover";
 import { colors, palette, radius, space } from "@/theme";
 import { MeetingStatusBadge } from "./status-badge";
@@ -13,9 +14,11 @@ import { MeetingStatusBadge } from "./status-badge";
  * status, as on the website (apps/web/components/meetings/meeting-timeline.tsx).
  */
 export function MeetingRow({
+  bookClubId,
   meeting,
   upcoming,
 }: {
+  bookClubId: string;
   meeting: ClubMeeting;
   /** Upcoming meetings get the sage date tile. */
   upcoming: boolean;
@@ -25,60 +28,79 @@ export function MeetingRow({
     meeting.theme?.name ?? formatDate(meeting.meetingDate, "monthYear");
 
   return (
-    <PressableLink
-      href={{ pathname: "/meetings/[id]", params: { id: meeting.id } }}
-      style={styles.row}
-      accessibilityLabel={[
-        title,
-        formatDate(meeting.meetingDate, "date"),
-        book ? `${book.title} by ${book.author}` : null,
-      ]
-        .filter(Boolean)
-        .join(", ")}
-    >
-      <View
-        style={[styles.tile, upcoming ? styles.tileUpcoming : styles.tilePast]}
+    <View style={styles.split}>
+      <PressableLink
+        href={{ pathname: "/meetings/[id]", params: { id: meeting.id } }}
+        style={styles.row}
+        accessibilityLabel={[
+          title,
+          formatDate(meeting.meetingDate, "date"),
+          book ? `${book.title} by ${book.author}` : null,
+        ]
+          .filter(Boolean)
+          .join(", ")}
       >
-        <Text
-          variant="caption"
-          style={[styles.month, upcoming && styles.monthUpcoming]}
+        <View
+          style={[
+            styles.tile,
+            upcoming ? styles.tileUpcoming : styles.tilePast,
+          ]}
         >
-          {formatDate(meeting.meetingDate, "shortMonth")}
-        </Text>
-        <Text variant="bodyBold" style={styles.day}>
-          {formatDate(meeting.meetingDate, "day")}
-        </Text>
-      </View>
-      <View style={styles.text}>
-        <Text variant="bodyBold" numberOfLines={1}>
-          {title}
-        </Text>
-        {book ? (
-          <Text variant="caption" muted numberOfLines={1}>
-            {book.title}{" "}
-            <Text variant="caption" style={styles.author}>
-              by {book.author}
-            </Text>
+          <Text
+            variant="caption"
+            style={[styles.month, upcoming && styles.monthUpcoming]}
+          >
+            {formatDate(meeting.meetingDate, "shortMonth")}
           </Text>
-        ) : (
-          <MeetingStatusBadge meeting={meeting} />
-        )}
-      </View>
+          <Text variant="bodyBold" style={styles.day}>
+            {formatDate(meeting.meetingDate, "day")}
+          </Text>
+        </View>
+        <View style={styles.text}>
+          <Text variant="bodyBold" numberOfLines={1}>
+            {title}
+          </Text>
+          {book ? (
+            <Text variant="caption" muted numberOfLines={1}>
+              {book.title}{" "}
+              <Text variant="caption" style={styles.author}>
+                by {book.author}
+              </Text>
+            </Text>
+          ) : (
+            <MeetingStatusBadge meeting={meeting} />
+          )}
+        </View>
+        <Icon name="chevron-forward" size={18} color={colors.mutedForeground} />
+      </PressableLink>
       {book && (
-        <BookCover coverUrl={book.coverUrl} title={book.title} size="xs" />
+        <BookHistoryLink
+          bookClubId={bookClubId}
+          bookId={book.id}
+          label={`About ${book.title}`}
+          style={styles.cover}
+        >
+          <BookCover coverUrl={book.coverUrl} title={book.title} size="xs" />
+        </BookHistoryLink>
       )}
-      <Icon name="chevron-forward" size={18} color={colors.mutedForeground} />
-    </PressableLink>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  split: { flexDirection: "row", backgroundColor: colors.card },
+  cover: {
+    justifyContent: "center",
+    paddingHorizontal: space[3],
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: colors.border,
+  },
   row: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: space[3],
     padding: space[3],
-    backgroundColor: colors.card,
   },
   tile: {
     width: 56,

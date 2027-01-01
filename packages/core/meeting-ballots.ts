@@ -3,7 +3,13 @@
  */
 
 import { compareStrings } from "./compare";
-import type { ApprovalBallot, RankedBallot } from "./voting-algorithm";
+import {
+  runHybridIRV,
+  type ApprovalBallot,
+  type RankedBallot,
+  type TallyRules,
+  type VotingResult,
+} from "./voting-algorithm";
 
 export type VotingMethod = "approval" | "ranked";
 
@@ -83,4 +89,35 @@ export function seedFromString(value: string): number {
     hash = Math.imul(hash, 0x01000193);
   }
   return (hash >>> 0) % 2147483648;
+}
+
+/**
+ * Count a meeting's votes, and say whose counted. The one way to do it, so
+ * every page shows the same outcome: random tie-breaks are seeded from the
+ * meeting's id, and candidates go in id order. `result` is null when nobody
+ * voted.
+ */
+export function countMeetingVotes({
+  meetingId,
+  optionIds,
+  tallyRules,
+  ...rows
+}: MeetingVoteRows & {
+  meetingId: string;
+  optionIds: readonly string[];
+  tallyRules: TallyRules;
+}): { voterIds: string[]; result: VotingResult | null } {
+  const { approvalBallots, rankedBallots } = buildMeetingBallots(rows);
+  const voterIds = [...approvalBallots, ...rankedBallots].map(
+    (ballot) => ballot.voterId
+  );
+  if (voterIds.length === 0) return { voterIds, result: null };
+  const result = runHybridIRV(
+    [...optionIds].sort(compareStrings),
+    approvalBallots,
+    rankedBallots,
+    seedFromString(meetingId),
+    tallyRules
+  );
+  return { voterIds, result };
 }

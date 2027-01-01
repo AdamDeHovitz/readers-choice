@@ -1,7 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet } from "react-native";
 import { getMeetingResults } from "@readers-choice/contract/meetings";
-import { getMeetingPhase } from "@readers-choice/core/meeting-schedule";
+import {
+  getMeetingPhase,
+  isVotingClosed,
+} from "@readers-choice/core/meeting-schedule";
 import { useOperationQuery } from "@/api/queries";
 import { EmptyState } from "@/components/empty-state";
 import { QueryStatus, useRefreshControl } from "@/components/query-status";
@@ -41,7 +44,15 @@ export default function MeetingResults() {
       )}
       {results && (
         <>
-          <VoteWinner results={results} label={phase && WINNER_LABELS[phase]} />
+          <VoteWinner
+            results={results}
+            label={phase && WINNER_LABELS[phase]}
+            bookClubId={
+              meeting.data && isVotingClosed(meeting.data)
+                ? meeting.data.club.id
+                : undefined
+            }
+          />
           {results.rounds.length > 0 && <RoundByRound results={results} />}
         </>
       )}

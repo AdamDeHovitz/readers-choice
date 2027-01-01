@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { GripVertical } from "lucide-react";
 import Image from "next/image";
+import { BookLink } from "@/components/books/book-link";
 import { Alert } from "@/components/ui/alert";
 import { SaveStatus, useLastSaved } from "@/components/ui/save-status";
 import { LocalDate } from "@/components/ui/local-date";
@@ -29,14 +30,20 @@ interface RankingInterfaceProps {
 }
 
 function BookInfo({
+  bookClubId,
   book,
   muted = false,
 }: {
+  bookClubId: string;
   book: YearBook;
   muted?: boolean;
 }) {
   return (
-    <>
+    <BookLink
+      bookClubId={bookClubId}
+      bookId={book.id}
+      className="flex min-w-0 flex-1 items-center gap-3"
+    >
       {book.coverUrl && (
         <Image
           src={book.coverUrl}
@@ -61,15 +68,17 @@ function BookInfo({
           <LocalDate iso={book.meetingDate} format="shortMonthYear" />
         </p>
       </div>
-    </>
+    </BookLink>
   );
 }
 
 function SortableBookItem({
+  bookClubId,
   book,
   rank,
   onMarkUnread,
 }: {
+  bookClubId: string;
   book: YearBook;
   rank: number;
   onMarkUnread: (bookId: string) => void;
@@ -102,7 +111,7 @@ function SortableBookItem({
         {rank}
       </div>
 
-      <BookInfo book={book} />
+      <BookInfo bookClubId={bookClubId} book={book} />
 
       {/* Mark as unread button */}
       <Button
@@ -118,15 +127,17 @@ function SortableBookItem({
 }
 
 function UnreadBookItem({
+  bookClubId,
   book,
   onMarkRead,
 }: {
+  bookClubId: string;
   book: YearBook;
   onMarkRead: (bookId: string) => void;
 }) {
   return (
     <div className="bg-muted/50 border-border flex items-center gap-3 rounded-2xl border p-3 opacity-70">
-      <BookInfo book={book} muted />
+      <BookInfo bookClubId={bookClubId} book={book} muted />
 
       {/* Add to ranking button */}
       <Button
@@ -247,6 +258,7 @@ export function RankingInterface({
               <div className="space-y-2">
                 {rankedBooks.map((book, index) => (
                   <SortableBookItem
+                    bookClubId={bookClubId}
                     key={book.id}
                     book={book}
                     rank={index + 1}
@@ -271,6 +283,7 @@ export function RankingInterface({
           <div className="space-y-2">
             {unreadBooks.map((book) => (
               <UnreadBookItem
+                bookClubId={bookClubId}
                 key={book.id}
                 book={book}
                 onMarkRead={handleMarkRead}

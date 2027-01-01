@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type {
   YearReviewAward,
   YearReviewEntry,
@@ -8,6 +9,7 @@ import {
 } from "@readers-choice/core/year-review/display";
 import { ChevronRightIcon } from "lucide-react";
 import { BookCover } from "@/components/books/book-cover";
+import { BookLink } from "@/components/books/book-link";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -68,7 +70,7 @@ export function AwardCard({
           </p>
         )}
 
-        <Outcome award={award} />
+        <Outcome award={award} bookClubId={bookClubId} />
 
         <details className="group text-dark-500 text-xs">
           <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-bold select-none [&::-webkit-details-marker]:hidden">
@@ -86,7 +88,13 @@ export function AwardCard({
 }
 
 /** Who won, or why nobody has yet. */
-function Outcome({ award }: { award: YearReviewAward }) {
+function Outcome({
+  award,
+  bookClubId,
+}: {
+  award: YearReviewAward;
+  bookClubId: string;
+}) {
   const { outcome } = award;
   const isBook = award.kind === "book";
   if (outcome.status !== "ready") {
@@ -97,6 +105,7 @@ function Outcome({ award }: { award: YearReviewAward }) {
       <Podium
         entries={[...outcome.winners, ...outcome.runnersUp]}
         isBook={isBook}
+        bookClubId={bookClubId}
       />
     );
   }
@@ -106,7 +115,12 @@ function Outcome({ award }: { award: YearReviewAward }) {
     <>
       <ul className="space-y-4">
         {outcome.winners.map((entry, i) => (
-          <Featured key={i} entry={entry} isBook={isBook} />
+          <Featured
+            key={i}
+            entry={entry}
+            isBook={isBook}
+            bookClubId={bookClubId}
+          />
         ))}
       </ul>
       {secondPlace.length > 0 && (
@@ -125,23 +139,48 @@ function Outcome({ award }: { award: YearReviewAward }) {
 function Featured({
   entry,
   isBook,
+  bookClubId,
 }: {
   entry: YearReviewEntry;
   isBook: boolean;
+  bookClubId: string;
 }) {
   return (
-    <li className="flex items-center gap-4">
-      {isBook && (
-        <BookCover coverUrl={entry.coverUrl} title={entry.name} size="sm" />
-      )}
-      <div className="min-w-0">
-        <p className="text-xl leading-snug font-bold">{entry.name}</p>
-        <p className="text-base">{entry.stat}</p>
-        {entry.detail && (
-          <p className="text-muted-foreground text-sm">{entry.detail}</p>
+    <li>
+      <Entry entry={entry} bookClubId={bookClubId} className="gap-4">
+        {isBook && (
+          <BookCover coverUrl={entry.coverUrl} title={entry.name} size="sm" />
         )}
-      </div>
+        <div className="min-w-0">
+          <p className="text-xl leading-snug font-bold">{entry.name}</p>
+          <p className="text-base">{entry.stat}</p>
+          {entry.detail && (
+            <p className="text-muted-foreground text-sm">{entry.detail}</p>
+          )}
+        </div>
+      </Entry>
     </li>
+  );
+}
+
+/** An entry's row, which opens the book when it's about one. */
+function Entry({
+  entry,
+  bookClubId,
+  className,
+  children,
+}: {
+  entry: YearReviewEntry;
+  bookClubId: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const row = cn("flex items-center", className);
+  if (!entry.bookId) return <div className={row}>{children}</div>;
+  return (
+    <BookLink bookClubId={bookClubId} bookId={entry.bookId} className={row}>
+      {children}
+    </BookLink>
   );
 }
 
@@ -152,52 +191,60 @@ function Featured({
 function Podium({
   entries,
   isBook,
+  bookClubId,
 }: {
   entries: YearReviewEntry[];
   isBook: boolean;
+  bookClubId: string;
 }) {
   return (
     <ol className="space-y-3">
       {entries.map((entry, i) => {
         const first = entry.place === 1;
         return (
-          <li key={i} className="flex items-center gap-3">
-            <span
-              className={cn(
-                "font-display flex shrink-0 items-center justify-center rounded-full",
-                MEDAL[entry.place - 1]
-              )}
-            >
-              <span className="sr-only">{PLACE[entry.place - 1]} place: </span>
-              <span aria-hidden>{entry.place}</span>
-            </span>
-            {isBook && (
-              <BookCover
-                coverUrl={entry.coverUrl}
-                title={entry.name}
-                size={first ? "sm" : "xs"}
-              />
-            )}
-            <div className="min-w-0">
-              <p
+          <li key={i}>
+            <Entry entry={entry} bookClubId={bookClubId} className="gap-3">
+              <span
                 className={cn(
-                  "leading-snug font-bold",
-                  first ? "text-xl" : "text-base"
+                  "font-display flex shrink-0 items-center justify-center rounded-full",
+                  MEDAL[entry.place - 1]
                 )}
               >
-                {entry.name}
-              </p>
-              <p
-                className={
-                  first ? "text-base" : "text-muted-foreground text-sm"
-                }
-              >
-                {entry.stat}
-              </p>
-              {first && entry.detail && (
-                <p className="text-muted-foreground text-sm">{entry.detail}</p>
+                <span className="sr-only">
+                  {PLACE[entry.place - 1]} place:{" "}
+                </span>
+                <span aria-hidden>{entry.place}</span>
+              </span>
+              {isBook && (
+                <BookCover
+                  coverUrl={entry.coverUrl}
+                  title={entry.name}
+                  size={first ? "sm" : "xs"}
+                />
               )}
-            </div>
+              <div className="min-w-0">
+                <p
+                  className={cn(
+                    "leading-snug font-bold",
+                    first ? "text-xl" : "text-base"
+                  )}
+                >
+                  {entry.name}
+                </p>
+                <p
+                  className={
+                    first ? "text-base" : "text-muted-foreground text-sm"
+                  }
+                >
+                  {entry.stat}
+                </p>
+                {first && entry.detail && (
+                  <p className="text-muted-foreground text-sm">
+                    {entry.detail}
+                  </p>
+                )}
+              </div>
+            </Entry>
           </li>
         );
       })}

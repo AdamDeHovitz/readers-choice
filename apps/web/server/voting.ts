@@ -2,16 +2,13 @@ import "server-only";
 import type { VotingResults } from "@readers-choice/contract/meetings";
 import { validateRankedBallot } from "@readers-choice/core/ballot-validation";
 import {
-  buildMeetingBallots,
-  seedFromString,
+  countMeetingVotes,
+  type MeetingVoteRows,
   type VotingMethod,
 } from "@readers-choice/core/meeting-ballots";
 import { isVotingClosed } from "@readers-choice/core/meeting-schedule";
 import { UserError } from "@readers-choice/core/user-error";
-import {
-  runHybridIRV,
-  type TallyRules,
-} from "@readers-choice/core/voting-algorithm";
+import type { TallyRules } from "@readers-choice/core/voting-algorithm";
 import { requireMember } from "./authz";
 import type { Db } from "./db";
 import { throwIfDbError } from "./errors";
@@ -68,6 +65,30 @@ export async function getUserRanking(
 export function toTallyRules(value: number): TallyRules {
   if (value === 1 || value === 2) return value;
   throw new Error(`Unknown tally rules: ${value}`);
+}
+
+/** A meeting's votes as `select()` returns them, ready to count. */
+export function toVoteRows(meeting: {
+  book_options: { id: string; votes: { user_id: string | null }[] }[];
+  meeting_ranked_votes: {
+    user_id: string;
+    book_option_id: string;
+    rank: number;
+  }[];
+  meeting_voting_preferences: { user_id: string; voting_method: string }[];
+}): Omit<MeetingVoteRows, "memberIds"> {
+  return {
+    approvalVotes: meeting.book_options.flatMap((option) =>
+      option.votes.flatMap(({ user_id }) =>
+        user_id ? [{ user_id, book_option_id: option.id }] : []
+      )
+    ),
+    rankedVotes: meeting.meeting_ranked_votes,
+    preferences: meeting.meeting_voting_preferences.flatMap(
+      ({ user_id, voting_method }) =>
+        isVotingMethod(voting_method) ? [{ user_id, voting_method }] : []
+    ),
+  };
 }
 
 /**
@@ -158,25 +179,18 @@ export async function tallyMeeting(
   }));
   if (bookDetails.length === 0) return null;
 
-  const optionIds = bookDetails.map((b) => b.bookOptionId);
-
-  const { approvalBallots, rankedBallots } = buildMeetingBallots({
-    approvalVotes: options.flatMap((option) =>
-      option.votes.flatMap(({ user_id }) =>
-        user_id ? [{ user_id, book_option_id: option.id }] : []
-      )
-    ),
-    rankedVotes: rankedRes.data,
-    preferences: prefsRes.data.flatMap(({ user_id, voting_method }) =>
-      isVotingMethod(voting_method) ? [{ user_id, voting_method }] : []
-    ),
+  const { voterIds, result } = countMeetingVotes({
+    meetingId,
+    optionIds: bookDetails.map((b) => b.bookOptionId),
+    tallyRules,
+    ...toVoteRows({
+      book_options: options,
+      meeting_ranked_votes: rankedRes.data,
+      meeting_voting_preferences: prefsRes.data,
+    }),
     memberIds,
   });
-
-  const voterIds = [...approvalBallots, ...rankedBallots].map(
-    (ballot) => ballot.voterId
-  );
-  if (voterIds.length === 0) {
+  if (!result) {
     const nobody = { approvalVoters: 0, rankedVoters: 0, totalVoters: 0 };
     return {
       voterIds,
@@ -189,14 +203,6 @@ export async function tallyMeeting(
       },
     };
   }
-
-  const result = runHybridIRV(
-    optionIds,
-    approvalBallots,
-    rankedBallots,
-    seedFromString(meetingId),
-    tallyRules
-  );
 
   const rounds: VotingResults["rounds"] = result.rounds.map((r) => ({
     round: r.round,
