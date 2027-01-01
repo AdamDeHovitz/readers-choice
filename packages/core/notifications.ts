@@ -3,7 +3,7 @@
  * apps send these names back, so never rename one.
  */
 export const NOTIFICATION_CATEGORIES = [
-  { category: "newMeetings", label: "New meetings" },
+  { category: "newMeetings", label: "New and moved meetings" },
   { category: "nominations", label: "Nominations closing" },
   { category: "voting", label: "Voting" },
   { category: "bookPicked", label: "Book picked" },
@@ -18,6 +18,7 @@ export type NotificationCategory =
 /** What the app notifies people about, and the switch that mutes each. */
 export const NOTIFICATION_KINDS = {
   meetingScheduled: "newMeetings",
+  meetingMoved: "newMeetings",
   bookPicked: "bookPicked",
   joinRequested: "clubAdmin",
   joinApproved: "joinApproved",
@@ -53,7 +54,7 @@ export const CLUB_NOTIFICATIONS = [
   {
     group: "meetings",
     label: "Meeting reminders",
-    description: "A week before and the day before",
+    description: "A week before, the day before, and if the date changes",
   },
 ] as const;
 

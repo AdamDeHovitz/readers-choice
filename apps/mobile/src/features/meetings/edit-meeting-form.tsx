@@ -5,7 +5,10 @@ import {
   fromDateTimeInput,
   toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
-import { isMeetingOver } from "@readers-choice/core/meeting-schedule";
+import {
+  isMeetingMoved,
+  isMeetingOver,
+} from "@readers-choice/core/meeting-schedule";
 import { useOperationMutation } from "@/api/queries";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
@@ -63,6 +66,15 @@ export function EditMeetingForm({
   const needsNominationDeadline =
     !meeting.isFinalized && !choice.choosing && !!values.votingDeadline;
 
+  const newDate = fromDateTimeInput(values.meetingDate) ?? meeting.meetingDate;
+  // Changing a book that was already picked tells nobody.
+  const setsBook =
+    !!choice.book &&
+    !meeting.isFinalized &&
+    !isMeetingOver({ meetingDate: newDate });
+  const moves =
+    meeting.notifiesMoves && isMeetingMoved(meeting.meetingDate, newDate);
+
   return (
     <View style={styles.form}>
       <MeetingBookField
@@ -71,21 +83,6 @@ export function EditMeetingForm({
         onChange={setChoice}
         disabled={pending}
       />
-      {/* Changing a book that was already picked tells nobody. */}
-      {choice.book &&
-        !meeting.isFinalized &&
-        !isMeetingOver({
-          meetingDate:
-            fromDateTimeInput(values.meetingDate) ?? meeting.meetingDate,
-        }) && (
-          <RowGroup>
-            <SwitchRow
-              label="Notify the club"
-              value={notifyClub}
-              onChange={setNotifyClub}
-            />
-          </RowGroup>
-        )}
       <MeetingFields
         bookClubId={meeting.club.id}
         values={values}
@@ -94,6 +91,15 @@ export function EditMeetingForm({
         needsNominationDeadline={needsNominationDeadline}
         disabled={pending}
       />
+      {(setsBook || moves) && (
+        <RowGroup>
+          <SwitchRow
+            label="Notify the club"
+            value={notifyClub}
+            onChange={setNotifyClub}
+          />
+        </RowGroup>
+      )}
       {update.isError && <Alert message={update.error.message} />}
       <Button
         title="Save changes"
