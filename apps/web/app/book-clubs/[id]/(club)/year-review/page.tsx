@@ -89,6 +89,7 @@ export default async function YearReviewPage({
           bookClubId={bookClubId}
           year={review.year}
           publishedAt={review.publishedAt}
+          canPublish={review.canPublish}
         />
       )}
 

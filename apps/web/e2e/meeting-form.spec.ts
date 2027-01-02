@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { clubs, logIn, users } from "./seed";
+import { clubs, logIn, meetings, users } from "./seed";
 
 test("a new meeting suggests deadlines, which can be cleared", async ({
   page,
@@ -33,4 +33,29 @@ test("a new meeting suggests deadlines, which can be cleared", async ({
   await clear.click();
   await expect(message).toBeHidden();
   await expect(create).toBeEnabled();
+});
+
+test("moving a meeting moves its deadlines, until one is edited", async ({
+  page,
+}) => {
+  await logIn(page, users.dave);
+  await page.goto(`/meetings/${meetings.otherClub}`);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+
+  const form = page.getByRole("dialog");
+  const date = form.getByLabel("Meeting date & time");
+  const voting = form.getByLabel(/^Voting deadline/);
+  const stored = await voting.innerText();
+  const pick = async (day: RegExp) => {
+    await date.click();
+    await form.getByRole("button", { name: /next month/i }).click();
+    await form.getByRole("button", { name: day }).click();
+  };
+
+  await pick(/ 15th,/);
+  await expect(voting).not.toHaveText(stored);
+
+  await form.getByRole("button", { name: "Clear" }).last().click();
+  await pick(/ 15th,/);
+  await expect(voting).toHaveText("Pick a date");
 });

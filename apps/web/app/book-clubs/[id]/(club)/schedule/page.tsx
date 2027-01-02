@@ -51,7 +51,11 @@ export default async function SchedulePage({
           </>
         }
       />
-      <MeetingTimeline bookClubId={bookClubId} meetings={meetings} />
+      <MeetingTimeline
+        bookClubId={bookClubId}
+        meetings={meetings}
+        canManage={canSchedule}
+      />
     </>
   );
 }

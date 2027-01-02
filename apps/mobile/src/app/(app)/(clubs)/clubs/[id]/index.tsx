@@ -9,8 +9,7 @@ import { getThemeDeck } from "@readers-choice/contract/themes";
 import { clubSetup } from "@readers-choice/core/club-setup";
 import {
   clubHomeMeetings,
-  getMeetingPhase,
-  UP_NEXT_ACTIONS,
+  upNextAction,
 } from "@readers-choice/core/meeting-schedule";
 import { count } from "@readers-choice/core/plural";
 import { themesWaiting } from "@readers-choice/core/theme-deck";
@@ -64,10 +63,11 @@ export default function ClubHome() {
                 bookClubId={id}
                 meeting={next}
                 hasMeetings={data.meetings.length > 0}
+                canManage={data.canSchedule}
                 action={
                   next ? (
                     <Button
-                      title={UP_NEXT_ACTIONS[getMeetingPhase(next)]}
+                      title={upNextAction(next, data.canSchedule)}
                       variant="secondary"
                       onPress={() =>
                         router.push({
@@ -94,7 +94,11 @@ export default function ClubHome() {
             {others.length > 0 && (
               <View style={styles.links}>
                 {others.map((meeting) => (
-                  <OtherMeetingRow key={meeting.id} meeting={meeting} />
+                  <OtherMeetingRow
+                    key={meeting.id}
+                    meeting={meeting}
+                    canManage={data.canSchedule}
+                  />
                 ))}
               </View>
             )}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  adminTodo,
   clubHomeMeetings,
   otherMeetingAction,
   getMeetingPhase,
@@ -7,6 +8,7 @@ import {
   isNominationClosed,
   isVotingClosed,
   splitMeetingTimeline,
+  upNextAction,
   upNextDeadline,
 } from "./meeting-schedule";
 
@@ -112,32 +114,71 @@ describe("upNextDeadline", () => {
   const schedule = (
     nominationDeadline: string | null,
     votingDeadline: string | null,
-    isFinalized = false
-  ) => ({ isFinalized, nominationDeadline, votingDeadline });
+    isFinalized = false,
+    nominationCount = 2
+  ) => ({ isFinalized, nominationDeadline, votingDeadline, nominationCount });
 
   it("names the deadline of the open phase", () => {
-    expect(upNextDeadline(schedule(after, after), now)).toEqual({
+    expect(upNextDeadline(schedule(after, after), false, now)).toEqual({
       label: "Nominations close",
       at: after,
     });
-    expect(upNextDeadline(schedule(before, after), now)).toEqual({
+    expect(upNextDeadline(schedule(before, after), false, now)).toEqual({
       label: "Voting closes",
       at: after,
     });
   });
 
   it("says the club is waiting once both deadlines pass", () => {
-    expect(upNextDeadline(schedule(before, before), now)).toEqual({
-      label: "Waiting for an admin to pick the book",
-      at: null,
+    for (const nominated of [2, 0]) {
+      const meeting = schedule(before, before, false, nominated);
+      expect(upNextDeadline(meeting, false, now)).toEqual({
+        label: "Waiting for an admin to pick the book",
+        at: null,
+      });
+    }
+  });
+
+  it("tells admins why it's their turn", () => {
+    expect(upNextDeadline(schedule(before, before), true, now)).toEqual({
+      label: "Voting closed",
+      at: before,
     });
+    expect(
+      upNextDeadline(schedule(before, before, false, 0), true, now)
+    ).toEqual({ label: "No books nominated", at: null });
   });
 
   it("has nothing to say without a deadline or once finalized", () => {
-    expect(upNextDeadline(schedule(null, null), now)).toBeNull();
-    expect(upNextDeadline(schedule(before, null), now)).toBeNull();
-    expect(upNextDeadline(schedule(after, after, true), now)).toBeNull();
+    expect(upNextDeadline(schedule(null, null), false, now)).toBeNull();
+    expect(upNextDeadline(schedule(before, null), false, now)).toBeNull();
+    expect(upNextDeadline(schedule(after, after, true), false, now)).toBeNull();
   });
+});
+
+describe("upNextAction", () => {
+  it.each([
+    ["nominating", after, after, 0, "Nominate a book", "Nominate a book"],
+    ["voting", before, after, 2, "Vote on the book", "Vote on the book"],
+    ["voting on nothing", before, after, 0, "View meeting", "Set the book"],
+    ["voting closed", before, before, 2, "See the results", "Pick the book"],
+    ["closed with no books", before, before, 0, "View meeting", "Set the book"],
+  ])(
+    "%s",
+    (_, nominationDeadline, votingDeadline, nominationCount, member, admin) => {
+      const meeting = {
+        isFinalized: false,
+        nominationDeadline,
+        votingDeadline,
+        nominationCount,
+      };
+      expect(upNextAction(meeting, false, now)).toBe(member);
+      expect(upNextAction(meeting, true, now)).toBe(admin);
+      const picked = { ...meeting, isFinalized: true };
+      expect(upNextAction(picked, true, now)).toBe("View meeting");
+      expect(adminTodo(picked, now)).toBeNull();
+    }
+  );
 });
 
 describe("splitMeetingTimeline", () => {
@@ -320,16 +361,24 @@ describe("otherMeetingAction", () => {
     isFinalized: false,
     nominationDeadline: before,
     votingDeadline: after,
+    nominationCount: 2,
     selectedBook: null,
   };
 
   it("offers the book once there is one, else the phase's step", () => {
-    expect(otherMeetingAction(meeting, now)).toBe("Vote on the book");
+    expect(otherMeetingAction(meeting, false, now)).toBe("Vote on the book");
     expect(
       otherMeetingAction(
         { ...meeting, isFinalized: true, selectedBook: { title: "Dune" } },
+        true,
         now
       )
     ).toBe("Read Dune");
+  });
+
+  it("asks an admin to pick the book once voting has closed", () => {
+    const closed = { ...meeting, votingDeadline: before };
+    expect(otherMeetingAction(closed, true, now)).toBe("Pick the book");
+    expect(otherMeetingAction(closed, false, now)).toBe("See the results");
   });
 });

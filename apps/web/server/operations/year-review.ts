@@ -51,7 +51,14 @@ export const getYearReview = implement(
       .sort((a, b) => b - a);
 
     if (!canEdit && !row.publishedAt) {
-      return { year, years, canEdit, publishedAt: null, awards: [] };
+      return {
+        year,
+        years,
+        canEdit,
+        publishedAt: null,
+        canPublish: false,
+        awards: [],
+      };
     }
 
     const input = await yearReview.loadYearReviewInput(
@@ -80,7 +87,14 @@ export const getYearReview = implement(
         (award) =>
           canEdit || (!award.hidden && award.outcome.status === "ready")
       );
-    return { year, years, canEdit, publishedAt: row.publishedAt, awards };
+    return {
+      year,
+      years,
+      canEdit,
+      publishedAt: row.publishedAt,
+      canPublish: canEdit && input.meetings.some((m) => m.pick !== null),
+      awards,
+    };
   }
 );
 

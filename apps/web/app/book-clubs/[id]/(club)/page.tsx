@@ -97,12 +97,17 @@ export default async function BookClubPage({ params }: BookClubPageProps) {
           bookClubId={id}
           meeting={next}
           hasMeetings={meetings.length > 0}
+          canManage={canSchedule}
         />
       )}
       {others.length > 0 && (
         <div className="space-y-3">
           {others.map((meeting) => (
-            <OtherMeetingLink key={meeting.id} meeting={meeting} />
+            <OtherMeetingLink
+              key={meeting.id}
+              meeting={meeting}
+              canManage={canSchedule}
+            />
           ))}
         </div>
       )}

@@ -66,6 +66,11 @@ export const getYearReview = defineContract({
     /** Whether the viewer may hide, edit and publish awards. */
     canEdit: z.boolean(),
     publishedAt: z.string().nullable(),
+    /**
+     * Whether to offer the viewer to publish it: an admin, once the club has
+     * picked a book that year. A published one can always be taken back.
+     */
+    canPublish: z.boolean(),
     awards: z.array(yearReviewAward),
   }),
   cacheKey: ({ bookClubId, year }) => keys.clubYearReview(bookClubId, year),
