@@ -6,7 +6,7 @@ name: Verification
 # the file, and a skipped job counts as passing.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, next-build]
     types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
 
 permissions:

@@ -1,6 +1,7 @@
 {
   "permissions": {
     "ask": [
+      "Bash(*mobile-build.sh build*)",
       "Bash(eas build)",
       "Bash(eas build *)",
       "Bash(eas build:dev*)",
