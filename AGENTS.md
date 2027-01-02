@@ -44,7 +44,8 @@ Every website feature is also in the mobile app, or listed in `apps/mobile/parit
 - Every exported `"use server"` function is a public endpoint, and the service-role key bypasses RLS. Authorize every action with `requireMember`/`requireAdmin` (`apps/web/server/authz.ts`).
 - The Supabase MCP tools point at **production**. Use `npm run db:sql` for local data, and apply migrations only when asked.
 - Migrations go live before the code that uses them, so they must work with the deployed code.
-- Ask before starting an EAS build (`eas build`): the Free plan allows 15 iOS builds a month. Test in the Simulator instead (`ios-simulator` skill). App updates don't count against it and don't need asking: publish them with `scripts/mobile-update.sh`, not `eas update`. See "Get a change onto phones" in `apps/mobile/README.md`.
+- A change to the iPhone app's native code (native packages, the Expo SDK, the icon, most of `app.config.ts`) needs a new build. Its PR goes into the `next-build` branch, never `main`, where it would stop app updates from reaching phones. See "Queue a change that needs a build" in `apps/mobile/README.md`. CI's Native code job catches mistakes.
+- Ask before starting an EAS build (`scripts/mobile-build.sh build`, not `eas build`: it refuses while work is still waiting in `next-build`): the Free plan allows 15 iOS builds a month. Test in the Simulator instead (`ios-simulator` skill). App updates don't count against it and don't need asking: publish them with `scripts/mobile-update.sh`, not `eas update`. See "Get a change onto phones" in `apps/mobile/README.md`.
 - Merging to `main` deploys to production. CI and staging previews: `docs/ci-and-previews.md`.
 - Render book descriptions as HTML only via `sanitizeDescription`. OverDrive/Libby lookups (`packages/core/libraries/overdrive.ts`) use undocumented endpoints: fail soft and never send patron data.
 
