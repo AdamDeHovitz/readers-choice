@@ -55,6 +55,7 @@ export default function ClubSchedule() {
             bookClubId={id}
             meeting={item}
             upcoming={section.upcoming}
+            canManage={query.data?.canSchedule ?? false}
           />
         </View>
       )}

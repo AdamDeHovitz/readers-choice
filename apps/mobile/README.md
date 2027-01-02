@@ -64,9 +64,6 @@ This skips Apple's review and reaches everyone on the builds it lists. Phones
 download it the first time the app opens and show it the second. Test first with
 `scripts/ios-sim.sh js`, and let the website deploy if the app needs it.
 
-Ship urgent fixes before merging native changes: after that, updates from `main`
-only reach people who have a build with those changes.
-
 **To undo a bad update,** pass its group ID. Without one, the command asks which
 update to send, and picking the bad one sends it again.
 
@@ -76,23 +73,53 @@ npx eas-cli update:list --branch production   # the newest is the bad one
 npx eas-cli update:rollback <group ID>
 ```
 
+### Queue a change that needs a build
+
+Once `main` has native code that no build has, updates from `main` reach nobody.
+So native changes wait in the `next-build` branch, and `main` stays free to send
+updates. `scripts/native-change.sh` says whether your branch has one, and CI's
+Native code job fails a PR into `main` that does.
+
+1. Put whatever doesn't need the build, such as website and API changes, in its
+   own PR into `main`. Nothing in `next-build` is live until the build.
+2. Open the native PR into `next-build`: `gh pr create --base next-build`, or
+   `gh pr edit <pr> --base next-build`. Changing the
+   base doesn't rerun CI, so push a commit after. Merge it like any other PR.
+
+`next-build` exists only while something is waiting. If it doesn't, start it from
+`main`, and once your change is merged into it, open its draft PR into `main`,
+which shows what's queued:
+
+```bash
+git push origin origin/main:refs/heads/next-build
+gh pr create --draft --base main --head next-build --title "chore: next iPhone build"
+```
+
+Bring `main` into it with a merge commit pushed straight to `next-build`, at least
+before shipping.
+
 ### Ship a build
 
 Expo's Free plan allows 15 iOS builds a month, so batch native changes and test
 with `scripts/ios-sim.sh build`, which is free. `npx eas-cli build:list` shows
 what's been used.
 
-1. If Apple has approved the current `version` in `app.config.ts`, raise it and
-   merge. Build numbers go up by themselves.
-2. Build and upload:
+1. See what's waiting: `scripts/mobile-build.sh queue`. Merge or close the open
+   PRs it lists.
+2. If Apple has approved the current `version` in `app.config.ts`, raise it in
+   `next-build`. Build numbers go up by themselves.
+3. Publish any app updates `main` still owes people on the current build. After
+   the next step, updates only reach the new one.
+4. Merge `main` into `next-build`, then mark the `next-build` PR ready and merge
+   it. That deletes the branch, which marks the queue as empty.
+5. From an up-to-date `main`, build and upload. This refuses to run while
+   anything is still queued:
 
    ```bash
-   cd apps/mobile
-   npx eas-cli build --platform ios --profile production
-   npx eas-cli submit --platform ios --profile production --latest
+   scripts/mobile-build.sh build
    ```
 
-3. Install it from TestFlight. To release it, add the version in App Store
+6. Install it from TestFlight. To release it, add the version in App Store
    Connect under Distribution, choose the build and submit it for review.
 
 ### Google sign-in

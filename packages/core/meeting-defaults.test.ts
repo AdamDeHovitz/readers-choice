@@ -3,7 +3,10 @@ import {
   DEFAULT_MEETING_TIME,
   nominationDeadlineFor,
   suggestMeetingSchedule,
+  toScheduleInput,
+  votesTooLate,
   withMeetingDate,
+  withMovedDate,
   withNominationDeadline,
   type PastMeetingSchedule,
 } from "./meeting-defaults";
@@ -226,6 +229,132 @@ describe("withMeetingDate", () => {
       votingDeadline: "2026-11-18T21:00",
     });
   });
+});
+
+describe("withMovedDate", () => {
+  const now = new Date(2026, 10, 10, 12); // Tue Nov 10 2026, noon
+  type Stored = PastMeetingSchedule & { isFinalized: boolean };
+  const stored = (
+    nominationDeadline: string | null,
+    votingDeadline: string | null,
+    isFinalized = false
+  ): Stored => ({
+    ...meeting(at(2026, 11, 24), nominationDeadline, votingDeadline),
+    isFinalized,
+  });
+  const move = (from: Stored, meetingDate: string) => {
+    const moved = withMovedDate(toScheduleInput(from), meetingDate, from, now);
+    expect(moved.meetingDate).toBe(meetingDate);
+    return [moved.nominationDeadline, moved.votingDeadline];
+  };
+  const nominating = stored(at(2026, 11, 15, 21), at(2026, 11, 18, 21));
+  const voting = stored(at(2026, 11, 8, 21), at(2026, 11, 18, 21));
+
+  it.each<[string, Stored, string, [string, string]]>([
+    [
+      "moves both as far as the meeting",
+      nominating,
+      "2026-12-01T19:00",
+      ["2026-11-22T21:00", "2026-11-25T21:00"],
+    ],
+    [
+      "moves both earlier",
+      nominating,
+      "2026-11-20T19:00",
+      ["2026-11-11T21:00", "2026-11-14T21:00"],
+    ],
+    [
+      "starts over when they would have passed",
+      nominating,
+      "2026-11-15T19:00",
+      ["2026-11-11T21:00", "2026-11-12T21:00"],
+    ],
+    [
+      "leaves them when there's no time for a vote",
+      nominating,
+      "2026-11-12T19:00",
+      ["2026-11-15T21:00", "2026-11-18T21:00"],
+    ],
+    [
+      "doesn't reopen nominations that have closed",
+      voting,
+      "2026-12-01T19:00",
+      ["2026-11-08T21:00", "2026-11-25T21:00"],
+    ],
+    [
+      "starts the vote over without reopening nominations",
+      voting,
+      "2026-11-15T19:00",
+      ["2026-11-08T21:00", "2026-11-12T21:00"],
+    ],
+    [
+      "leaves a vote that's over",
+      stored(at(2026, 11, 5), at(2026, 11, 9)),
+      "2026-12-01T19:00",
+      ["2026-11-05T19:00", "2026-11-09T19:00"],
+    ],
+    [
+      "leaves a meeting whose book is picked",
+      { ...nominating, isFinalized: true },
+      "2026-12-01T19:00",
+      ["2026-11-15T21:00", "2026-11-18T21:00"],
+    ],
+    ["adds none", stored(null, null), "2026-12-01T19:00", ["", ""]],
+    [
+      "adds no voting deadline",
+      stored(at(2026, 11, 15), null),
+      "2026-11-15T19:00",
+      ["2026-11-11T21:00", ""],
+    ],
+    [
+      "brings a vote that closed after the meeting before it",
+      stored(at(2026, 11, 15), at(2026, 11, 26)),
+      "2026-12-01T19:00",
+      ["2026-11-15T21:00", "2026-11-17T21:00"],
+    ],
+  ])("%s", (_, from, meetingDate, expected) => {
+    expect(move(from, meetingDate)).toEqual(expected);
+  });
+
+  it("puts the deadlines back with the date", () => {
+    // To the minute as the form opens it, so nothing looks edited.
+    const from = stored("2026-11-15T21:00:45.678Z", "2026-11-18T21:00:45.678Z");
+    const form = toScheduleInput(from);
+    const moved = withMovedDate(form, "2026-12-01T19:00", from, now);
+    expect(moved).not.toMatchObject(form);
+    expect(withMovedDate(moved, form.meetingDate, from, now)).toEqual(form);
+  });
+
+  it.each([
+    ["changed", "2026-11-19T20:00"],
+    ["cleared", ""],
+  ])("leaves deadlines alone once one is %s", (_, votingDeadline) => {
+    const form = { ...toScheduleInput(nominating), votingDeadline };
+    expect(withMovedDate(form, "2026-12-01T19:00", nominating, now)).toEqual({
+      ...form,
+      meetingDate: "2026-12-01T19:00",
+    });
+  });
+
+  it("never suggests a vote that closes after the meeting", () => {
+    for (let days = 3; days <= 60; days++) {
+      const date = toDateTimeInput(at(2026, 11, 10 + days));
+      for (const from of [nominating, voting]) {
+        const form = withMovedDate(toScheduleInput(from), date, from, now);
+        expect(votesTooLate(form)).toBe(false);
+      }
+    }
+  });
+});
+
+it.each([
+  ["before the meeting", "2026-12-01T19:00", "2026-12-01T18:59", false],
+  ["as it starts", "2026-12-01T19:00", "2026-12-01T19:00", false],
+  ["after it starts", "2026-12-01T19:00", "2026-12-01T19:01", true],
+  ["never", "2026-12-01T19:00", "", false],
+  ["before there's a date", "", "2026-12-01T19:00", false],
+])("votesTooLate: voting closes %s", (_, meetingDate, votingDeadline, late) => {
+  expect(votesTooLate({ meetingDate, votingDeadline })).toBe(late);
 });
 
 describe("nominationDeadlineFor", () => {

@@ -30,8 +30,15 @@ function MeetingIcon({ meeting }: { meeting: ClubMeeting }) {
  * The club home's way into a meeting other than the next one: "Vote on the
  * book for February 9" or "Read Dune for February 9".
  */
-export function OtherMeetingLink({ meeting }: { meeting: ClubMeeting }) {
-  const deadline = upNextDeadline(meeting);
+export function OtherMeetingLink({
+  meeting,
+  canManage,
+}: {
+  meeting: ClubMeeting;
+  /** Admins are told what a meeting needs from them. */
+  canManage: boolean;
+}) {
+  const deadline = upNextDeadline(meeting, canManage);
   return (
     <Link
       href={`/meetings/${meeting.id}`}
@@ -40,7 +47,7 @@ export function OtherMeetingLink({ meeting }: { meeting: ClubMeeting }) {
       <MeetingIcon meeting={meeting} />
       <span className="min-w-0 flex-1">
         <span className="block font-bold">
-          {otherMeetingAction(meeting)} for{" "}
+          {otherMeetingAction(meeting, canManage)} for{" "}
           <LocalDate iso={meeting.meetingDate} format="monthDay" />
         </span>
         <span className="text-muted-foreground block text-sm">

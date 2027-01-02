@@ -13,18 +13,24 @@ const VARIANTS = {
   finalized: "primary",
 } as const satisfies Record<MeetingPhase, string>;
 
-/** A meeting's phase, as decided by packages/core/meeting-schedule. */
+/**
+ * A meeting's phase, as decided by packages/core/meeting-schedule, or what it
+ * needs from the reader instead.
+ */
 export function MeetingStatusBadge({
   meeting,
+  todo,
   className,
 }: {
   meeting: MeetingSchedule;
+  /** From `adminTodo`, in a list, which has no button saying it. */
+  todo?: string | null;
   className?: string;
 }) {
   const phase = getMeetingPhase(meeting);
   return (
-    <Badge variant={VARIANTS[phase]} className={className}>
-      {MEETING_PHASE_LABELS[phase]}
+    <Badge variant={todo ? "active" : VARIANTS[phase]} className={className}>
+      {todo ?? MEETING_PHASE_LABELS[phase]}
     </Badge>
   );
 }

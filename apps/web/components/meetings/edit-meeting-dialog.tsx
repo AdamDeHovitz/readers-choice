@@ -12,10 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { PencilIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { fromDateTimeInput } from "@readers-choice/core/datetime-input";
 import {
-  fromDateTimeInput,
-  toDateTimeInput,
-} from "@readers-choice/core/datetime-input";
+  toScheduleInput,
+  withMovedDate,
+} from "@readers-choice/core/meeting-defaults";
 import {
   isMeetingMoved,
   isMeetingOver,
@@ -44,13 +45,8 @@ function toFoundBook(book: Meeting["selectedBook"]): FoundBook | null {
 }
 
 function toFormValues(meeting: Meeting): MeetingFormValues {
-  const { meetingDate, nominationDeadline, votingDeadline } = meeting;
   return {
-    meetingDate: toDateTimeInput(meetingDate),
-    nominationDeadline: nominationDeadline
-      ? toDateTimeInput(nominationDeadline)
-      : "",
-    votingDeadline: votingDeadline ? toDateTimeInput(votingDeadline) : "",
+    ...toScheduleInput(meeting),
     themeName: meeting.theme?.name ?? "",
     details: meeting.details ?? "",
   };
@@ -61,6 +57,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"details" | "book">("details");
   const [values, setValues] = useState(() => toFormValues(meeting));
+  const [openedAt, setOpenedAt] = useState(() => new Date());
   const [selectedBook, setSelectedBook] = useState<FoundBook | null>(() =>
     toFoundBook(currentBook)
   );
@@ -74,6 +71,7 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
   function resetDialog() {
     setStep("details");
     setValues(toFormValues(meeting));
+    setOpenedAt(new Date());
     setSelectedBook(toFoundBook(currentBook));
     setChangeBook(false);
     setNotifyClub(true);
@@ -142,7 +140,11 @@ export function EditMeetingDialog({ meeting }: { meeting: Meeting }) {
             bookClubId={meeting.club.id}
             values={values}
             onValueChange={(field, value) =>
-              setValues((prev) => ({ ...prev, [field]: value }))
+              setValues((prev) =>
+                field === "meetingDate"
+                  ? withMovedDate(prev, value, meeting, openedAt)
+                  : { ...prev, [field]: value }
+              )
             }
             currentBook={currentBook}
             isFinalized={meeting.isFinalized}

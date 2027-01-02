@@ -4,7 +4,9 @@ name: Expo health
 # of its Expo SDK, so its answer changes when Expo publishes a patch, not when
 # we change code. It runs on a schedule (and on demand) instead of on PRs,
 # where it would fail unrelated changes. When it fails: `npx expo install
-# --check` in apps/mobile shows the upgrades; open a PR with them.
+# --check` in apps/mobile shows the upgrades; open a PR with them into
+# next-build (apps/mobile/README.md). It checks next-build while that exists, so
+# upgrades already waiting for a build don't fail it every week.
 
 on:
   schedule:
@@ -20,5 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Use next-build if it exists
+        run: |
+          if git ls-remote --exit-code origin refs/heads/next-build; then
+            git fetch --depth=1 origin next-build
+            git checkout --detach FETCH_HEAD
+          fi
       - uses: ./.github/actions/setup
       - run: npm run doctor -w @readers-choice/mobile

@@ -14,8 +14,7 @@ import { Button } from "@/components/ui/button";
 import { LocalDate } from "@/components/ui/local-date";
 import { nothingScheduled } from "@readers-choice/core/club-setup";
 import {
-  getMeetingPhase,
-  UP_NEXT_ACTIONS,
+  upNextAction,
   upNextDeadline,
 } from "@readers-choice/core/meeting-schedule";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
@@ -35,11 +34,14 @@ export function UpNextCard({
   bookClubId,
   meeting,
   hasMeetings,
+  canManage,
 }: {
   bookClubId: string;
   meeting: ClubMeeting | null;
   /** Whether the club has any meetings, past ones included. */
   hasMeetings: boolean;
+  /** Admins are told what the meeting needs from them. */
+  canManage: boolean;
 }) {
   if (!meeting) {
     const { title, description } = nothingScheduled(hasMeetings);
@@ -61,7 +63,7 @@ export function UpNextCard({
   }
 
   const book = meeting.selectedBook;
-  const deadline = upNextDeadline(meeting);
+  const deadline = upNextDeadline(meeting, canManage);
 
   return (
     <section className={CARD}>
@@ -141,7 +143,7 @@ export function UpNextCard({
       )}
       <Button asChild size="lg" className={BUTTON}>
         <Link href={`/meetings/${meeting.id}`}>
-          {UP_NEXT_ACTIONS[getMeetingPhase(meeting)]}
+          {upNextAction(meeting, canManage)}
           <ArrowRightIcon aria-hidden />
         </Link>
       </Button>

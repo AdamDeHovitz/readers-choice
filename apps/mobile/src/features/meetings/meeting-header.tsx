@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 import type { Meeting } from "@readers-choice/contract/meetings";
 import { formatDate } from "@readers-choice/core/date-format";
 import {
-  getMeetingPhase,
+  adminTodo,
   upNextDeadline,
 } from "@readers-choice/core/meeting-schedule";
 import { Icon, type IconName } from "@/components/icon";
@@ -21,13 +21,12 @@ export function meetingTitle(meeting: Meeting): string {
 
 /** A meeting's name, when it is, what it's waiting for, and the host's note. */
 export function MeetingHeader({ meeting }: { meeting: Meeting }) {
-  const deadline = upNextDeadline(meeting);
-  // An admin is who it's waiting for, and has the button right below.
-  const showDeadline =
-    deadline &&
-    !(
-      meeting.canManage && getMeetingPhase(meeting) === "awaiting_finalization"
-    );
+  const progress = { ...meeting, nominationCount: meeting.nominations.length };
+  // What it's waiting for an admin to do is right below.
+  const deadline =
+    meeting.canManage && adminTodo(progress)
+      ? null
+      : upNextDeadline(progress, meeting.canManage);
   return (
     <View style={styles.header}>
       <MeetingStatusBadge meeting={meeting} />
@@ -38,7 +37,7 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
         <Fact icon="calendar-outline">
           {formatDate(meeting.meetingDate, "meeting")}
         </Fact>
-        {showDeadline && (
+        {deadline && (
           <Fact icon="time-outline">
             {deadline.at
               ? `${deadline.label} ${formatDate(deadline.at, "deadline")}`

@@ -4956,6 +4956,9 @@
               "null"
             ]
           },
+          "canPublish": {
+            "type": "boolean"
+          },
           "awards": {
             "type": "array",
             "items": {
@@ -5161,6 +5164,7 @@
           "years",
           "canEdit",
           "publishedAt",
+          "canPublish",
           "awards"
         ],
         "additionalProperties": false

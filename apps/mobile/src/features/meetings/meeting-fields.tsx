@@ -4,8 +4,14 @@ import {
   toDateInput,
   toDateTimeInput,
 } from "@readers-choice/core/datetime-input";
-import { nominationDeadlineFor } from "@readers-choice/core/meeting-defaults";
-import { NOMINATION_DEADLINE_REQUIRED } from "@readers-choice/core/meeting-schedule";
+import {
+  nominationDeadlineFor,
+  votesTooLate,
+} from "@readers-choice/core/meeting-defaults";
+import {
+  NOMINATION_DEADLINE_REQUIRED,
+  VOTING_CLOSES_TOO_LATE,
+} from "@readers-choice/core/meeting-schedule";
 import { Alert } from "@/components/alert";
 import { DateTimeField } from "@/components/date-time-field";
 import { TextField } from "@/components/text-field";
@@ -124,6 +130,9 @@ export function MeetingFields({
             clearable
             disabled={disabled}
           />
+          {needsNominationDeadline && votesTooLate(values) && (
+            <Alert message={VOTING_CLOSES_TOO_LATE} />
+          )}
         </>
       )}
     </>

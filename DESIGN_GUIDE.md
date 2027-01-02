@@ -81,6 +81,8 @@ Meeting phases always render through `MeetingStatusBadge`, which asks `getMeetin
 | Voting closed    | `default`        | Waiting on an admin    |
 | Finalized        | `primary` (rust) | Settled                |
 
+In a list, an admin's badge names what a meeting needs from them (`adminTodo`: "Pick the book", "Set the book") in `active` instead.
+
 ## Typography
 
 - **Display**: Playfair Display, `font-display`. Page titles, club names, book titles in feature spots. No forced uppercase.

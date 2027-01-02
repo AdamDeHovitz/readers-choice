@@ -15,20 +15,27 @@ const VARIANTS: Record<MeetingPhase, BadgeVariant> = {
   finalized: "primary",
 };
 
-/** A meeting's phase, as decided by packages/core/meeting-schedule. */
+/**
+ * A meeting's phase, as decided by packages/core/meeting-schedule, or what it
+ * needs from the reader instead.
+ */
 export function MeetingStatusBadge({
   meeting,
+  todo,
   inverted = false,
 }: {
   meeting: MeetingSchedule;
+  /** From `adminTodo`, in a list, which has no button saying it. */
+  todo?: string | null;
   /** On a rust card: cream badge with rust text. */
   inverted?: boolean;
 }) {
   const phase = getMeetingPhase(meeting);
+  const variant = todo ? "active" : VARIANTS[phase];
   return (
     <Badge
-      label={MEETING_PHASE_LABELS[phase]}
-      variant={inverted ? "inverted" : VARIANTS[phase]}
+      label={todo ?? MEETING_PHASE_LABELS[phase]}
+      variant={inverted ? "inverted" : variant}
     />
   );
 }

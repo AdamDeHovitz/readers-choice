@@ -152,6 +152,7 @@ describe("getYearReview", () => {
         years: [2026],
         canEdit: false,
         publishedAt: null,
+        canPublish: false,
         awards: [],
       },
     });
@@ -196,6 +197,23 @@ describe("getYearReview", () => {
     });
     // With no meetings nothing is ready, so members see no awards at all.
     expect(result.data.awards).toEqual([]);
+  });
+
+  it.each([
+    ["an admin, once there's a book", admin, oneMeetingYear, true],
+    ["an admin without one", admin, emptyYear, false],
+    ["a member", member, oneMeetingYear, false],
+  ])("offers publishing to %s", async (_, viewerRow, rows, canPublish) => {
+    for (const row of viewerRow === member ? [published] : [draft, published]) {
+      const { viewer } = viewerWith([viewerRow, row, noPicks, ...rows]);
+      const { result } = await executeOperation(
+        yearReview.getYearReview,
+        viewer,
+        { bookClubId: CLUB, year: 2026 }
+      );
+      if (!result.success) throw new Error(result.error);
+      expect(result.data.canPublish).toBe(canPublish);
+    }
   });
 
   it("leaves hidden awards out for members, even when they're ready", async () => {

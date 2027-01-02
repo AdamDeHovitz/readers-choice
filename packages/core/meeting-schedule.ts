@@ -54,6 +54,10 @@ export function getMeetingPhase(
 export const NOMINATION_DEADLINE_REQUIRED =
   "Add a nomination deadline. Voting opens when nominations close.";
 
+/** Shown by a meeting's form whose voting deadline falls after the meeting. */
+export const VOTING_CLOSES_TOO_LATE =
+  "Voting closes after the meeting starts. Pick an earlier voting deadline.";
+
 /** What a meeting's status reads as, wherever it shows. */
 export const MEETING_PHASE_LABELS: Record<MeetingPhase, string> = {
   nominating: "Nominations open",
@@ -62,23 +66,66 @@ export const MEETING_PHASE_LABELS: Record<MeetingPhase, string> = {
   finalized: "Finalized",
 };
 
-/** What the club home offers to do about a meeting, by phase. */
-export const UP_NEXT_ACTIONS: Record<MeetingPhase, string> = {
+/** A meeting's schedule, and how many books are nominated for it. */
+export interface VoteProgress extends MeetingSchedule {
+  nominationCount: number;
+}
+
+/** Whether nominations closed with no book, which leaves nothing to vote on. */
+function closedEmpty(meeting: VoteProgress, now: Date): boolean {
+  return (
+    meeting.nominationCount === 0 &&
+    !meeting.isFinalized &&
+    isNominationClosed(meeting, now)
+  );
+}
+
+/**
+ * What a meeting is waiting for an admin to do: pick its book once voting has
+ * closed, or set one if none were nominated. Null while it's waiting on
+ * members, or on nobody.
+ */
+export function adminTodo(
+  meeting: VoteProgress,
+  now: Date = new Date()
+): string | null {
+  if (closedEmpty(meeting, now)) return "Set the book";
+  return getMeetingPhase(meeting, now) === "awaiting_finalization"
+    ? "Pick the book"
+    : null;
+}
+
+const UP_NEXT_ACTIONS: Record<MeetingPhase, string> = {
   nominating: "Nominate a book",
   voting: "Vote on the book",
   awaiting_finalization: "See the results",
   finalized: "View meeting",
 };
 
+/** What the club home offers to do about a meeting. */
+export function upNextAction(
+  meeting: VoteProgress,
+  canManage: boolean,
+  now: Date = new Date()
+): string {
+  const todo = canManage && adminTodo(meeting, now);
+  if (todo) return todo;
+  return closedEmpty(meeting, now)
+    ? "View meeting"
+    : UP_NEXT_ACTIONS[getMeetingPhase(meeting, now)];
+}
+
+const NO_NOMINATIONS = "No books nominated";
+
 /**
  * Shown by a meeting whose nominations closed with no book: nothing to vote
- * on, until an admin reopens them.
+ * on, until an admin reopens them or sets the book.
  */
 export function noNominationsNote(canManage: boolean) {
   return {
-    title: "No books nominated",
+    title: NO_NOMINATIONS,
     description: canManage
-      ? "To reopen nominations, edit the meeting and move its deadlines."
+      ? "Edit the meeting to set its book, or move its deadlines to reopen nominations."
       : "Nominations closed before anyone put a book forward.",
   };
 }
@@ -86,12 +133,17 @@ export function noNominationsNote(canManage: boolean) {
 /**
  * The next step's deadline for the club home: when nominations or voting
  * close (`at`, to format in the viewer's time zone), or that the club is
- * waiting on an admin. Null when there's nothing to wait for.
+ * waiting on an admin. Admins, who it's waiting for, get why instead. Null
+ * when there's nothing to wait for.
  */
 export function upNextDeadline(
-  meeting: MeetingSchedule,
+  meeting: VoteProgress,
+  canManage: boolean,
   now: Date = new Date()
 ): { label: string; at: string | null } | null {
+  if (canManage && closedEmpty(meeting, now)) {
+    return { label: NO_NOMINATIONS, at: null };
+  }
   switch (getMeetingPhase(meeting, now)) {
     case "nominating":
       return meeting.nominationDeadline
@@ -102,7 +154,9 @@ export function upNextDeadline(
         ? { label: "Voting closes", at: meeting.votingDeadline }
         : null;
     case "awaiting_finalization":
-      return { label: "Waiting for an admin to pick the book", at: null };
+      return canManage
+        ? { label: "Voting closed", at: meeting.votingDeadline }
+        : { label: "Waiting for an admin to pick the book", at: null };
     case "finalized":
       return null;
   }
@@ -173,12 +227,13 @@ export interface ClubHomeMeetings<T> {
 
 /** What an `others` row offers, before "for February 9". */
 export function otherMeetingAction(
-  meeting: MeetingSchedule & { selectedBook: { title: string } | null },
+  meeting: VoteProgress & { selectedBook: { title: string } | null },
+  canManage: boolean,
   now: Date = new Date()
 ): string {
   return meeting.selectedBook
     ? `Read ${meeting.selectedBook.title}`
-    : UP_NEXT_ACTIONS[getMeetingPhase(meeting, now)];
+    : upNextAction(meeting, canManage, now);
 }
 
 /**

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, next-build]
 
 permissions:
   contents: read
@@ -67,6 +67,22 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Bundle the iOS app
         run: npm run export:ios -w @readers-choice/mobile
+
+  # Once native code on main differs from the newest build, app updates from
+  # main reach nobody. So those changes wait in next-build, and only that
+  # branch's own PR may bring them to main.
+  native:
+    name: Native code
+    if: >-
+      github.event_name == 'pull_request' && github.base_ref == 'main' &&
+      github.head_ref != 'next-build'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # the PR merge commit and main, its first parent
+      - uses: ./.github/actions/setup
+      - run: scripts/native-change.sh HEAD^1
 
   e2e:
     name: E2E
