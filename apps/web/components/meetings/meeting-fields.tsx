@@ -5,7 +5,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeCombobox } from "@/components/themes/theme-combobox";
 import { END_OF_DAY } from "@readers-choice/core/datetime-input";
-import { NOMINATION_DEADLINE_REQUIRED } from "@readers-choice/core/meeting-schedule";
+import { votesTooLate } from "@readers-choice/core/meeting-defaults";
+import {
+  NOMINATION_DEADLINE_REQUIRED,
+  VOTING_CLOSES_TOO_LATE,
+} from "@readers-choice/core/meeting-schedule";
 
 /** Dates are date-time input values, in the reader's time zone. */
 export interface MeetingFormValues {
@@ -113,6 +117,9 @@ export function MeetingFields({
               clearable
             />
           </Field>
+          {needsNominationDeadline && votesTooLate(values) && (
+            <Alert variant="destructive">{VOTING_CLOSES_TOO_LATE}</Alert>
+          )}
         </>
       )}
     </>

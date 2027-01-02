@@ -14,13 +14,19 @@ export function PublishCard({
   bookClubId,
   year,
   publishedAt,
+  canPublish,
 }: {
   bookClubId: string;
   year: number;
   publishedAt: string | null;
+  /** False until there's a book to review. */
+  canPublish: boolean;
 }) {
   const publish = useOperationMutation(setYearReviewPublished);
   const published = publishedAt !== null;
+  const draftNote = canPublish
+    ? "Only admins can see this. Hide or edit any award, then publish for the club."
+    : `Only admins can see this. You can publish it once the club picks a book for a ${year} meeting.`;
 
   async function toggle() {
     if (!published) {
@@ -48,15 +54,17 @@ export function PublishCard({
       <Text variant="caption" muted>
         {published
           ? "Members can see the awards you've left shown. Changes show up for them right away."
-          : "Only admins can see this. Hide or edit any award, then publish for the club."}
+          : draftNote}
       </Text>
       {publish.isError && <Alert message={publish.error.message} />}
-      <Button
-        title={published ? "Unpublish" : "Publish to members"}
-        variant={published ? "secondary" : "primary"}
-        pending={publish.isPending}
-        onPress={() => void toggle()}
-      />
+      {(published || canPublish) && (
+        <Button
+          title={published ? "Unpublish" : "Publish to members"}
+          variant={published ? "secondary" : "primary"}
+          pending={publish.isPending}
+          onPress={() => void toggle()}
+        />
+      )}
     </View>
   );
 }

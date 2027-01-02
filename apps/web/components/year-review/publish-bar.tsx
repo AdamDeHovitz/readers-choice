@@ -12,13 +12,19 @@ export function PublishBar({
   bookClubId,
   year,
   publishedAt,
+  canPublish,
 }: {
   bookClubId: string;
   year: number;
   publishedAt: string | null;
+  /** False until there's a book to review. */
+  canPublish: boolean;
 }) {
   const { run, pending, error } = useAction(setYearReviewPublished);
   const published = publishedAt !== null;
+  const draftNote = canPublish
+    ? "Only admins can see this. Awards update as votes and rankings come in."
+    : `Only admins can see this. You can publish it once the club picks a book for a ${year} meeting.`;
 
   return (
     <div className="bg-card border-border mb-6 space-y-3 rounded-2xl border p-4">
@@ -34,16 +40,18 @@ export function PublishBar({
           <p className="text-muted-foreground text-sm">
             {published
               ? "Members can see the awards you've left shown. Changes show up for them right away."
-              : "Only admins can see this. Awards update as votes and rankings come in."}
+              : draftNote}
           </p>
         </div>
-        <Button
-          variant={published ? "outline" : "default"}
-          disabled={pending}
-          onClick={() => run({ bookClubId, year, published: !published })}
-        >
-          {published ? "Unpublish" : "Publish to members"}
-        </Button>
+        {(published || canPublish) && (
+          <Button
+            variant={published ? "outline" : "default"}
+            disabled={pending}
+            onClick={() => run({ bookClubId, year, published: !published })}
+          >
+            {published ? "Unpublish" : "Publish to members"}
+          </Button>
+        )}
       </div>
       {error && <Alert variant="destructive">{error}</Alert>}
     </div>

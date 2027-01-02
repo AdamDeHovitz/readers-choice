@@ -1,6 +1,11 @@
 import { StyleSheet, View } from "react-native";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
 import { formatDate } from "@readers-choice/core/date-format";
+import {
+  adminTodo,
+  getMeetingPhase,
+  MEETING_PHASE_LABELS,
+} from "@readers-choice/core/meeting-schedule";
 import { Icon } from "@/components/icon";
 import { PressableLink } from "@/components/pressable-link";
 import { Text } from "@/components/text";
@@ -21,14 +26,18 @@ export function MeetingRow({
   bookClubId,
   meeting,
   upcoming,
+  canManage,
 }: {
   bookClubId: string;
   meeting: ClubMeeting;
   /** Upcoming meetings get the sage date tile. */
   upcoming: boolean;
+  /** Admins see which meetings wait for them. */
+  canManage: boolean;
 }) {
   const largeText = useLargeText();
   const book = meeting.selectedBook;
+  const todo = canManage ? adminTodo(meeting) : null;
   const title =
     meeting.theme?.name ?? formatDate(meeting.meetingDate, "monthYear");
 
@@ -43,10 +52,10 @@ export function MeetingRow({
         accessibilityLabel={[
           title,
           formatDate(meeting.meetingDate, "date"),
-          book ? `${book.title} by ${book.author}` : null,
-        ]
-          .filter(Boolean)
-          .join(", ")}
+          book
+            ? `${book.title} by ${book.author}`
+            : (todo ?? MEETING_PHASE_LABELS[getMeetingPhase(meeting)]),
+        ].join(", ")}
       >
         <View
           style={[
@@ -78,7 +87,7 @@ export function MeetingRow({
               {book.title} by {book.author}
             </Text>
           ) : (
-            <MeetingStatusBadge meeting={meeting} />
+            <MeetingStatusBadge meeting={meeting} todo={todo} />
           )}
         </View>
         <Icon name="chevron-forward" size={18} color={colors.mutedForeground} />

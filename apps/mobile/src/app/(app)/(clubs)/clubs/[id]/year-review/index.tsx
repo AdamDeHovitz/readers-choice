@@ -54,6 +54,7 @@ export default function YearReview() {
                 bookClubId={id}
                 year={year}
                 publishedAt={review.publishedAt}
+                canPublish={review.canPublish}
               />
             )}
             {review.awards.length === 0 ? (

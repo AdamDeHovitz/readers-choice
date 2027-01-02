@@ -6,7 +6,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/page-header";
 import { LocalDate } from "@/components/ui/local-date";
 import { cn } from "@/lib/utils";
-import { splitMeetingTimeline } from "@readers-choice/core/meeting-schedule";
+import {
+  adminTodo,
+  splitMeetingTimeline,
+} from "@readers-choice/core/meeting-schedule";
 import type { ClubMeeting } from "@readers-choice/contract/meetings";
 import { MeetingStatusBadge } from "./meeting-status-badge";
 
@@ -14,10 +17,13 @@ import { MeetingStatusBadge } from "./meeting-status-badge";
 export function MeetingTimeline({
   bookClubId,
   meetings,
+  canManage,
   now = new Date(),
 }: {
   bookClubId: string;
   meetings: ClubMeeting[];
+  /** Admins see which meetings wait for them. */
+  canManage: boolean;
   now?: Date;
 }) {
   if (meetings.length === 0) {
@@ -36,12 +42,21 @@ export function MeetingTimeline({
     <div className="space-y-8">
       {upcoming.length > 0 && (
         <Section title="Upcoming">
-          <MeetingList bookClubId={bookClubId} meetings={upcoming} highlight />
+          <MeetingList
+            bookClubId={bookClubId}
+            meetings={upcoming}
+            canManage={canManage}
+            highlight
+          />
         </Section>
       )}
       {past.length > 0 && (
         <Section title="Past">
-          <MeetingList bookClubId={bookClubId} meetings={past} />
+          <MeetingList
+            bookClubId={bookClubId}
+            meetings={past}
+            canManage={canManage}
+          />
         </Section>
       )}
     </div>
@@ -51,10 +66,12 @@ export function MeetingTimeline({
 function MeetingList({
   bookClubId,
   meetings,
+  canManage,
   highlight = false,
 }: {
   bookClubId: string;
   meetings: ClubMeeting[];
+  canManage: boolean;
   highlight?: boolean;
 }) {
   return (
@@ -97,7 +114,11 @@ function MeetingList({
                     </span>
                   </p>
                 ) : (
-                  <MeetingStatusBadge meeting={meeting} className="mt-1" />
+                  <MeetingStatusBadge
+                    meeting={meeting}
+                    todo={canManage ? adminTodo(meeting) : null}
+                    className="mt-1"
+                  />
                 )}
               </div>
 

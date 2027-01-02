@@ -10,6 +10,7 @@ import {
   toDateInput,
   toDateTimeInput,
 } from "./datetime-input";
+import { isNominationClosed, isVotingClosed } from "./meeting-schedule";
 
 export interface PastMeetingSchedule {
   meetingDate: string;
@@ -135,7 +136,8 @@ function firstDeadlines(meetingDate: Date, now: Date): Deadlines {
 
 /**
  * Deadlines the same number of days before the meeting as the club's last
- * vote, at the same times. Null without one, or if they'd have passed.
+ * vote, at the same times. Null without one, or if they'd have passed or fall
+ * after the meeting.
  */
 function usualDeadlines(
   meetingDate: Date,
@@ -150,7 +152,9 @@ function usualDeadlines(
     const last = new Date(iso);
     const daysBefore = calendarDaysBetween(last, new Date(voted.meetingDate));
     const shifted = shiftDays(meetingDate, -daysBefore, last);
-    return shifted > now ? toDateTimeInput(shifted.toISOString()) : "";
+    return shifted > now && shifted <= meetingDate
+      ? toDateTimeInput(shifted.toISOString())
+      : "";
   };
 
   const votingDeadline = deadline(voted.votingDeadline);
@@ -177,8 +181,23 @@ function suggestDeadlines(
 }
 
 /**
- * A new meeting's form with its date changed. Deadlines follow the date until
+ * A form with its meeting date changed. Deadlines follow the date until
  * someone changes or clears one; from then on both stay as they are.
+ */
+function followDate<T extends Deadlines & { meetingDate: string }>(
+  form: T,
+  meetingDate: string,
+  suggest: (meetingDate: string) => Deadlines
+): T {
+  const suggested = suggest(form.meetingDate);
+  const untouched =
+    form.nominationDeadline === suggested.nominationDeadline &&
+    form.votingDeadline === suggested.votingDeadline;
+  return { ...form, meetingDate, ...(untouched && suggest(meetingDate)) };
+}
+
+/**
+ * A new meeting's form with its date changed.
  *
  * @param now when the form opened: the suggestions it has are from then.
  */
@@ -188,15 +207,75 @@ export function withMeetingDate<T extends Deadlines & { meetingDate: string }>(
   meetings: readonly PastMeetingSchedule[],
   now: Date
 ): T {
-  const suggested = suggestDeadlines(form.meetingDate, meetings, now);
-  const untouched =
-    form.nominationDeadline === suggested.nominationDeadline &&
-    form.votingDeadline === suggested.votingDeadline;
+  return followDate(form, meetingDate, (date) =>
+    suggestDeadlines(date, meetings, now)
+  );
+}
+
+/** A scheduled meeting as its form opens it. */
+export function toScheduleInput(
+  meeting: PastMeetingSchedule
+): Deadlines & { meetingDate: string } {
+  const input = (iso: string | null) => (iso ? toDateTimeInput(iso) : "");
   return {
-    ...form,
-    meetingDate,
-    ...(untouched && suggestDeadlines(meetingDate, meetings, now)),
+    meetingDate: input(meeting.meetingDate),
+    nominationDeadline: input(meeting.nominationDeadline),
+    votingDeadline: input(meeting.votingDeadline),
   };
+}
+
+/**
+ * Deadlines for a meeting moved to `meetingDate`: as long before it as they
+ * were, or else like a new meeting's. Only the ones it has move, and only
+ * while they're ahead: a vote that's over isn't reopened. They stay put when
+ * the new date leaves no time for a vote.
+ */
+function movedDeadlines(
+  meeting: PastMeetingSchedule & { isFinalized: boolean },
+  meetingDate: string,
+  now: Date
+): Deadlines {
+  const { meetingDate: storedDate, ...stored } = toScheduleInput(meeting);
+  const { nominationDeadline, votingDeadline } = stored;
+  if (!nominationDeadline && !votingDeadline) return stored;
+  if (meetingDate === storedDate || isVotingClosed(meeting, now)) return stored;
+
+  const suggested = suggestDeadlines(meetingDate, [meeting], now);
+  if (!suggested.nominationDeadline) return stored;
+  return {
+    nominationDeadline: isNominationClosed(meeting, now)
+      ? nominationDeadline
+      : suggested.nominationDeadline,
+    votingDeadline: votingDeadline && suggested.votingDeadline,
+  };
+}
+
+/**
+ * A scheduled meeting's form with its date changed.
+ *
+ * @param now when the form opened, as in `withMeetingDate`.
+ */
+export function withMovedDate<T extends Deadlines & { meetingDate: string }>(
+  form: T,
+  meetingDate: string,
+  meeting: PastMeetingSchedule & { isFinalized: boolean },
+  now: Date
+): T {
+  return followDate(form, meetingDate, (date) =>
+    movedDeadlines(meeting, date, now)
+  );
+}
+
+/** Whether a form's vote would still be open when its meeting starts. */
+export function votesTooLate({
+  meetingDate,
+  votingDeadline,
+}: {
+  meetingDate: string;
+  votingDeadline: string;
+}): boolean {
+  // Both are "YYYY-MM-DDTHH:mm", which sort by time.
+  return !!meetingDate && votingDeadline > meetingDate;
 }
 
 /**

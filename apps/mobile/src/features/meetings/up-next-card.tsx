@@ -19,15 +19,18 @@ export function UpNextCard({
   bookClubId,
   meeting,
   hasMeetings,
+  canManage,
   action,
 }: {
   bookClubId: string;
   meeting: ClubMeeting | null;
   /** Whether the club has any meetings, past ones included. */
   hasMeetings: boolean;
+  /** Admins are told what the meeting needs from them. */
+  canManage: boolean;
   action?: React.ReactNode;
 }) {
-  const deadline = meeting && upNextDeadline(meeting);
+  const deadline = meeting && upNextDeadline(meeting, canManage);
   const book = meeting?.selectedBook;
   const nothing = nothingScheduled(hasMeetings);
   return (
