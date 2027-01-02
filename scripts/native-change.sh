@@ -40,15 +40,17 @@ fingerprint() { (cd "$1/apps/mobile" && npx --no-install @expo/fingerprint finge
 node - "$tmp/before.json" "$tmp/after.json" <<'JS'
 const { readFileSync } = require("node:fs");
 const [before, after] = process.argv.slice(2).map((file) => JSON.parse(readFileSync(file, "utf8")));
-if (before.hash === after.hash) {
+// Simulator builds leave a git-ignored ios/ here, generated from the rest.
+const hashes = ({ sources }) =>
+  new Map(sources.map((s) => [s.filePath ?? s.id, s.hash]).filter(([name]) => name !== "ios"));
+const [a, b] = [hashes(before), hashes(after)];
+const changed = [...new Set([...a.keys(), ...b.keys()])].filter((name) => a.get(name) !== b.get(name));
+if (changed.length === 0) {
   console.log("Same native code: this can go out as an app update.");
   process.exit(0);
 }
-const hashes = ({ sources }) => new Map(sources.map((s) => [s.filePath ?? s.id, s.hash]));
-const [a, b] = [hashes(before), hashes(after)];
 console.log("This changes the app's native code, so it needs a new build:");
-for (const name of new Set([...a.keys(), ...b.keys()]))
-  if (a.get(name) !== b.get(name)) console.log(`  ${name}`);
+for (const name of changed) console.log(`  ${name}`);
 console.log(`
 Merge it into next-build instead of main, or app updates from main stop reaching
 phones. See "Queue a change that needs a build" in apps/mobile/README.md.`);

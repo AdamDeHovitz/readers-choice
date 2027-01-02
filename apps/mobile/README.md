@@ -83,7 +83,8 @@ Native code job fails a PR into `main` that does.
 1. Put whatever doesn't need the build, such as website and API changes, in its
    own PR into `main`. Nothing in `next-build` is live until the build.
 2. Open the native PR into `next-build`: `gh pr create --base next-build`, or
-   `gh pr edit <pr> --base next-build`. Merge it like any other PR.
+   `gh pr edit <pr> --base next-build`. Changing the
+   base doesn't rerun CI, so push a commit after. Merge it like any other PR.
 
 `next-build` exists only while something is waiting. If it doesn't, start it from
 `main`, and once your change is merged into it, open its draft PR into `main`,
